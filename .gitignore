@@ -1,0 +1,4 @@
+node_modules/
+cloudflared.exe
+scratch/
+.DS_Store

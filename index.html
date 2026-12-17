@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Circuit Abyss | سيركت أبيس: حرب الروبوتات والسايبر</title>
+  <meta name="description" content="لعبة أكشن 2D و 3D قتالية ضد الروبوتات بأسلحة متطورة ومستويات صعوبة متصاعدة">
+  <!-- Google Fonts: Cairo & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="icon" type="image/jpeg" href="images/game_cover.jpg">
+  <meta property="og:image" content="images/game_cover.jpg">
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body class="theme-cyber-action">
+  <!-- Background Glow & Grid -->
+  <div class="ambient-glow glow-red"></div>
+  <div class="ambient-glow glow-cyan"></div>
+  <div class="arena-grid-bg"></div>
+
+  <div class="app-layout">
+    <!-- Top Action Header -->
+    <header class="game-header glass-card">
+      <div class="header-brand">
+        <div class="brand-badge">
+          <i class="fa-solid fa-microchip"></i>
+        </div>
+        <div class="brand-titles">
+          <h1 class="glitch-title">CIRCUIT ABYSS</h1>
+          <span class="sub-title" data-i18n="headerSubtitle">سيركت أبيس: حرب الروبوتات والسايبر 3D</span>
+        </div>
+        <button id="btn-admin-code-menu" class="admin-code-trigger" type="button" title="admin code">
+          <i class="fa-solid fa-crown"></i>
+          <span>admin code</span>
+        </button>
+      </div>
+
+    </header>
+
+    <!-- Tactical Right-Side Vertical Control Dock (Stacked from Bottom to Top with Paired Similar Buttons) -->
+    <aside id="right-controls-dock" class="cyber-vertical-dock glass-card">
+      <div id="dock-drag-header" class="dock-header" title="اسحب اللوحة لتحريكها إلى أي مكان / Drag to move anywhere">
+        <span class="dock-title">
+          <i class="fa-solid fa-grip-vertical dock-drag-handle" title="اسحب من هنا"></i>
+          <i class="fa-solid fa-sliders text-cyan"></i>
+          <span data-i18n="controlsTitle">التحكم</span>
+        </span>
+        <button id="btn-toggle-dock" class="dock-toggle-btn" title="تصغير/توسيع لوحة التحكم"><i class="fa-solid fa-chevron-down"></i></button>
+      </div>
+
+      <!-- Controls Rows Stacked Bottom to Top via flex-direction: column-reverse -->
+      <div class="dock-controls-stack">
+        <!-- Row 1: Perspective (Bottom-most) -->
+        <div class="control-pair-row" title="منظور الشخص 1P / 3P">
+          <button id="btn-first-person" class="cyber-btn-small btn-perspective-glow" title="منظور الشخص الأول / First-Person Perspective (3D)">
+            <i class="fa-solid fa-eye text-cyan"></i>
+            <span class="badge-fps" data-i18n="firstPersonBtn">منظور 1P</span>
+          </button>
+          <button id="btn-third-person" class="cyber-btn-small btn-perspective-glow" title="منظور الشخص الثالث / Third-Person Perspective (3D)">
+            <i class="fa-solid fa-person-military-pointing text-yellow"></i>
+            <span class="badge-tps" data-i18n="thirdPersonBtn">منظور 3P</span>
+          </button>
+        </div>
+
+        <!-- Row 2: Dimensions 2D / 3D -->
+        <div class="control-pair-row" title="أبعاد اللعب 2D / 3D">
+          <button id="btn-2d" class="cyber-btn-small btn-2d-glow" title="وضع 2D الكلاسيكي / 2D Classic Mode">
+            <i class="fa-solid fa-layer-group text-yellow"></i>
+            <span class="badge-2d">2D</span>
+          </button>
+          <button id="btn-3d" class="cyber-btn-small btn-3d-glow active" title="تبديل وضع الكاميرا والـ 3D / 3D Mode">
+            <i class="fa-solid fa-cube text-cyan"></i>
+            <span class="badge-3d">3D</span>
+          </button>
+        </div>
+
+        <!-- Row 3: Appearance & Optics (Skins & Scopes) -->
+        <div class="control-pair-row" title="المظاهر والمنظار">
+          <button id="btn-skins" class="cyber-btn-small" title="اختيار المظهر / Skins">
+            <i class="fa-solid fa-wand-magic-sparkles text-cyan"></i>
+            <span data-i18n="skinsBtn">المظاهر</span>
+          </button>
+          <button id="btn-scopes" class="cyber-btn-small btn-scopes-glow" title="المنظار والسكوبات / Scopes & Optics">
+            <i class="fa-solid fa-crosshairs text-cyan"></i>
+            <span data-i18n="scopesBtn">المنظار</span>
+          </button>
+        </div>
+
+        <!-- Row 4: Arena & Mode (Maps & Game Options) -->
+        <div class="control-pair-row" title="المابات وخيارات اللعب">
+          <button id="btn-maps" class="cyber-btn-small btn-maps-glow" title="اختيار الماب وحجم الساحة / Map & Arena Selector">
+            <i class="fa-solid fa-map-location-dot text-cyan"></i>
+            <span data-i18n="mapsBtn">المابات</span>
+          </button>
+          <button id="btn-game-options" class="cyber-btn-small" title="خيارات وأنماط اللعب / Game Modes & Options">
+            <i class="fa-solid fa-gamepad text-yellow"></i>
+            <span data-i18n="gameOptionsBtn">الأنماط</span>
+          </button>
+        </div>
+
+        <!-- Row 5: Audio & Social (Music & Online Hub) -->
+        <div class="control-pair-row" title="الموسيقى والأونلاين">
+          <button id="btn-music" class="cyber-btn-small" title="مشغل الموسيقى والأغاني / Music">
+            <i class="fa-solid fa-music text-pink"></i>
+            <span data-i18n="musicBtn">الموسيقى</span>
+          </button>
+          <button id="btn-open-online-hub" class="cyber-btn-small btn-online-glow" title="الأونلاين وقائمة الأصدقاء / Online & Friends">
+            <i class="fa-solid fa-earth-americas text-cyan"></i>
+            <span data-i18n="onlineBtn">الأونلاين</span>
+            <span id="online-status-dot" class="status-dot-green"></span>
+          </button>
+        </div>
+
+        <!-- Row 6: Sound & Language -->
+        <div class="control-pair-row" title="الصوت واللغة">
+          <button id="btn-sound" class="cyber-btn-small" title="الصوت">
+            <i class="fa-solid fa-volume-high"></i>
+            <span>الصوت</span>
+          </button>
+          <button id="btn-lang" class="cyber-btn-small" title="تبديل اللغة / Language">
+            <i class="fa-solid fa-globe"></i>
+            <span id="lang-indicator">EN</span>
+          </button>
+        </div>
+
+        <!-- Row 7: Fullscreen & Guide Help -->
+        <div class="control-pair-row" title="الشاشة والمساعدة">
+          <button id="btn-fullscreen" class="cyber-btn-small btn-fs-glow" title="ملء الشاشة بالكامل / Fullscreen (F11)">
+            <i class="fa-solid fa-expand text-cyan"></i>
+            <span data-i18n="fullscreenBtn">ملء الشاشة</span>
+          </button>
+          <button id="btn-help" class="cyber-btn-small" title="الأسلحة والدليل">
+            <i class="fa-solid fa-circle-question text-yellow"></i>
+            <span>دليل</span>
+          </button>
+        </div>
+
+        <!-- Row 8: Exit Battle (Top-most) -->
+        <div class="control-pair-row control-single-row">
+          <button id="btn-quit-game" class="cyber-btn-small btn-quit-glow" title="الخروج من المعركة / Exit Battle">
+            <i class="fa-solid fa-arrow-right-from-bracket text-red"></i>
+            <span data-i18n="quitGameBtn">خروج</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Ego Anime Screen Flash FX Overlay -->
+    <div id="ego-screen-fx" class="ego-flash-overlay"></div>
+
+    <!-- Mobile Device Orientation Suggestion Banner -->
+    <div id="mobile-rotate-hint" class="mobile-rotate-hint" style="display: none;">
+      <div class="rotate-hint-content">
+        <i class="fa-solid fa-mobile-screen-button rotate-icon-anim"></i>
+        <span data-i18n="rotateForBestExperience">لتجربة لعب غامرة وتعبئة الشاشة بالكامل، اقلب هاتفك بالعرض 🔄</span>
+      </div>
+      <button id="btn-dismiss-rotate-hint" class="btn-dismiss-hint" aria-label="إغلاق">&times;</button>
+    </div>
+
+    <!-- In-Game Combat HUD -->
+    <div class="combat-hud glass-card">
+      <!-- Player Health, Shield & Ego Gauge -->
+      <div class="hud-vitality">
+        <div class="vital-bar-group">
+          <div class="vital-label-row">
+            <span><i class="fa-solid fa-heart" style="color: #ff3366;"></i> <span data-i18n="health">الصحة</span></span>
+            <span id="hud-hp-text">100 / 100</span>
+          </div>
+          <div class="bar-track hp-track">
+            <div id="hud-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="vital-bar-group">
+          <div class="vital-label-row">
+            <span><i class="fa-solid fa-shield-halved" style="color: #00f0ff;"></i> <span data-i18n="shield">الدرع الطاقي</span></span>
+            <span id="hud-shield-text">50 / 50</span>
+          </div>
+          <div class="bar-track shield-track">
+            <div id="hud-shield-fill" class="bar-fill shield-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="vital-bar-group" id="hud-ego-group">
+          <div class="vital-label-row">
+            <span><i class="fa-solid fa-bolt text-green"></i> <span data-i18n="egoOverdrive">طاقة الإيغو (Overdrive)</span></span>
+            <button id="btn-ego-awaken" class="btn-ego-trigger" type="button" title="تفعيل حالة الإيغو الهائجة [E]">
+              <i class="fa-solid fa-fire-flame-curved"></i> <span data-i18n="egoAwakenBtn">إيقاظ الإيغو [E]</span>
+            </button>
+          </div>
+          <div class="bar-track ego-track">
+            <div id="hud-ego-fill" class="bar-fill ego-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Badge & Wave / Timer Info -->
+      <div class="hud-mission">
+        <div class="mission-pill mode-hud-pill" id="hud-mode-pill">
+          <span class="mission-title" id="hud-mode-badge-title" data-i18n="modeBadge">الطور</span>
+          <span id="hud-mode-badge-val" class="mission-val text-cyan">الحملة</span>
+        </div>
+        <div class="mission-pill" id="hud-wave-pill">
+          <span class="mission-title" data-i18n="wave">الموجة</span>
+          <span id="hud-wave-val" class="mission-val">1</span>
+        </div>
+        <div class="mission-pill" id="hud-timer-pill" style="display: none;">
+          <span class="mission-title" data-i18n="timerRemaining">الوقت</span>
+          <span id="hud-timer-val" class="mission-val text-yellow">01:30</span>
+        </div>
+        <div class="mission-pill" id="hud-robots-pill">
+          <span class="mission-title" data-i18n="robotsLeft">المتبقي</span>
+          <span id="hud-robots-left" class="mission-val text-alert">0</span>
+        </div>
+      </div>
+
+      <!-- Credits & Score -->
+      <div class="hud-economy">
+        <div class="eco-item">
+          <i class="fa-solid fa-coins text-yellow"></i>
+          <span class="eco-label" data-i18n="scrap">الخردة:</span>
+          <span id="hud-scrap-val" class="eco-val">0</span>
+        </div>
+        <div class="eco-item">
+          <i class="fa-solid fa-trophy text-cyan"></i>
+          <span class="eco-label" data-i18n="score">النقاط:</span>
+          <span id="hud-score-val" class="eco-val">0</span>
+        </div>
+        <div class="eco-item hud-current-wep-pill" id="hud-current-weapon" title="السلاح المجهز - انقر للتبديل السريع">
+          <i class="fa-solid fa-gun text-cyan" id="hud-wep-icon"></i>
+          <span id="hud-wep-name" class="eco-val">Blaster</span>
+          <span class="badge-ammo-inf">∞</span>
+        </div>
+        <div class="eco-item hud-stance-pill" id="hud-stance-indicator" title="وضعية الجسد: C جلوس / Z انبطاح (انقر للتبديل)">
+          <i class="fa-solid fa-person" id="hud-stance-icon"></i>
+          <span id="hud-stance-name" class="eco-val">وقوف</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-Player Local PvP Duel Combat HUD (Visible during PvP Duel Mode) -->
+    <div id="hud-pvp-duel" class="pvp-combat-hud glass-card" style="display: none;">
+      <!-- Player 1 Vitality (Left) -->
+      <div class="pvp-player-hud pvp-p1">
+        <div class="pvp-badge-header">
+          <span class="p-badge badge-p1"><i class="fa-solid fa-gamepad"></i> <span data-i18n="p1Label">اللاعب 1 (P1)</span></span>
+          <span class="pvp-controls-hint">WASD • V: إطلاق • Space: اندفاع</span>
+        </div>
+        <div class="vital-label-row">
+          <span><i class="fa-solid fa-heart text-red"></i> <span id="p1-hp-text">100 / 100</span></span>
+          <span><i class="fa-solid fa-shield-halved text-cyan"></i> <span id="p1-shield-text">50 / 50</span></span>
+        </div>
+        <div class="bar-track hp-track"><div id="p1-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div></div>
+        <div class="bar-track shield-track" style="margin-top: 3px;"><div id="p1-shield-fill" class="bar-fill shield-fill" style="width: 100%;"></div></div>
+      </div>
+
+      <!-- Center VS Round Score Board -->
+      <div class="pvp-vs-scoreboard">
+        <div class="pvp-score-pill">
+          <span id="pvp-score-p1" class="pvp-score-num text-cyan">0</span>
+          <span class="pvp-vs-text">VS</span>
+          <span id="pvp-score-p2" class="pvp-score-num text-red">0</span>
+        </div>
+        <span class="pvp-goal-text" data-i18n="pvpFirstTo5">أول من يسجل 5 نقاط يفوز! 🏆</span>
+      </div>
+
+      <!-- Player 2 Vitality (Right) -->
+      <div class="pvp-player-hud pvp-p2">
+        <div class="pvp-badge-header" style="justify-content: flex-end;">
+          <span class="pvp-controls-hint">الأسهم • L: إطلاق • Shift: اندفاع</span>
+          <span class="p-badge badge-p2"><i class="fa-solid fa-gamepad"></i> <span data-i18n="p2Label">اللاعب 2 (P2)</span></span>
+        </div>
+        <div class="vital-label-row" style="flex-direction: row-reverse;">
+          <span><i class="fa-solid fa-heart text-red"></i> <span id="p2-hp-text">100 / 100</span></span>
+          <span><i class="fa-solid fa-shield-halved text-yellow"></i> <span id="p2-shield-text">50 / 50</span></span>
+        </div>
+        <div class="bar-track hp-track"><div id="p2-hp-fill" class="bar-fill hp-fill" style="width: 100%;"></div></div>
+        <div class="bar-track shield-track" style="margin-top: 3px;"><div id="p2-shield-fill" class="bar-fill shield-fill" style="background: linear-gradient(90deg, #ff5500, #ffe600); width: 100%;"></div></div>
+      </div>
+    </div>
+
+    <!-- Boss Health Bar (Hidden unless Boss is active) -->
+    <div id="boss-hud-bar" class="boss-health-container" style="display: none;">
+      <div class="boss-title-row">
+        <span class="boss-name"><i class="fa-solid fa-skull"></i> <span id="boss-name-text">CYBER GOLIATH BOSS</span></span>
+        <span id="boss-hp-text">1000 / 1000</span>
+      </div>
+      <div class="boss-bar-track">
+        <div id="boss-hp-fill" class="boss-bar-fill" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- Active Power-ups Bar -->
+    <div id="hud-active-buffs" class="active-buffs-bar"></div>
+
+    <!-- Online Seamless Matchmaking & Real-time Duel Banner -->
+    <div id="hud-online-status-bar" class="hud-online-status-bar searching" style="display: none;">
+      <div class="online-bar-inner">
+        <span class="online-status-dot"></span>
+        <span id="hud-online-status-text" class="online-status-text">🔍 جاري البحث عن منافس في الخلفية... يمكنك التحرك واللعب واختبار أسلحتك بحرية!</span>
+        <span id="hud-online-counter-pill" class="online-counter-pill"><i class="fa-solid fa-users"></i> <span id="hud-online-count-val">1 لاعب بالساحة</span></span>
+      </div>
+    </div>
+
+    <!-- Center-Screen Dramatic Online Clash Transition Banner -->
+    <div id="online-clash-banner" class="online-clash-banner" style="display: none;">
+      <div class="clash-badge">⚔️ MATCH FOUND! ⚔️</div>
+      <div class="clash-names-row">
+        <span id="clash-player-local" class="clash-name-local">أنت</span>
+        <span class="clash-vs-tag">VS</span>
+        <span id="clash-player-remote" class="clash-name-remote">المنافس</span>
+      </div>
+      <div class="clash-sub">المواجهة المباشرة بدأت الآن! حظاً طيباً 🔥</div>
+    </div>
+
+    <!-- Arena Canvas Container (1280x720 HD 16:9) -->
+    <div class="arena-canvas-wrapper glass-card" id="arena-canvas-wrapper">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Floating In-Arena Fullscreen Quick Button -->
+      <button id="btn-arena-fullscreen" class="arena-fs-toggle" title="ملء الشاشة / Fullscreen">
+        <i class="fa-solid fa-expand"></i>
+      </button>
+
+      <!-- Floating Tactical Stance Buttons (Crouch C & Prone Z) - Semi-hidden / Control overlay -->
+      <div id="arena-stance-controls" class="arena-stance-controls" title="أزرار الوضعية: C جلوس / Z انبطاح">
+        <button id="arena-btn-crouch" class="arena-stance-btn btn-stance-crouch" type="button" title="الجلوس (Crouch) [C]">
+          <i class="fa-solid fa-person-arrow-down-to-line"></i>
+          <span class="stance-key-badge">C</span>
+          <span class="stance-name-badge">جلوس</span>
+        </button>
+        <button id="arena-btn-prone" class="arena-stance-btn btn-stance-prone" type="button" title="الانبطاح (Prone) [Z]">
+          <i class="fa-solid fa-person-falling"></i>
+          <span class="stance-key-badge">Z</span>
+          <span class="stance-name-badge">انبطاح</span>
+        </button>
+      </div>
+
+      <!-- Main Menu Overlay -->
+      <div id="overlay-menu" class="game-overlay active">
+        <div class="menu-box glass-card-strong">
+          <div class="menu-hero-badge">
+            <i class="fa-solid fa-crosshairs"></i>
+            <span data-i18n="arcadeShooter">أكشن وتصويب سايبربانك</span>
+          </div>
+          <div class="menu-game-cover-wrap">
+            <img src="images/game_cover.jpg" alt="Blue Lock Cyber Vanguard Poster" class="menu-game-cover-img">
+          </div>
+          <div class="menu-title-admin-row">
+            <h2 class="menu-main-title" data-i18n="titleMenu">حرب السايبر: ثورة الروبوتات</h2>
+            <button id="btn-admin-code-menu-hero" class="admin-code-trigger" type="button" title="admin code">
+              <i class="fa-solid fa-crown"></i>
+              <span>admin code</span>
+            </button>
+          </div>
+          <p class="menu-main-desc" data-i18n="descMenu">
+            تصدّ لجحافل الروبوتات الآلية والزعماء الفولاذيين كل 3 موجات بترسانة من الأسلحة الفتاكة وطوّر دروعك وعتادك!
+          </p>
+
+          <!-- Persistent Career Stats Pill -->
+          <div class="menu-career-stats">
+            <div class="career-stat-item">
+              <i class="fa-solid fa-coins text-yellow"></i>
+              <span data-i18n="totalScrapSaved">إجمالي الخردة:</span>
+              <strong id="menu-total-scrap">0</strong>
+            </div>
+            <div class="career-stat-item">
+              <i class="fa-solid fa-trophy text-cyan"></i>
+              <span data-i18n="bestScore">أعلى نتيجة:</span>
+              <strong id="menu-high-score">0</strong>
+            </div>
+            <div class="career-stat-item">
+              <i class="fa-solid fa-flag-checkered text-green"></i>
+              <span data-i18n="bestWave">أقصى موجة:</span>
+              <strong id="menu-high-wave">1</strong>
+            </div>
+          </div>
+
+          <!-- Game Mode Selection Grid -->
+          <div class="mode-picker-section">
+            <div class="picker-header-row">
+              <label class="diff-title"><i class="fa-solid fa-gamepad text-yellow"></i> <span data-i18n="chooseGameMode">اختر نمط اللعب:</span></label>
+              <button id="btn-quick-options" class="cyber-btn-text" type="button">
+                <i class="fa-solid fa-sliders text-cyan"></i>
+                <span data-i18n="mutatorsSettingsBtn">خيارات ومعدلات المعركة ⚙️</span>
+              </button>
+            </div>
+            <div class="modes-grid-container">
+              <button class="mode-card active" data-mode="campaign">
+                <div class="mode-icon-circle"><i class="fa-solid fa-shield-halved text-cyan"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeCampaign">الحملة والتختيم</strong>
+                    <span class="mode-badge-pill" data-i18n="modeBadgeClassic">6 موجات</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeCampaignSub">تحدٍ متصاعد وزعماء بالموجة 3 و 6 مع مكافأة +100 خردة للتختيم</span>
+                </div>
+              </button>
+
+              <button class="mode-card" data-mode="endless">
+                <div class="mode-icon-circle"><i class="fa-solid fa-infinity text-pink"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeEndless">البقاء اللانهائي</strong>
+                    <span class="mode-badge-pill badge-pink" data-i18n="modeBadgeEndless">لا نهائي 🔥</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeEndlessSub">موجات لا تنتهي وزعماء كل 3 موجات، حطم أرقامك القياسية!</span>
+                </div>
+              </button>
+
+              <button class="mode-card" data-mode="boss_rush">
+                <div class="mode-icon-circle"><i class="fa-solid fa-skull text-yellow"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeBossRush">هجوم الزعماء (Boss Rush)</strong>
+                    <span class="mode-badge-pill badge-yellow" data-i18n="modeBadgeBosses">4 زعماء 👑</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeBossRushSub">مواجهة فورية متتالية للزعماء الأربعة الكبار واحداً تلو الآخر</span>
+                </div>
+              </button>
+
+              <button class="mode-card" data-mode="time_attack">
+                <div class="mode-icon-circle"><i class="fa-solid fa-stopwatch text-green"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeTimeAttack">سباق الوقت (Time Attack)</strong>
+                    <span class="mode-badge-pill badge-green" data-i18n="modeBadgeBlitz">90 ثانية ⏱️</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeTimeAttackSub">تبدأ بـ 90 ثانية، كل روبوت تقتله يمنحك +2.5 ثوانٍ ونقاطاً إضافية</span>
+                </div>
+              </button>
+
+              <button class="mode-card mode-card-online" id="btn-menu-mode-1v1" data-mode="online_1v1">
+                <div class="mode-icon-circle"><i class="fa-solid fa-bolt text-cyan"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeOnline1v1">طور 1v1 أونلاين</strong>
+                    <span class="mode-badge-pill badge-cyan" data-i18n="modeBadge1v1">1v1 Online 🌐</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeOnline1v1Sub">تحدَّ أصدقاءك المتصلين بدعوة مباشرة أو خُض مواجهة ضد لاعب عشوائي!</span>
+                </div>
+              </button>
+
+              <button class="mode-card mode-card-ffa" id="btn-menu-mode-ffa" data-mode="online_ffa">
+                <div class="mode-icon-circle"><i class="fa-solid fa-users-rays text-pink"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeOnlineFFA">الطور الجماعي (Multiplayer Arena)</strong>
+                    <span class="mode-badge-pill badge-pink" data-i18n="modeBadgeFFA">Party FFA 🔥</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeOnlineFFASub">ساحة معركة كبرى تضم عدة لاعبين يتقاتلون أونلاين في الوقت الحقيقي!</span>
+                </div>
+              </button>
+
+              <button class="mode-card" data-mode="pvp_duel">
+                <div class="mode-icon-circle"><i class="fa-solid fa-gamepad text-cyan"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modePvP">تحدي محلي (نفس الجهاز)</strong>
+                    <span class="mode-badge-pill badge-cyan" data-i18n="modeBadgePvP">Local 2P 🎮</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modePvPSub">اللاعب 1 (WASD / V / Space) ضد اللاعب 2 (الأسهم / L / Shift) على نفس الشاشة!</span>
+                </div>
+              </button>
+
+              <button class="mode-card" data-mode="sandbox">
+                <div class="mode-icon-circle"><i class="fa-solid fa-flask text-orange"></i></div>
+                <div class="mode-text-info">
+                  <div class="mode-title-row">
+                    <strong class="mode-name" data-i18n="modeSandbox">الساحة الحرة (Sandbox)</strong>
+                    <span class="mode-badge-pill badge-orange" data-i18n="modeBadgeFree">تدريب وحرية 🧪</span>
+                  </div>
+                  <span class="mode-sub" data-i18n="modeSandboxSub">استدعاء أي روبوت أو زعيم فوراً وتفعيل وضع الخلود وتجربة الأسلحة</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Difficulty Selection (Hidden in Sandbox) -->
+          <div class="difficulty-picker" id="menu-difficulty-section">
+            <label class="diff-title" data-i18n="chooseDifficulty">اختر مستوى الصعوبة:</label>
+            <div class="diff-buttons-grid">
+              <button class="diff-card" data-diff="easy">
+                <div class="diff-card-header">
+                  <span class="diff-name" data-i18n="diffEasy">سهل</span>
+                  <span class="diff-badge-completed" data-diff-badge="easy"><i class="fa-solid fa-trophy text-yellow"></i> <span data-i18n="completedBadge">تم التختيم ✓</span></span>
+                </div>
+                <span class="diff-sub" data-i18n="diffEasySub">روبوتات هادئة وزعماء أبطأ</span>
+              </button>
+              <button class="diff-card active" data-diff="medium">
+                <div class="diff-card-header">
+                  <span class="diff-name" data-i18n="diffMedium">متوسط</span>
+                  <span class="diff-badge-completed" data-diff-badge="medium"><i class="fa-solid fa-trophy text-yellow"></i> <span data-i18n="completedBadge">تم التختيم ✓</span></span>
+                </div>
+                <span class="diff-sub" data-i18n="diffMediumSub">تحدٍ متوازن وزعماء بمرحلتين</span>
+              </button>
+              <button class="diff-card" data-diff="hard">
+                <div class="diff-card-header">
+                  <span class="diff-name" data-i18n="diffHard">صعب</span>
+                  <span class="diff-badge-completed" data-diff-badge="hard"><i class="fa-solid fa-trophy text-yellow"></i> <span data-i18n="completedBadge">تم التختيم ✓</span></span>
+                </div>
+                <span class="diff-sub" data-i18n="diffHardSub">أعداد كثيفة وموجات صادمة أسرع</span>
+              </button>
+              <button class="diff-card" data-diff="impossible">
+                <div class="diff-card-header">
+                  <span class="diff-name" data-i18n="diffImpossible">مستحيل</span>
+                  <span class="diff-badge-completed" data-diff-badge="impossible"><i class="fa-solid fa-trophy text-yellow"></i> <span data-i18n="completedBadge">تم التختيم ✓</span></span>
+                </div>
+                <span class="diff-sub" data-i18n="diffImpossibleSub">نيران جحيمية وزعماء يغضبون مبكراً</span>
+              </button>
+              <button class="diff-card diff-insane" data-diff="insane">
+                <div class="diff-card-header">
+                  <span class="diff-name" data-i18n="diffInsane">جنوني 🔥</span>
+                  <span class="diff-badge-completed" data-diff-badge="insane"><i class="fa-solid fa-trophy text-yellow"></i> <span data-i18n="completedBadge">تم التختيم ✓</span></span>
+                </div>
+                <span class="diff-sub" data-i18n="diffInsaneSub">جحافل لا ترحم وتحدي أسطوري</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-action-row">
+            <button id="btn-start-game" class="cyber-btn-primary">
+              <i class="fa-solid fa-play"></i>
+              <span data-i18n="deployCombat">بدء المعركة الآن</span>
+            </button>
+            <button id="btn-copy-direct-game-link" class="cyber-btn-secondary" style="max-width: 175px;" title="نسخ رابط اللعب المباشر لإرساله للأصدقاء">
+              <i class="fa-solid fa-share-nodes text-cyan"></i>
+              <span data-i18n="copyDirectLinkBtn">رابط اللعب المباشر 🔗</span>
+            </button>
+            <button id="btn-menu-2d" class="cyber-btn-secondary btn-2d-glow" style="max-width: 110px;" title="وضع 2D الكلاسيكي">
+              <i class="fa-solid fa-layer-group text-yellow"></i>
+              <span>2D</span>
+            </button>
+            <button id="btn-menu-3d" class="cyber-btn-secondary btn-3d-glow active" style="max-width: 110px;" title="وضع الرؤية ثلاثي الأبعاد">
+              <i class="fa-solid fa-cube text-cyan"></i>
+              <span>3D</span>
+            </button>
+            <button id="btn-menu-first-person" class="cyber-btn-secondary btn-perspective-glow" style="max-width: 135px;" title="منظور الشخص الأول (3D)">
+              <i class="fa-solid fa-eye text-cyan"></i>
+              <span data-i18n="firstPersonBtn">منظور 1P</span>
+            </button>
+            <button id="btn-menu-third-person" class="cyber-btn-secondary btn-perspective-glow" style="max-width: 135px;" title="منظور الشخص الثالث (3D)">
+              <i class="fa-solid fa-person-military-pointing text-yellow"></i>
+              <span data-i18n="thirdPersonBtn">منظور 3P</span>
+            </button>
+            <button id="btn-menu-options" class="cyber-btn-secondary" style="max-width: 120px;" title="خيارات اللعب والمعدلات">
+              <i class="fa-solid fa-gamepad text-yellow"></i>
+              <span data-i18n="gameOptionsBtn">الخيارات</span>
+            </button>
+            <button id="btn-menu-skins" class="cyber-btn-secondary" style="max-width: 120px;">
+              <i class="fa-solid fa-wand-magic-sparkles text-cyan"></i>
+              <span data-i18n="skinsBtn">المظاهر</span>
+            </button>
+            <button id="btn-menu-scopes" class="cyber-btn-secondary btn-scopes-glow" style="max-width: 120px;" title="المنظار والسكوبات التكتيكية (1x - 15x)">
+              <i class="fa-solid fa-crosshairs text-cyan"></i>
+              <span data-i18n="scopesBtn">المنظار 🎯</span>
+            </button>
+            <button id="btn-menu-maps" class="cyber-btn-secondary btn-maps-glow" style="max-width: 120px;" title="اختيار الماب وحجم الساحة (صغير / عادي / كبير / عملاق)">
+              <i class="fa-solid fa-map-location-dot text-cyan"></i>
+              <span data-i18n="mapsBtn">المابات 🗺️</span>
+            </button>
+            <button id="btn-menu-music" class="cyber-btn-secondary" style="max-width: 120px;">
+              <i class="fa-solid fa-music text-pink"></i>
+              <span data-i18n="musicBtn">الموسيقى</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Sandbox Control Toolbar (Visible during Sandbox Mode) -->
+      <div id="sandbox-toolbar" class="sandbox-floating-panel glass-card-strong" style="display: none;">
+        <div class="sandbox-toolbar-header">
+          <div class="st-brand">
+            <i class="fa-solid fa-flask text-orange"></i>
+            <span data-i18n="sandboxControls">لوحة تحكم الساحـة الحرة</span>
+          </div>
+          <div class="st-actions">
+            <button id="btn-sandbox-god" class="st-btn-toggle" title="تفعيل / إيقاف الدرع المنيع الخالد"><i class="fa-solid fa-shield-heart text-yellow"></i> <span>Immortal Mode</span></button>
+            <button id="btn-sandbox-heal" class="st-btn" title="استعادة الصحة كاملة"><i class="fa-solid fa-heart-pulse text-green"></i> <span>Heal</span></button>
+            <button id="btn-sandbox-clear" class="st-btn text-red" title="مسح كافة الروبوتات والزعماء"><i class="fa-solid fa-trash-can"></i> <span>Clear</span></button>
+          </div>
+        </div>
+        <div class="sandbox-spawner-rows">
+          <div class="st-row">
+            <span class="st-label" data-i18n="spawnRobots">استدعاء روبوت:</span>
+            <div class="st-buttons-scroll">
+              <button class="st-spawn-btn" data-spawn="scout">Scout</button>
+              <button class="st-spawn-btn" data-spawn="nano">Nano</button>
+              <button class="st-spawn-btn" data-spawn="assault">Assault</button>
+              <button class="st-spawn-btn" data-spawn="shotgun" style="color: #f97316; font-weight: bold;">Shotgun</button>
+              <button class="st-spawn-btn" data-spawn="king_sniper" style="color: #eab308; font-weight: bold;">King Sniper</button>
+              <button class="st-spawn-btn" data-spawn="tesla" style="color: #06b6d4; font-weight: bold;">Tesla</button>
+              <button class="st-spawn-btn" data-spawn="homing" style="color: #f43f5e; font-weight: bold;">Homing</button>
+              <button class="st-spawn-btn" data-spawn="vortex" style="color: #a855f7; font-weight: bold;">Vortex</button>
+              <button class="st-spawn-btn" data-spawn="kamikaze">Kamikaze</button>
+              <button class="st-spawn-btn" data-spawn="spider">Spider</button>
+              <button class="st-spawn-btn" data-spawn="sniper">Sniper</button>
+              <button class="st-spawn-btn" data-spawn="shield">Shield</button>
+              <button class="st-spawn-btn" data-spawn="mortar">Mortar</button>
+              <button class="st-spawn-btn" data-spawn="titan">Titan</button>
+            </div>
+          </div>
+          <div class="st-row">
+            <span class="st-label" data-i18n="spawnBosses">استدعاء زعيم:</span>
+            <div class="st-buttons-scroll">
+              <button class="st-spawn-btn btn-boss-tag" data-spawn="goliath">Goliath Boss</button>
+              <button class="st-spawn-btn btn-boss-tag" data-spawn="hydra">Hydra Boss</button>
+              <button class="st-spawn-btn btn-boss-tag" data-spawn="apex">Apex Boss</button>
+              <button class="st-spawn-btn btn-boss-tag" data-spawn="overlord">Overlord Boss</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave Complete / Upgrade & Armory Shop Overlay -->
+      <div id="overlay-shop" class="game-overlay">
+        <div class="menu-box glass-card-strong shop-box">
+          <div class="shop-header">
+            <div class="shop-badge">
+              <i class="fa-solid fa-microchip"></i>
+              <span data-i18n="waveCleared">تم تطهير الموجة بنجاح!</span>
+            </div>
+            <h2 class="shop-title" data-i18n="armoryShop">متجر الترقية والعتاد والأسلحة</h2>
+            <div class="shop-scrap-status">
+              <i class="fa-solid fa-coins text-yellow"></i>
+              <span data-i18n="availableScrap">الخردة المتوفرة:</span>
+              <strong id="shop-scrap-amount" class="text-yellow">0</strong>
+            </div>
+          </div>
+
+          <!-- Shop Navigation Tabs -->
+          <div class="shop-nav-tabs">
+            <button class="shop-tab active" data-tab="upgrades" id="tab-btn-upgrades">
+              <i class="fa-solid fa-shield-halved"></i>
+              <span data-i18n="tabUpgrades">ترقيات العتاد</span>
+            </button>
+            <button class="shop-tab" data-tab="weapons" id="tab-btn-weapons">
+              <i class="fa-solid fa-gun"></i>
+              <span data-i18n="tabWeapons">ترسانة الأسلحة (شراء)</span>
+            </button>
+          </div>
+
+          <!-- Tab 1: Upgrades -->
+          <div id="shop-tab-upgrades-content" class="shop-tab-panel active">
+            <div class="shop-cards-grid" id="shop-cards-container">
+              <!-- Dynamically populated upgrade cards -->
+            </div>
+          </div>
+
+          <!-- Tab 2: Weapons Armory -->
+          <div id="shop-tab-weapons-content" class="shop-tab-panel">
+            <div class="shop-weapons-grid" id="shop-weapons-container">
+              <!-- Dynamically populated weapon purchase cards -->
+            </div>
+          </div>
+
+          <button id="btn-next-wave" class="cyber-btn-primary">
+            <i class="fa-solid fa-forward"></i>
+            <span data-i18n="startNextWave">الموجة التالية</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlay-pause" class="game-overlay">
+        <div class="menu-box glass-card-strong">
+          <i class="fa-solid fa-pause overlay-glow-icon"></i>
+          <h2 class="menu-main-title" data-i18n="gamePaused">المعركة متوقفة مؤقتاً</h2>
+          <div class="btn-stack">
+            <button id="btn-resume" class="cyber-btn-primary">
+              <i class="fa-solid fa-play"></i>
+              <span data-i18n="resume">استئناف</span>
+            </button>
+            <button id="btn-restart-pause" class="cyber-btn-secondary">
+              <i class="fa-solid fa-rotate-right"></i>
+              <span data-i18n="restart">إعادة المحاولة</span>
+            </button>
+            <button id="btn-menu-pause" class="cyber-btn-secondary">
+              <i class="fa-solid fa-house"></i>
+              <span data-i18n="mainMenu">القائمة الرئيسية</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory / Level Clear Overlay -->
+      <div id="overlay-victory" class="game-overlay">
+        <div class="menu-box glass-card-strong victory-box">
+          <div class="victory-icon">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <h2 class="menu-main-title text-yellow" data-i18n="victoryTitle">تم تختيم المستوى بنجاح! 🏆</h2>
+          <p id="victory-subtitle" class="victory-sub" data-i18n="victorySub">لقد صمدت وهزمت كافة الموجات الـ 6 والزعيم النهائي!</p>
+
+          <div class="victory-reward-pill">
+            <i class="fa-solid fa-coins text-yellow"></i>
+            <span data-i18n="bonusScrapReward">مكافأة التختيم: +100 خردة سايبر!</span>
+          </div>
+
+          <div class="stats-summary-grid">
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="finalScore">النقاط الإجمالية</span>
+              <span id="vic-score" class="sb-val text-cyan">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="completedDiff">المستوى المكتمل</span>
+              <span id="vic-diff" class="sb-val text-yellow">-</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="robotsDestroyed">الروبوتات المدمرة</span>
+              <span id="vic-kills" class="sb-val text-green">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="timeSurvived">مدة الصمود</span>
+              <span id="vic-time" class="sb-val">0s</span>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="btn-victory-next-diff" class="cyber-btn-primary">
+              <i class="fa-solid fa-forward-step"></i>
+              <span data-i18n="playNextDiff">تحدي المستوى التالي</span>
+            </button>
+            <button id="btn-victory-menu" class="cyber-btn-secondary">
+              <i class="fa-solid fa-house"></i>
+              <span data-i18n="mainMenu">القائمة الرئيسية</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="overlay-gameover" class="game-overlay">
+        <div class="menu-box glass-card-strong gameover-box">
+          <div class="gameover-icon">
+            <i class="fa-solid fa-skull-crossbones"></i>
+          </div>
+          <h2 class="menu-main-title text-red" data-i18n="defeated">تم تدميرك في المعركة!</h2>
+          <p id="gameover-details" class="gameover-sub"></p>
+
+          <div class="stats-summary-grid">
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="finalScore">النقاط الإجمالية</span>
+              <span id="go-score" class="sb-val text-cyan">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="wavesSurvived">الموجات المكتملة</span>
+              <span id="go-wave" class="sb-val text-yellow">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="robotsDestroyed">الروبوتات المدمرة</span>
+              <span id="go-kills" class="sb-val text-green">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="sb-label" data-i18n="timeSurvived">مدة الصمود</span>
+              <span id="go-time" class="sb-val">0s</span>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="btn-restart" class="cyber-btn-primary">
+              <i class="fa-solid fa-rotate-right"></i>
+              <span data-i18n="deployAgain">القتال مجدداً</span>
+            </button>
+            <button id="btn-menu-go" class="cyber-btn-secondary">
+              <i class="fa-solid fa-house"></i>
+              <span data-i18n="mainMenu">القائمة الرئيسية</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weapon Selector Quick Bar (Dynamically Populated) -->
+    <div class="weapon-quickbar glass-card" id="weapon-quickbar">
+      <!-- Populated with unlocked weapons & infinite ammo badge -->
+    </div>
+
+    <!-- Mobile Virtual Dual Sticks Controls -->
+    <div class="mobile-controls-row" id="mobile-controls">
+      <!-- Left Joystick: Movement -->
+      <div class="joystick-zone" id="joystick-move-zone">
+        <div class="joystick-base" id="joy-move-base">
+          <div class="joystick-stick" id="joy-move-stick"></div>
+        </div>
+        <span class="joy-label" data-i18n="joyMove">الحركة</span>
+      </div>
+
+      <!-- Right Touch Actions: Crouch, Prone, Dash, Ego & Switch -->
+      <div class="mobile-action-buttons">
+        <button class="mobile-circle-btn btn-crouch" id="mobile-btn-crouch" title="الجلوس (C)">
+          <i class="fa-solid fa-person-arrow-down-to-line"></i>
+          <span>Crouch</span>
+        </button>
+        <button class="mobile-circle-btn btn-prone" id="mobile-btn-prone" title="الانبطاح (Z)">
+          <i class="fa-solid fa-person-falling"></i>
+          <span>Prone</span>
+        </button>
+        <button class="mobile-circle-btn btn-dash" id="mobile-btn-dash">
+          <i class="fa-solid fa-angles-right"></i>
+          <span>Dash</span>
+        </button>
+        <button class="mobile-circle-btn btn-ego-mobile" id="mobile-btn-ego" style="background: rgba(0, 255, 136, 0.2); border-color: var(--neon-green); color: var(--neon-green);">
+          <i class="fa-solid fa-fire-flame-curved"></i>
+          <span>Ego</span>
+        </button>
+        <button class="mobile-circle-btn btn-wep" id="mobile-btn-next-wep">
+          <i class="fa-solid fa-rotate"></i>
+          <span>Gun</span>
+        </button>
+      </div>
+
+      <!-- Right Joystick: Aim & Auto-Shoot -->
+      <div class="joystick-zone" id="joystick-aim-zone">
+        <div class="joystick-base" id="joy-aim-base">
+          <div class="joystick-stick stick-aim" id="joy-aim-stick"></div>
+        </div>
+        <span class="joy-label" data-i18n="joyAim">التصويب والإطلاق</span>
+      </div>
+    </div>
+
+    <!-- Bottom Keyboard Hints -->
+    <div class="controls-guide-bar glass-card">
+      <div class="guide-chip"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> <span data-i18n="toMove">للحركة</span></div>
+      <div class="guide-chip"><span class="kbd"><i class="fa-solid fa-mouse"></i></span> <span data-i18n="toAimShoot">للتصويب والإطلاق</span></div>
+      <div class="guide-chip"><span class="kbd">1</span>-<span class="kbd">9</span> <span data-i18n="or">أو</span> <span class="kbd">عجلة الفأرة</span> <span data-i18n="toSwitchWep">لتبديل الأسلحة (ذخيرة ∞)</span></div>
+      <div class="guide-chip"><span class="kbd">Space</span> <span data-i18n="toDash">اندفاع تفادي</span></div>
+      <div class="guide-chip"><span class="kbd">C</span> <span>جلوس (Crouch)</span> / <span class="kbd">Z</span> <span>انبطاح (Prone)</span> / <span class="kbd">V</span> <span>كاميرا 3D</span></div>
+      <div class="guide-chip" id="guide-ego-chip"><span class="kbd">E</span> <span data-i18n="toAwakenEgo">إيقاظ الإيغو [Overdrive]</span></div>
+      <div class="guide-chip"><span class="kbd">Esc</span> / <span class="kbd">P</span> <span data-i18n="toPause">إيقاف مؤقت</span></div>
+    </div>
+
+    <!-- Quit Confirmation Modal -->
+    <div id="modal-quit-confirm" class="modal-backdrop">
+      <div class="modal-window glass-card-strong quit-modal-window">
+        <div class="modal-header quit-modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-triangle-exclamation text-red pulse-icon"></i>
+            <h3 data-i18n="quitConfirmTitle">تأكيد الخروج من المعركة</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-quit-confirm">&times;</button>
+        </div>
+
+        <div class="quit-modal-body">
+          <div class="quit-warning-card">
+            <div class="quit-warning-icon">
+              <i class="fa-solid fa-door-open text-red"></i>
+            </div>
+            <div class="quit-warning-texts">
+              <p class="quit-main-text" data-i18n="quitConfirmDesc">هل أنت متأكد من رغبتك في مغادرة المعركة والعودة للقائمة الرئيسية؟</p>
+              <span class="quit-sub-text" data-i18n="quitConfirmNote">⚠️ سيتم حفظ كافة النقاط والخردة والتقدم الذي أحرزته حتى الآن.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quit-modal-actions">
+          <button id="btn-confirm-quit" class="cyber-btn-danger">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span data-i18n="confirmQuit">نعم، تأكيد الخروج</span>
+          </button>
+          <button id="btn-cancel-quit" class="cyber-btn-secondary" data-close="modal-quit-confirm">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span data-i18n="cancelQuit">إلغاء ومتابعة اللعب</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skins Modal -->
+    <div id="modal-skins" class="modal-backdrop">
+      <div class="modal-window glass-card-strong skins-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-wand-magic-sparkles text-cyan"></i>
+            <div>
+              <h3 data-i18n="skinsModalTitle">خزانة المظاهر والقدرات الخارقة</h3>
+              <span class="skins-modal-subtitle" data-i18n="skinsModalSubtitle">39 مظهراً عبر 3 فئات قتالية مع مجسمات أنمي وأساطير بلولوك ثلاثية الأبعاد</span>
+            </div>
+          </div>
+          <div class="skins-header-right">
+            <div class="scrap-badge-pill">
+              <i class="fa-solid fa-coins text-yellow"></i>
+              <span data-i18n="scrapLabel">الخردة:</span>
+              <strong id="skins-scrap-val">0</strong>
+            </div>
+            <button class="btn-close-modal" data-close="modal-skins">&times;</button>
+          </div>
+        </div>
+
+        <!-- Skins Category Tabs -->
+        <div class="skins-tabs-nav" id="skins-tabs-nav">
+          <button class="skin-tab-btn active" data-tab="free">
+            <i class="fa-solid fa-gift text-green"></i>
+            <span data-i18n="tabFree">مجاناً</span>
+            <span class="tab-count-badge">10</span>
+          </button>
+          <button class="skin-tab-btn" data-tab="special">
+            <i class="fa-solid fa-star text-yellow"></i>
+            <span data-i18n="tabSpecial">مميز</span>
+            <span class="tab-price-hint">(200-400 🪙)</span>
+            <span class="tab-count-badge">10</span>
+          </button>
+          <button class="skin-tab-btn" data-tab="ultra">
+            <i class="fa-solid fa-fire text-pink"></i>
+            <span data-i18n="tabUltra">فائقة</span>
+            <span class="tab-price-hint">(500-12500 🪙)</span>
+            <span class="tab-count-badge badge-glow">⚡ 19</span>
+          </button>
+        </div>
+
+        <div class="skins-grid-container" id="skins-grid-container">
+          <!-- Dynamically populated character skin cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- SCOPES & OPTICS ARMORY MODAL (صفحة المنظار والسكوبات 1x - 15x)             -->
+    <!-- ========================================================================= -->
+    <div id="modal-scopes" class="modal-backdrop">
+      <div class="modal-window glass-card-strong scopes-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-crosshairs text-cyan" style="font-size: 1.4rem;"></i>
+            <div>
+              <h3 data-i18n="scopesModalTitle">ترسانة المناظير والسكوبات (Scopes & Optics)</h3>
+              <span class="skins-modal-subtitle" data-i18n="scopesModalSubtitle">سكوبات تكبر مدى الرؤية تعمل حصرياً في منظور الشخص الأول (1P) والشخص الثالث (3P)</span>
+            </div>
+          </div>
+          <div class="skins-header-right">
+            <div class="scrap-badge-pill">
+              <i class="fa-solid fa-coins text-yellow"></i>
+              <span data-i18n="scrapLabel">الخردة:</span>
+              <strong id="scopes-scrap-val">0</strong>
+            </div>
+            <button class="btn-close-modal" data-close="modal-scopes">&times;</button>
+          </div>
+        </div>
+
+        <!-- Scopes Explanation Banner -->
+        <div class="scopes-info-banner glass-card">
+          <div class="sib-icon text-cyan">
+            <i class="fa-solid fa-circle-info"></i>
+          </div>
+          <div class="sib-content">
+            <h4 data-i18n="scopesInfoTitle">كيف تعمل المناظير في المعركة؟</h4>
+            <p data-i18n="scopesInfoDesc">
+              • <strong>المناظير المجانية:</strong> أول 3 مناظير مجانية بالكامل (1x بدون تكبير، 2x تكبير مرتين، 3x تكبير 3 أضعاف).<br>
+              • <strong>المناظير المتقدمة:</strong> يمكن شراء المناظير التكتيكية بالخردة حتى أعلى سكوب <strong>15x (أعلى مدى 🔥)</strong>!<br>
+              • <strong>طريقة التكبير والتصويب:</strong> انقر بالزر الأيمن للفأرة (Right Click) أو زر <strong>[Z]</strong> لتشغيل المنظار أثناء اللعب (يعمل حصرياً في منظور الشخص الأول 1P ومنظور الشخص الثالث 3P).
+            </p>
+          </div>
+        </div>
+
+        <!-- Scopes Grid -->
+        <div class="scopes-cards-grid" id="scopes-cards-grid">
+          <!-- Dynamically populated 9 scope cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MAPS & ARENA SIZES SELECTOR MODAL (صفحة اختيار الماب وحجم الساحة)           -->
+    <!-- ========================================================================= -->
+    <div id="modal-maps" class="modal-backdrop">
+      <div class="modal-window glass-card-strong maps-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-map-location-dot text-cyan" style="font-size: 1.4rem;"></i>
+            <div>
+              <h3 data-i18n="mapsModalTitle">اختيار الماب وحجم الساحة (Map Themes & Arena Sizes)</h3>
+              <span class="skins-modal-subtitle" data-i18n="mapsModalSubtitle">اختر بيئة المعركة ومظهر الأرضية وحدد حجم الساحة المناسب لأسلوب قتالك</span>
+            </div>
+          </div>
+          <div class="skins-header-right">
+            <button class="btn-close-modal" data-close="modal-maps">&times;</button>
+          </div>
+        </div>
+
+        <!-- Arena Size Selector Section -->
+        <div class="map-size-section glass-card">
+          <div class="map-size-header">
+            <div class="msh-title">
+              <i class="fa-solid fa-up-right-and-down-left-from-center text-yellow"></i>
+              <strong data-i18n="mapSizeHeaderTitle">حجم ساحة المعركة (Arena Size):</strong>
+            </div>
+            <span class="msh-desc" data-i18n="mapSizeHeaderDesc">اختر أبعاد الساحة وتوزيع أعمدة الروبوتات الـ 24</span>
+          </div>
+          <div class="map-size-buttons-group" id="map-size-buttons-group">
+            <!-- Dynamically populated size buttons (صغير، عادي، كبير، عملاق) -->
+          </div>
+        </div>
+
+        <!-- Map Themes Grid Section -->
+        <div class="map-themes-section">
+          <div class="mts-header">
+            <i class="fa-solid fa-mountain-sun text-green"></i>
+            <strong data-i18n="mapThemesHeaderTitle">البيئات والمابات المتاحة (Available Maps):</strong>
+          </div>
+          <div class="map-themes-grid" id="map-themes-grid">
+            <!-- Dynamically populated map theme cards -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gameplay Options & Mutators Modal -->
+    <div id="modal-game-options" class="modal-backdrop">
+      <div class="modal-window glass-card-strong options-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-gamepad text-yellow"></i>
+            <div>
+              <h3 data-i18n="optionsModalTitle">خيارات ومعدلات اللعب المتقدمة</h3>
+              <span class="skins-modal-subtitle" data-i18n="optionsModalSubtitle">أنماط المعركة، سرعة اللعب، المساعدات، والمعدلات التكتيكية</span>
+            </div>
+          </div>
+          <button class="btn-close-modal" data-close="modal-game-options">&times;</button>
+        </div>
+
+        <!-- Options Category Tabs -->
+        <div class="options-tabs-nav">
+          <button class="options-tab-btn active" data-tab="modes" id="opt-tab-modes">
+            <i class="fa-solid fa-gamepad"></i>
+            <span data-i18n="tabGameModes">أنماط اللعب</span>
+          </button>
+          <button class="options-tab-btn" data-tab="mutators" id="opt-tab-mutators">
+            <i class="fa-solid fa-bolt-lightning text-pink"></i>
+            <span data-i18n="tabMutators">معدلات المعركة 🔥</span>
+          </button>
+          <button class="options-tab-btn" data-tab="settings" id="opt-tab-settings">
+            <i class="fa-solid fa-sliders text-cyan"></i>
+            <span data-i18n="tabAssistSettings">التحكم والمساعدات</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Game Modes Overview & Records -->
+        <div id="opt-panel-modes" class="options-panel active">
+          <div class="modes-overview-grid">
+            <div class="mode-overview-card" data-mode-pick="campaign">
+              <div class="moc-header">
+                <span class="moc-icon text-cyan"><i class="fa-solid fa-shield-halved"></i></span>
+                <div>
+                  <strong data-i18n="modeCampaign">الحملة والتختيم</strong>
+                  <span class="moc-tag" data-i18n="modeBadgeClassic">6 موجات</span>
+                </div>
+              </div>
+              <p class="moc-desc" data-i18n="modeCampaignDetail">تخطي 6 موجات متتالية، مواجهة الزعماء كل 3 موجات، والحصول على مكافآت الخردة والتصنيفات الكاملة لكل مستوى صعوبة.</p>
+              <div class="moc-footer">
+                <button class="cyber-btn-small btn-pick-mode" data-mode-select="campaign"><i class="fa-solid fa-check"></i> <span data-i18n="selectMode">تحديد الطور</span></button>
+              </div>
+            </div>
+
+            <div class="mode-overview-card" data-mode-pick="endless">
+              <div class="moc-header">
+                <span class="moc-icon text-pink"><i class="fa-solid fa-infinity"></i></span>
+                <div>
+                  <strong data-i18n="modeEndless">البقاء اللانهائي</strong>
+                  <span class="moc-tag badge-pink" data-i18n="modeBadgeEndless">لا نهائي</span>
+                </div>
+              </div>
+              <p class="moc-desc" data-i18n="modeEndlessDetail">موجات غير محدودة لا تنتهي، تزداد أعداد وسرعة الروبوتات تدريجياً، مع زعماء كل 3 موجات، وتتبع رقم الموجة القياسية!</p>
+              <div class="moc-stat-row">
+                <span><i class="fa-solid fa-trophy text-yellow"></i> <span data-i18n="recordWave">أعلى موجة:</span> <strong id="opt-stat-endless-wave">1</strong></span>
+                <span><i class="fa-solid fa-star text-cyan"></i> <span data-i18n="recordScore">أعلى نقاط:</span> <strong id="opt-stat-endless-score">0</strong></span>
+              </div>
+              <div class="moc-footer">
+                <button class="cyber-btn-small btn-pick-mode" data-mode-select="endless"><i class="fa-solid fa-play"></i> <span data-i18n="selectMode">تحديد الطور</span></button>
+              </div>
+            </div>
+
+            <div class="mode-overview-card" data-mode-pick="boss_rush">
+              <div class="moc-header">
+                <span class="moc-icon text-yellow"><i class="fa-solid fa-skull"></i></span>
+                <div>
+                  <strong data-i18n="modeBossRush">هجوم الزعماء (Boss Rush)</strong>
+                  <span class="moc-tag badge-yellow" data-i18n="modeBadgeBosses">4 زعماء</span>
+                </div>
+              </div>
+              <p class="moc-desc" data-i18n="modeBossRushDetail">قتال مباشر للزعماء الأربعة الكبار على التوالي: Goliath ➔ Hydra ➔ Apex ➔ Overlord، مع ترقية سريعة ومكافأة +250 خردة!</p>
+              <div class="moc-stat-row">
+                <span><i class="fa-solid fa-stopwatch text-yellow"></i> <span data-i18n="bestTime">أفضل وقت:</span> <strong id="opt-stat-bossrush-time">--</strong></span>
+              </div>
+              <div class="moc-footer">
+                <button class="cyber-btn-small btn-pick-mode" data-mode-select="boss_rush"><i class="fa-solid fa-play"></i> <span data-i18n="selectMode">تحديد الطور</span></button>
+              </div>
+            </div>
+
+            <div class="mode-overview-card" data-mode-pick="time_attack">
+              <div class="moc-header">
+                <span class="moc-icon text-green"><i class="fa-solid fa-stopwatch"></i></span>
+                <div>
+                  <strong data-i18n="modeTimeAttack">سباق الوقت (Time Attack)</strong>
+                  <span class="moc-tag badge-green" data-i18n="modeBadgeBlitz">90 ثانية</span>
+                </div>
+              </div>
+              <p class="moc-desc" data-i18n="modeTimeAttackDetail">تبدأ بـ 90 ثانية وموجات سريعة؛ كل روبوت تدمره يمنحك +2.5 ثوانٍ إضافية ونقاطاً مضاعفة. كم روبوت ستدمر قبل انتهاء الوقت؟</p>
+              <div class="moc-stat-row">
+                <span><i class="fa-solid fa-crosshairs text-green"></i> <span data-i18n="bestKills">أعلى قتلى:</span> <strong id="opt-stat-timeattack-kills">0</strong></span>
+                <span><i class="fa-solid fa-star text-cyan"></i> <span data-i18n="recordScore">أعلى نقاط:</span> <strong id="opt-stat-timeattack-score">0</strong></span>
+              </div>
+              <div class="moc-footer">
+                <button class="cyber-btn-small btn-pick-mode" data-mode-select="time_attack"><i class="fa-solid fa-play"></i> <span data-i18n="selectMode">تحديد الطور</span></button>
+              </div>
+            </div>
+
+            <div class="mode-overview-card" data-mode-pick="pvp_duel">
+              <div class="moc-header">
+                <span class="moc-icon text-cyan"><i class="fa-solid fa-gamepad"></i></span>
+                <div>
+                  <strong data-i18n="modePvP">تحدي صديق (2 لاعبين)</strong>
+                  <span class="moc-tag badge-cyan" data-i18n="modeBadgePvP">2 Players ⚔️</span>
+                </div>
+              </div>
+              <p class="moc-desc" data-i18n="modePvPDetail">طور مواجهة وقتال حماسي لشخصين على نفس الجهاز! اللاعب الأول يتحرك بـ WASD والإطلاق بـ V والاندفاع بـ Space، واللاعب الثاني يتحرك بالأسهم والإطلاق بـ L والاندفاع بـ Shift.</p>
+              <div class="moc-footer">
+                <button class="cyber-btn-small btn-pick-mode" data-mode-select="pvp_duel"><i class="fa-solid fa-play"></i> <span data-i18n="selectMode">تحديد الطور</span></button>
+              </div>
+            </div>
+
+            <div class="mode-overview-card" data-mode-pick="sandbox">
+              <div class="moc-header">
+                <span class="moc-icon text-orange"><i class="fa-solid fa-flask"></i></span>
+                <div>
+                  <strong data-i18n="modeSandbox">الساحة الحرة (Sandbox)</strong>
+                  <span class="moc-tag badge-orange" data-i18n="modeBadgeFree">تدريب وحرية</span>
+                </div>
+              </div>
+              <p class="moc-desc" data-i18n="modeSandboxDetail">ساحة تدريب مفتوحة مزودة بلوحة تحكم كاملة: استدعاء أي من الروبوتات الـ 9 أو الزعماء الـ 4، وضع المناعة المطلقة والدرع الخالد، وتجربة كافة الأسلحة.</p>
+              <div class="moc-footer">
+                <button class="cyber-btn-small btn-pick-mode" data-mode-select="sandbox"><i class="fa-solid fa-play"></i> <span data-i18n="selectMode">تحديد الطور</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Combat Mutators -->
+        <div id="opt-panel-mutators" class="options-panel">
+          <p class="panel-intro-text" data-i18n="mutatorsIntro">فعّل أو عطل معدلات المعركة لتغيير قواعد الاشتباك وتجربة تحديات فريدة:</p>
+          <div class="mutators-cards-grid">
+            <div class="mutator-toggle-card" data-mutator="vampirism">
+              <div class="mtc-info">
+                <div class="mtc-title-row">
+                  <i class="fa-solid fa-droplet text-red"></i>
+                  <strong data-i18n="mutatorVampirism">مصاص الدماء (Vampirism)</strong>
+                </div>
+                <p data-i18n="mutatorVampirismDesc">كل روبوت تدمره يعالجك فوراً بـ +4 صحة و +3 درع، لكن تلغى حقائب العلاج الأرضية تماماً!</p>
+              </div>
+              <label class="cyber-switch">
+                <input type="checkbox" id="mutator-toggle-vampirism">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mutator-toggle-card" data-mutator="explosiveChains">
+              <div class="mtc-info">
+                <div class="mtc-title-row">
+                  <i class="fa-solid fa-bomb text-orange"></i>
+                  <strong data-i18n="mutatorChains">الانفجارات المتسلسلة (Chain Explosions)</strong>
+                </div>
+                <p data-i18n="mutatorChainsDesc">كل روبوت يسقط ينفجر فوراً مسبباً ضرراً جماعياً بالروبوتات المجاورة في دائرة الانفجار!</p>
+              </div>
+              <label class="cyber-switch">
+                <input type="checkbox" id="mutator-toggle-explosiveChains">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mutator-toggle-card" data-mutator="weaponRoulette">
+              <div class="mtc-info">
+                <div class="mtc-title-row">
+                  <i class="fa-solid fa-shuffle text-pink"></i>
+                  <strong data-i18n="mutatorRoulette">فوضى الأسلحة (Weapon Roulette)</strong>
+                </div>
+                <p data-i18n="mutatorRouletteDesc">يتغير سلاحك تلقائياً كل 15 ثانية إلى سلاح عشوائي من ترسانتك لتجربة لعب مفاجئة وممتعة!</p>
+              </div>
+              <label class="cyber-switch">
+                <input type="checkbox" id="mutator-toggle-weaponRoulette">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+
+            <div class="mutator-toggle-card" data-mutator="oneHitKO">
+              <div class="mtc-info">
+                <div class="mtc-title-row">
+                  <i class="fa-solid fa-skull-crossbones text-yellow"></i>
+                  <strong data-i18n="mutatorOneHit">الضربة القاضية (One-Hit KO)</strong>
+                </div>
+                <p data-i18n="mutatorOneHitDesc">ضربة واحدة تقتلك وتقتل الروبوتات العادية! تحدٍ فائق لأصحاب ردات الفعل الخارقة.</p>
+              </div>
+              <label class="cyber-switch">
+                <input type="checkbox" id="mutator-toggle-oneHitKO">
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Combat & Assist Settings -->
+        <div id="opt-panel-settings" class="options-panel">
+          <div class="settings-groups-stack">
+            <!-- Game Speed -->
+            <div class="setting-group-box">
+              <div class="sg-label-row">
+                <i class="fa-solid fa-gauge-high text-yellow"></i>
+                <div>
+                  <strong data-i18n="settingSpeed">سرعة اللعبة (Game Speed):</strong>
+                  <span class="sg-sub" data-i18n="settingSpeedDesc">تحكم بسرعة الحركة والإطلاق والانفجارات في ساحة المعركة</span>
+                </div>
+              </div>
+              <div class="speed-selector-buttons" id="speed-buttons-container">
+                <button class="speed-btn" data-speed="0.8">0.8x <span data-i18n="speedTactical">تكتيكي</span></button>
+                <button class="speed-btn active" data-speed="1.0">1.0x <span data-i18n="speedNormal">عادي</span></button>
+                <button class="speed-btn" data-speed="1.25">1.25x <span data-i18n="speedFast">سريع</span></button>
+                <button class="speed-btn" data-speed="1.5">1.5x <span data-i18n="speedInsane">فائق 🔥</span></button>
+              </div>
+            </div>
+
+            <!-- Toggles Grid -->
+            <div class="settings-toggles-grid">
+              <div class="setting-toggle-item">
+                <div>
+                  <strong data-i18n="settingAutoAim">مساعد التصويب الذكي (Smart Auto-Aim)</strong>
+                  <p data-i18n="settingAutoAimDesc">توجيه طلقات السلاح بمرونة نحو أقرب روبوت عند إطلاق النار.</p>
+                </div>
+                <label class="cyber-switch">
+                  <input type="checkbox" id="setting-toggle-autoAim" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-toggle-item">
+                <div>
+                  <strong data-i18n="settingAutoFire">إطلاق النار التلقائي (Auto-Fire)</strong>
+                  <p data-i18n="settingAutoFireDesc">إطلاق النار تلقائياً عند وجود أعداء في نطاق الرؤية.</p>
+                </div>
+                <label class="cyber-switch">
+                  <input type="checkbox" id="setting-toggle-autoFire">
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-toggle-item">
+                <div>
+                  <strong data-i18n="settingLaser">مؤشر الليزر التكتيكي (Laser Sight)</strong>
+                  <p data-i18n="settingLaserDesc">شعاع ليزر توجيهي من فوهة السلاح نحو نقطة التصويب.</p>
+                </div>
+                <label class="cyber-switch">
+                  <input type="checkbox" id="setting-toggle-laserSight" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-toggle-item">
+                <div>
+                  <strong data-i18n="settingDamageNumbers">أرقام الضرر العائمة (Damage Numbers)</strong>
+                  <p data-i18n="settingDamageNumbersDesc">عرض أرقام الضرر والضربات الحرجة عند إصابة الأعداء.</p>
+                </div>
+                <label class="cyber-switch">
+                  <input type="checkbox" id="setting-toggle-floatingDamage" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="setting-toggle-item">
+                <div>
+                  <strong data-i18n="settingScreenShake">اهتزاز الشاشة (Screen Shake FX)</strong>
+                  <p data-i18n="settingScreenShakeDesc">اهتزاز الشاشة السينمائي أثناء الانفجارات والموجات الصادمة.</p>
+                </div>
+                <label class="cyber-switch">
+                  <input type="checkbox" id="setting-toggle-screenShake" checked>
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <!-- Admin Developer VIP Portal -->
+              <div class="setting-toggle-item" style="border-top: 1px solid rgba(234, 179, 8, 0.3); margin-top: 16px; padding-top: 14px; background: rgba(234, 179, 8, 0.04); border-radius: 8px; padding-right: 12px; padding-left: 12px;">
+                <div>
+                  <strong class="text-yellow"><i class="fa-solid fa-crown"></i> بوابة المطور والمالك (Owner / VIP Unlock)</strong>
+                  <p>تفعيل كافة الأسلحة والمظاهر و999,999 خردة لحساب المطور حصرياً.</p>
+                </div>
+                <button class="cyber-btn-small" id="btn-admin-unlock-portal" style="background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; font-weight: 800; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer;">
+                  <i class="fa-solid fa-key"></i> تفعيل المطور
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Music Player Modal -->
+    <div id="modal-music" class="modal-backdrop">
+      <div class="modal-window glass-card-strong music-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-music text-pink"></i>
+            <h3 data-i18n="musicModalTitle">مشغل الموسيقى والأغاني الحماسية (اختيارية)</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-music">&times;</button>
+        </div>
+        <div class="music-player-panel">
+          <!-- Now Playing Card -->
+          <div class="now-playing-card">
+            <div class="now-playing-visualizer" id="music-visualizer">
+              <span class="v-bar"></span>
+              <span class="v-bar"></span>
+              <span class="v-bar"></span>
+              <span class="v-bar"></span>
+              <span class="v-bar"></span>
+              <span class="v-bar"></span>
+            </div>
+            <div class="now-playing-info">
+              <span class="np-label" data-i18n="nowPlaying">المشغل الحالي:</span>
+              <strong id="music-np-title" class="np-title text-cyan">Lil Tecca - Ransom (Official Track)</strong>
+              <span id="music-np-status" class="np-status text-muted" data-i18n="statusStopped">الموسيقى متوقفة ⏸</span>
+            </div>
+            <div class="now-playing-actions">
+              <button id="btn-music-toggle-play" class="btn-music-action btn-play" title="تشغيل / استئناف">
+                <i class="fa-solid fa-play" id="music-play-icon"></i>
+              </button>
+              <button id="btn-music-stop" class="btn-music-action btn-stop" title="إيقاف الموسيقى تماماً">
+                <i class="fa-solid fa-stop"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lyrics Karaoke Card -->
+          <div class="music-lyrics-container" id="music-lyrics-container">
+            <div class="lyrics-header">
+              <span class="lyrics-tag"><i class="fa-solid fa-microphone-lines text-pink"></i> <span data-i18n="lyricsTitle">كلمات الأغنية بصوت المغني 🎙️:</span></span>
+            </div>
+            <div class="lyrics-content-box" id="music-lyrics-text">
+              <!-- Dynamically populated lyrics -->
+            </div>
+          </div>
+
+          <!-- Volume & Controls -->
+          <div class="music-volume-box">
+            <i class="fa-solid fa-volume-low text-muted"></i>
+            <input type="range" id="music-vol-slider" min="0" max="100" value="40" class="cyber-slider">
+            <i class="fa-solid fa-volume-high text-muted"></i>
+            <span id="music-vol-text" class="vol-indicator">40%</span>
+          </div>
+
+          <!-- Custom MP3 File Loader -->
+          <div class="music-upload-box">
+            <input type="file" id="input-custom-audio" accept="audio/*" style="display:none">
+            <button id="btn-upload-music" class="cyber-btn-secondary upload-music-btn" type="button">
+              <i class="fa-solid fa-file-audio text-yellow"></i>
+              <span data-i18n="uploadCustomSong">تشغيل ملف صوتي / أغنية MP3 من جهازك 🎵</span>
+            </button>
+          </div>
+
+          <!-- Tracks Grid -->
+          <h4 class="music-section-title" data-i18n="selectTrack">اختر الأغنية لتشغيلها (اختيارية):</h4>
+          <div class="music-tracks-grid" id="music-tracks-grid">
+            <!-- Dynamically populated track cards: Ransom, Cyber Overdrive, Mahraganat, Neon Drift -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help / Weapons Guide Modal -->
+    <div id="modal-help" class="modal-backdrop">
+      <div class="modal-window glass-card-strong">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-circle-question text-cyan"></i>
+            <h3 data-i18n="guideTitle">دليل المعركة والأسلحة وفئات الروبوتات والزعماء</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-help">&times;</button>
+        </div>
+        <div class="guide-content">
+          <h4 data-i18n="weaponsListTitle">ترسانة الأسلحة المتوفرة (ذخيرة لا نهائية ∞):</h4>
+          <div class="guide-cards-grid" id="guide-weapons-container">
+            <!-- Dynamically populated 10 weapons -->
+          </div>
+
+          <h4 data-i18n="enemiesListTitle" style="margin-top: 18px;">ترسانة الروبوتات والزعماء:</h4>
+          <div class="guide-cards-grid">
+            <div class="guide-card">
+              <span class="gc-icon text-pink"><i class="fa-solid fa-plane"></i></span>
+              <div>
+                <strong data-i18n="robotScout">طائرة مقاتلة نفاثة سريعة</strong>
+                <p data-i18n="descScout">طائرة حربية نفاثة واقعية بأجنحة دلتا وقمرة قيادة ومحركات نفاثة متوهجة تشن غارات جوية.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-red"><i class="fa-solid fa-person-rifle"></i></span>
+              <div>
+                <strong data-i18n="robotAssault">جندي المشاة التكتيكي</strong>
+                <p data-i18n="descAssault">جندي بشري مقاتل يرتدي خوذة عسكرية وسترة باليستية مدرعة ويطلق نيران بندقيته التكتيكية.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-red"><i class="fa-solid fa-jet-fighter-up"></i></span>
+              <div>
+                <strong data-i18n="robotKamikaze">طائرة نفاثة انتحارية</strong>
+                <p data-i18n="descKamikaze">مقاتلة انقضاضية نفاثة سريعة جداً تنقض بأقصى سرعة وتنفجر مسببة دماراً كبيراً.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-green"><i class="fa-solid fa-spider"></i></span>
+              <div>
+                <strong data-i18n="robotSpider">الروبوت العنكبوتي السريع</strong>
+                <p data-i18n="descSpider">أخضر ليموني فسفوري يتحرك بست أرجل سريعة ويطلق 3 طلقات كهرومغناطيسية.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-pink"><i class="fa-solid fa-crosshairs"></i></span>
+              <div>
+                <strong data-i18n="robotSniper">قناص النخبة البشري</strong>
+                <p data-i18n="descSniper">جندي قناص محترف يرتدي عتاداً عسكرياً متطوراً ويثبت شعاع ليزر تحذيري قبل إطلاق رصاصة خارقة مميتة.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-yellow"><i class="fa-solid fa-user-shield"></i></span>
+              <div>
+                <strong data-i18n="robotShield">جندي الاقتحام والدرع التكتيكي</strong>
+                <p data-i18n="descShield">مقاتل بشري مدرع يحمل درع مكافحة شغب باليستي يصد الطلقات من الأمام، التفت حوله لمباغتته.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-orange"><i class="fa-solid fa-meteor"></i></span>
+              <div>
+                <strong data-i18n="robotMortar">جندي المدفعية والهاون</strong>
+                <p data-i18n="descMortar">جندي عسكري يحمل قاذف هاون تكتيكي يقصف بقذائف تنشئ دائرة تحذيرية قبل الانفجار.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-purple"><i class="fa-solid fa-shield-halved"></i></span>
+              <div>
+                <strong data-i18n="robotTitan">جندي الجاثوم المدرع (Titan)</strong>
+                <p data-i18n="descTitan">مقاتل عملاق بدرع باليستي مدعم ومدفعية ثنائية يحدث هزات أرضية ونيراناً كاسحة.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon" style="color: #f97316;"><i class="fa-solid fa-burst"></i></span>
+              <div>
+                <strong data-i18n="robotShotgun">جندي الشوتجن التكتيكي</strong>
+                <p data-i18n="descShotgun">جندي مدرع يحمل بندقية شوتجن مزدوجة يطلق 8 مقذوفات متشتتة قريبة المدى بضرر هائل.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon" style="color: #eab308;"><i class="fa-solid fa-crown"></i></span>
+              <div>
+                <strong data-i18n="robotKingSniper">قناص الملوك النخبة</strong>
+                <p data-i18n="descKingSniper">جندي ملكي يحمل قناص Sovereign King Sniper فتاك مع ليزر ذهبي وقذيفة خارقة فائقة السرعة.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon" style="color: #06b6d4;"><i class="fa-solid fa-bolt-lightning"></i></span>
+              <div>
+                <strong data-i18n="robotTesla">جندي عاصفة التسلا</strong>
+                <p data-i18n="descTesla">جندي تقني بحقيبة طاقة ومكثفات يطلق صواعق تسلا كهرومغناطيسية تصعق وتفرغ شحناتها.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon" style="color: #f43f5e;"><i class="fa-solid fa-rocket"></i></span>
+              <div>
+                <strong data-i18n="robotHoming">جندي الصواريخ الموجهة</strong>
+                <p data-i18n="descHoming">جندي ثقيل بحجيرات صواريخ يطلق 3 صواريخ دقيقة موجهة تتعقب وتلتف نحو موقعك.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon" style="color: #a855f7;"><i class="fa-solid fa-circle-notch"></i></span>
+              <div>
+                <strong data-i18n="robotVortex">جندي فورتكس الجاذبية</strong>
+                <p data-i18n="descVortex">جندي كوانتي يحمل مدفع فورتكس يطلق ثقباً جاذبياً دواراً يسحب الأجسام نحوه قبل انفجاره.</p>
+              </div>
+            </div>
+            <div class="guide-card">
+              <span class="gc-icon text-yellow"><i class="fa-solid fa-skull"></i></span>
+              <div>
+                <strong data-i18n="robotBoss">الزعماء الجبابرة (كل 3 موجات)</strong>
+                <p data-i18n="descBoss">زعماء عمالقة (الموجة 3، 6، 9، 12+) بموجات صادمة، صواريخ، وأشعة ماسحة وطور غضب!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- COMPREHENSIVE GAME MANUAL MODAL (كتيب التعليمات الشامل)                   -->
+    <!-- ========================================================================= -->
+    <div id="modal-manual" class="modal-backdrop">
+      <div class="modal-window glass-card-strong manual-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-book-open text-cyan" style="font-size: 1.4rem;"></i>
+            <div>
+              <h3 data-i18n="manualModalTitle">كتيب التعليمات الشامل وتفاصيل اللعبة</h3>
+              <span class="skins-modal-subtitle" data-i18n="manualModalSubtitle">دليل التحكم، المنظورات 1P/3P، ترسانة الأسلحة، الزعماء، الأنماط، وسجل التحديثات المستمر</span>
+            </div>
+          </div>
+          <button class="btn-close-modal" data-close="modal-manual">&times;</button>
+        </div>
+
+        <!-- Manual Category Navigation Tabs -->
+        <div class="manual-tabs-nav" id="manual-tabs-nav">
+          <button class="manual-tab-btn active" data-tab="controls">
+            <i class="fa-solid fa-gamepad text-cyan"></i>
+            <span data-i18n="manTabControls">التحكم والمنظورات</span>
+          </button>
+          <button class="manual-tab-btn" data-tab="weapons">
+            <i class="fa-solid fa-gun text-yellow"></i>
+            <span data-i18n="manTabWeapons">ترسانة الأسلحة</span>
+          </button>
+          <button class="manual-tab-btn" data-tab="enemies">
+            <i class="fa-solid fa-robot text-red"></i>
+            <span data-i18n="manTabEnemies">الروبوتات والزعماء</span>
+          </button>
+          <button class="manual-tab-btn" data-tab="modes">
+            <i class="fa-solid fa-trophy text-pink"></i>
+            <span data-i18n="manTabModes">الأنماط والصعوبات</span>
+          </button>
+          <button class="manual-tab-btn" data-tab="progression">
+            <i class="fa-solid fa-wand-magic-sparkles text-green"></i>
+            <span data-i18n="manTabProgression">الترقيات والمظاهر</span>
+          </button>
+          <button class="manual-tab-btn" data-tab="patches">
+            <i class="fa-solid fa-clock-rotate-left text-cyan"></i>
+            <span data-i18n="manTabPatches">سجل التحديثات الأحدث 🔥</span>
+          </button>
+        </div>
+
+        <!-- Manual Content Panels -->
+        <div class="manual-content-wrapper">
+          <!-- Tab 1: Controls & Perspectives -->
+          <div id="man-panel-controls" class="manual-panel active">
+            <div class="manual-intro-card">
+              <i class="fa-solid fa-keyboard manual-intro-icon"></i>
+              <div class="manual-intro-text">
+                <h4 data-i18n="manControlsIntroTitle">أنظمة التحكم الاحترافية والمنظورات السينمائية</h4>
+                <p data-i18n="manControlsIntroDesc">تدعم اللعبة أحدث أساليب التحكم الانسيابية، مع تصويب تفاضلي فائق النعومة، ودعم كامل للماوس والكيبورد وشاشات اللمس وعصي التحكم المزدوجة على الهواتف والأجهزة اللوحية.</p>
+              </div>
+            </div>
+
+            <div class="manual-cards-grid">
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-arrows-up-down-left-right"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="manMoveTitle">الحركة والمناورة (WASD / الأسهم)</strong>
+                  <p data-i18n="manMoveDesc">مفاتيح W, A, S, D أو مفاتيح الأسهم للتحرك في كافة الاتجاهات. على الجوال، استخدم عصا التحكم الافتراضية اليسرى.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-crosshairs"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="manAimTitle">التصويب والإطلاق فائق السلاسة (Mouse / Touch)</strong>
+                  <p data-i18n="manAimDesc">حرك الفأرة للتصويب بحرية تامة وبدون أي تقطيع أو قفزات. انقر بالزر الأيسر للإطلاق المستمر، أو المس الشاشة وعصا التصويب اليمنى على الهواتف.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-forward-fast"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="manDashTitle">الاندفاع السريع والمراوغة [Space] (وضع 2D)</strong>
+                  <p data-i18n="manDashDesc">في وضع 2D، اضغط المسافة (Space) للاندفاع التكتيكي وتفادي صواريخ وقذائف الزعماء والروبوتات الانتحارية بسرعة خاطفة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.06);">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-arrow-up-from-bracket"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan">فيزيائية القفز ثلاثي الأبعاد [Space] (حصرياً في وضع 3D)</strong>
+                  <p>القفز بقوة دفع واقعية وسرعة رأسية وجاذبية حركية في منظور 1P و 3P و Tactical 3D للارتقاء وتفادي هجمات الزعماء والصواريخ الأرضية. في منظور 2D يبقى زر Space مخصصاً للاندفاع والمراوغة التكتيكية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.06);">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-map-location-dot"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">اختيار المابات والبيئات وحجم الساحة (Maps & Arena Sizes)</strong>
+                  <p>انقر زر [المابات] لاختيار بيئتك المفضلة (عشب وطبيعي، المدينة المدمرة، سايبر ماتريكس، المحطة المدارية، المسبك البركاني) مع حرية اختيار حجم الساحة (صغير، عادي، كبير، عملاق 500%).</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-pink"><i class="fa-solid fa-fire-flame-curved"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="manEgoTitle">إيقاظ الإيغو [Overdrive] (زر E - وضع 2D)</strong>
+                  <p data-i18n="manEgoDesc">عند امتلاء شريط الطاقة في وضع 2D، اضغط E لإيقاظ طور القوة الخارقة مضاعفة الضرر والسرعة وهالة النار البنفسجية!</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-eye"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="man1PTitle">منظور الشخص الأول 1P (First-Person)</strong>
+                  <p data-i18n="man1PDesc">تجربة شوتر من عيون المقاتل مع يد ومجسم سلاح سايبر فخم يتأثر بالارتداد والتمايل الطبيعي (Weapon Sway)، وتصويب رأسي حر للأعلى والأسفل بدون اهتزاز مشتت أو إحداثيات تعيق الرؤية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-person-military-pointing"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="man3PTitle">منظور الشخص الثالث 3P (Third-Person)</strong>
+                  <p data-i18n="man3PDesc">كاميرا خلفية تكشف لك ساحة المعركة بالكامل مع ذراع آلية ترفع السلاح وتوجهه للأعلى والأسفل بحرية تامة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-purple"><i class="fa-solid fa-rotate-left"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="manToggleCamTitle">التبديل والرجوع للكاميرا الأصلية</strong>
+                  <p data-i18n="manToggleCamDesc">النقر على نفس زر المنظور المفعل يعيدك فوراً لوضع الكاميرا الافتراضي، والنقر على زر 2D يعيدك للوضع الكلاسيكي العلوي في أي لحظة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-mouse-pointer"></i></span>
+                <div class="manual-card-body">
+                  <strong data-i18n="manMouseAutoTitle">التحرير التلقائي للماوس بين الموجات وعند خسارة الجولة</strong>
+                  <p data-i18n="manMouseAutoDesc">بمجرد انتهاء الموجة وظهور المتجر، أو حتى في حال خسارة الجولة وتدمير المقاتل (Game Over)، يظهر سهم الفأرة فوراً وتتحرر الماوس لتتمكن من اختيار 'القتال مجدداً' أو شراء الترقيات دون الحاجة للضغط على زر Escape!</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(0, 240, 255, 0.4); background: rgba(0, 240, 255, 0.05);">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-computer-mouse"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan" data-i18n="manCtrlMouseTitle">زر [Ctrl] لفتح / إخفاء الماوس وتبديل النوافذ والألعاب</strong>
+                  <p data-i18n="manCtrlMouseDesc">اضغط على زر <strong>[Ctrl]</strong> في أي وقت أثناء اللعب لفتح مؤشر الماوس وتحريره فوراً لتبديل اللعبة أو النوافذ براحة تامة. وعند الضغط عليه مجدداً أثناء ظهور الماوس، يختفي المؤشر فوراً ويُقفل لتعود مباشرة للتصويب والقتال دون أن تتأثر الكاميرا!</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(0, 255, 136, 0.4); background: rgba(0, 255, 136, 0.05);">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-map-location-dot"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green" data-i18n="man500MapTitle">الماب العملاق 500% وأعمدة الرسبنة المتطورة</strong>
+                  <p data-i18n="man500MapDesc">تم توسيع ساحة المعركة بنسبة 500% (6400x3600) لتوفر عالماً شاسعاً بحواجز طاقية عملاقة، مع زرع 24 عمود طاقة نيون (Spires) ترسبن الروبوتات من بواباتها مع تقليل سرعة حركة الروبوتات بنسبة 45% لقتال ملحمي متزن ومريح.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(255, 230, 0, 0.4); background: rgba(255, 230, 0, 0.05);">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow" data-i18n="manRearWarningTitle">تحذيرات الخطر الأصفر من الخلف (1P Visor Threat)</strong>
+                  <p data-i18n="manRearWarningDesc">في منظور الشخص الأول، إذا اقترب عدو من ورائك أو من الأجناب يظهر تدرج أصفر نيون نابض على حافة الشاشة من الجهة التي يأتي منها (أسفل الشاشة إذا كان خلفك مباشرة، أو على اليسار/اليمين).</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.06);">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-crosshairs"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan" data-i18n="manScopesTitle">ترسانة المنظار والسكوبات (12 سكوب حتى 25x مع قدرات قتالية خارقة)</strong>
+                  <p data-i18n="manScopesDesc">12 سكوباً مخصصاً (أول 3 مجانية بالكامل: 1x, 2x, 3x) حتى سكوب 25x البصيرة المطلقة! تتميز السكوبات بقدرات قتالية نشطة أثناء القنص: مضاعفة الضرر (+15% حتى +200%)، إبطاء الزمن (Bullet-Time Focus)، كاشف النواة الحراري لنقاط الضعف، وحلقة إنذار راداري محيطي 360°. في منظور 3P ينتقل المنظار فوراً لعين القناص ويخفي مجسم اللاعب بسلاسة لضمان رؤية نقية تماماً.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(168, 85, 247, 0.4); background: rgba(168, 85, 247, 0.05);">
+                <span class="manual-card-icon text-purple"><i class="fa-solid fa-tower-broadcast"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-purple">أبراج الرسبنة المنضبطة (روبوت كل 5 ثوانٍ)</strong>
+                  <p>تمت إعادة برمجة أبراج وأعمدة الطاقة الحيوية بالماب لرسبنة روبوت واحد كل 5 ثوانٍ فقط من كل برج، مما يمنع التكدس الفوضوي ويمنح وتيرة تكتيكية واضحة للاشتباك والقنص.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Weapons Arsenal & Balance -->
+          <div id="man-panel-weapons" class="manual-panel">
+            <div class="manual-intro-card">
+              <i class="fa-solid fa-shield-halved manual-intro-icon text-yellow"></i>
+              <div class="manual-intro-text">
+                <h4 data-i18n="manWeaponsIntroTitle">ترسانة الأسلحة المنقحة (ذخيرة لا نهائية ∞)</h4>
+                <p data-i18n="manWeaponsIntroDesc">تمت تصفية الأسلحة الضعيفة والاحتفاظ بالأسلحة الخمسة المجانية الأساسية بالإضافة إلى أقوى 6 أسلحة متطورة وميثيكية. كما تم ضبط وتضعيف السلاح الكوانتي ليصبح متزناً وعادلاً.</p>
+              </div>
+            </div>
+
+            <div class="manual-cards-grid">
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-gun"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan">1. مسدس البلازما (Plasma Blaster) [مجاني]</strong>
+                  <p>سلاح البداية المتوازن، سريع وموثوق بمعدل نيران ممتاز وذخيرة ∞ دائمة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-burst"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow">2. شوتجان النيون الثقيل (Heavy Scattergun) [مجاني]</strong>
+                  <p>يطلق 8 قذائف بلازما متشتتة فائقة القوة تسحق الأعداء دفعة واحدة بارتداد انشطاري هائل ودفع كاسح.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-blue"><i class="fa-solid fa-bolt-lightning"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-blue">3. بندقية الليزر القناصة (Laser Railgun Sniper) [مجاني]</strong>
+                  <p>شعاع ليزري خارق فتاك بضرر 185 يخترق صفوف الأعداء والدروع الفولاذية بارتداد قناص عالي ودورة شحن 2.8 ثانية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-red"><i class="fa-solid fa-rocket"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-red">4. قاذف الصواريخ المتفجرة (Rocket Launcher) [مجاني]</strong>
+                  <p>صواريخ ثقيلة تنفجر في مساحة دائرية واسعة تسبب ضرراً جماعياً كبيراً.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-orange"><i class="fa-solid fa-fire-flame-curved"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-orange">5. قاذف البلازما الحارق (Flamethrower) [مجاني]</strong>
+                  <p>سيل ناري مستمر يحرق أسراب الروبوتات القريبة ويذيبها بسرعة فائقة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-purple"><i class="fa-solid fa-bolt"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-purple">6. مدفع تسلا الصاعق (Tesla Arc Cannon)</strong>
+                  <p>يطلق صواعق كهرومغناطيسية تقفز تلقائياً بين الروبوتات وتصعق 3 أهداف دفعة واحدة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-satellite-dish"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">7. الصواريخ الذكية الموجهة (Smart Homing Missiles)</strong>
+                  <p>3 صواريخ ذكية تنعطف وتطارد أقرب روبوت تلقائياً بدقة إصابة 100%.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(236, 72, 153, 0.5); background: rgba(236, 72, 153, 0.06);">
+                <span class="manual-card-icon text-pink"><i class="fa-solid fa-atom"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-pink">8. قاذف الثقب الأسود الكوانتي (Quantum Vortex) [سرعة ضربات خرافية 500% ⚡]</strong>
+                  <p>تمت ترقية معدل نيرانه ليصبح أسرع بـ 500% (تأخير 250ms فقط) مع مقذوفات سريعة ونبضات جذب دوامة كل 6 إطارات لسحب وسحق الأسراب بسرعة خارقة وغير مسبوقة!</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-radiation"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow">9. القنبلة الذرية التكتيكية (Mini Tactical Nuke)</strong>
+                  <p>رأس حربي نووي مصغر يحدث انفجاراً هائلاً وموجة صدمية تفتك بأعتى الزعماء.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-futbol"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan">10. مدفع الفراغ الكهربائي (Ego Black Hole Volley)</strong>
+                  <p>كرة طاقة كهربائية مستوحاة من بلولوك تدور وتجذب الأعداء وتصعقهم بنوفا صاعقة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-microchip"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">11. سهم القرصنة الكهرومغناطيسي (Cyber Hacking Dart)</strong>
+                  <p>يخترق أنظمة الروبوتات والزعماء ويعيد برمجتها فوراً لتقاتل في صفك ضد الروبوتات الأخرى!</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(255, 215, 0, 0.55); background: rgba(255, 215, 0, 0.07);">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-crown"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow">12. السنايبر الملك الأسطوري (The Sovereign King Sniper) [ضرر 550 خارق 👑]</strong>
+                  <p>أقوى سلاح قنص في اللعبة بضرر 550 ملكي جبار يخترق ساحة المعركة بأكملها بارتداد كاسح فائق ودورة راحة 7.5 ثانية تفترس أعتى الروبوتات والزعماء.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: rgba(0, 255, 136, 0.45); background: rgba(0, 255, 136, 0.06);">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-palette"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">مظاهر الأسلحة الواقعية الفريدة (3D & 2D Custom Archetypes)</strong>
+                  <p>تم تحويل الأسلحة من مجرد مستطيلات عامة إلى مجسمات ورسومات تكتيكية مطابقة لصنف السلاح: القناص (فوهة طويلة، سكوب مدمج مرتفع، مسند Bipod، وكابح فوهة)، الشوتجان (سبطانتان ومقبض)، الصواريخ (أنبوب مدفعي وقبضة كتف)، قاذف اللهب (خزان غاز وفوهة مشتعلة)، وتسلا بملفات كهرومغناطيسية، والثقب الكوانتي بحلقات مدارية دوارة متحدة المركز في 3D و 2D!</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="border-color: var(--neon-cyan); background: rgba(0, 240, 255, 0.05);">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-table-columns"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan">عرض الأسلحة الجانبي في ملء الشاشة</strong>
+                  <p>عند تكبير الشاشة (F11 أو زر ملء الشاشة)، يتحول شريط الأسلحة لعمود جانبي رأسي من الأعلى للأسفل لتوفير أقصى رؤية للميدان.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Enemies & Bosses -->
+          <div id="man-panel-enemies" class="manual-panel">
+            <div class="manual-intro-card">
+              <i class="fa-solid fa-skull manual-intro-icon text-red"></i>
+              <div class="manual-intro-text">
+                <h4 data-i18n="manEnemiesIntroTitle">أسراب الروبوتات والزعماء الجبابرة</h4>
+                <p data-i18n="manEnemiesIntroDesc">تتنوع الروبوتات الغازية وتتصاعد قوتها وذكاؤها، مع مواجهة زعيم فولاذي عملاق كل 3 موجات بطور غضب وموجات صادمة.</p>
+              </div>
+            </div>
+
+            <div class="manual-cards-grid">
+              <div class="manual-card">
+                <span class="manual-card-icon text-pink"><i class="fa-solid fa-plane"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-pink">طائرة مقاتلة نفاثة سريعة (Supersonic Fighter Jet)</strong>
+                  <p>طائرة حربية نفاثة واقعية بهيكل أيروديناميكي وأجنحة دلتا ومحركات نفاثة متوهجة تشن غارات جوية خاطفة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-red"><i class="fa-solid fa-person-rifle"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-red">جندي المشاة التكتيكي (Tactical Soldier)</strong>
+                  <p>جندي بشري مقاتل يرتدي خوذة عسكرية وسترة باليستية مدرعة وحزام ذخيرة ويطلق نيران بندقيته الهجومية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-red"><i class="fa-solid fa-jet-fighter-up"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-red">طائرة نفاثة انتحارية (Kamikaze Jet)</strong>
+                  <p>مقاتلة انقضاضية نفاثة شبحية تنقض بأقصى سرعة وتنفجر مسببة دماراً كبيراً! راوغها بالاندفاع السريع (Space).</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-spider"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">الروبوت العنكبوتي (Spider Bot)</strong>
+                  <p>حركته سريعة ومباغتة ويطلق دفعة ثلاثية من الكرات الكهرومغناطيسية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-pink"><i class="fa-solid fa-crosshairs"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-pink">قناص النخبة البشري (Elite Sniper Marksman)</strong>
+                  <p>جندي قناص محترف يرتدي عتاداً عسكرياً وبندقية قنص دقيقة ويثبت شعاع ليزر تحذيري قبل إطلاق رصاصة مميتة!</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-user-shield"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow">جندي الاقتحام والدرع التكتيكي (Riot Shield Soldier)</strong>
+                  <p>مقاتل بشري مدرع يحمل درع مكافحة شغب باليستي يصد الطلقات من الأمام. التفت حوله وأطلق من الخلف أو بالصواريخ.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-orange"><i class="fa-solid fa-meteor"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-orange">جندي المدفعية والهاون (Heavy Mortar Trooper)</strong>
+                  <p>جندي عسكري يحمل قاذف هاون تكتيكي يقصف بقذائف هاون ترسم دائرة تحذيرية حمراء قبل الانفجار.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-purple"><i class="fa-solid fa-shield-halved"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-purple">جندي الجاثوم المدرع (Titan Exoskeleton Soldier)</strong>
+                  <p>مقاتل بشري عملاق بهيكل مدعم ودروع باليستية ثقيلة ومدفعية ثنائية يحدث هزات أرضية ونيراناً كاسحة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon" style="color: #f97316;"><i class="fa-solid fa-burst"></i></span>
+                <div class="manual-card-body">
+                  <strong style="color: #f97316;">جندي الشوتجن التكتيكي (Shotgun Soldier)</strong>
+                  <p>جندي هجومي مقتحم يحمل بندقية شوتجن مزدوجة يطلق 8 مقذوفات شوتجن متشتتة في مدى قريب. احذر الاقتراب منه!</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon" style="color: #eab308;"><i class="fa-solid fa-crown"></i></span>
+                <div class="manual-card-body">
+                  <strong style="color: #eab308;">قناص الملوك النخبة (Sovereign King Marksman)</strong>
+                  <p>جندي قناص ملكي متطور يحمل بندقية Sovereign King Sniper مع شعاع ليزر ذهبي يطلق قذيفة خارقة فائقة السرعة بضرر مدمر.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon" style="color: #06b6d4;"><i class="fa-solid fa-bolt-lightning"></i></span>
+                <div class="manual-card-body">
+                  <strong style="color: #06b6d4;">جندي عاصفة التسلا (Tesla Storm Trooper)</strong>
+                  <p>جندي تقني يحمل بندقية ملفات تسلا ومكثف طاقة يطلق صواعق كهربائية كهرومغناطيسية تتفرع وتصعق الأهداف.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon" style="color: #f43f5e;"><i class="fa-solid fa-rocket"></i></span>
+                <div class="manual-card-body">
+                  <strong style="color: #f43f5e;">جندي الصواريخ الموجهة (Homing Missile Seeker)</strong>
+                  <p>جندي ثقيل يحمل قاذف حجيرات صواريخ يطلق 3 صواريخ دقيقة تتعقب حركة اللاعب وتلتف في الهواء لتصيبه.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon" style="color: #a855f7;"><i class="fa-solid fa-circle-notch"></i></span>
+                <div class="manual-card-body">
+                  <strong style="color: #a855f7;">جندي فورتكس الجاذبية (Vortex Singularity Mech)</strong>
+                  <p>جندي كوانتي يحمل مدفع فورتكس الجاذبية يطلق ثقباً أسوداً مصغراً يجذب الأجسام نحوه قبل أن ينفجر بموجة صادمة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="grid-column: 1 / -1; border-color: rgba(255, 51, 102, 0.4); background: rgba(255, 51, 102, 0.06);">
+                <span class="manual-card-icon text-red"><i class="fa-solid fa-skull-crossbones"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-red">الزعماء الجبابرة الأربعة (Goliath, Hydra, Apex, Overlord)</strong>
+                  <p>يظهرون كل 3 موجات (الموجة 3، 6، 9، 12+). يمتلكون صواريخ موجهة، حزم ليزر ماسحة، وموجات صادمة. عند وصول صحتهم للنصف يدخلون في "طور الغضب Enrage" وتتضاعف سرعتهم وقوة هجماتهم!</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Game Modes & Difficulties -->
+          <div id="man-panel-modes" class="manual-panel">
+            <div class="manual-intro-card">
+              <i class="fa-solid fa-trophy manual-intro-icon text-yellow"></i>
+              <div class="manual-intro-text">
+                <h4 data-i18n="manModesIntroTitle">أنماط المعركة المتنوعة ومستويات التحدي</h4>
+                <p data-i18n="manModesIntroDesc">تضم اللعبة 8 أنماط مميزة تلبي كافة أذواق اللاعبين، من طور التختيم الفردي إلى البطولات الأونلاين والساحة الحرة.</p>
+              </div>
+            </div>
+
+            <div class="manual-cards-grid">
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-shield-halved"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan">طور الحملة والتختيم (Campaign)</strong>
+                  <p>تخطي 6 موجات متصاعدة مع زعيمين بالموجة 3 و 6، ومكافأة +100 خردة للتختيم وتصنيف التروفي.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-pink"><i class="fa-solid fa-infinity"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-pink">البقاء اللانهائي (Endless Survival)</strong>
+                  <p>موجات لا نهائية تتزايد صعوبتها تدريجياً، حطم أرقامك القياسية وتنافس على أعلى موجة صمود!</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-skull"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow">هجوم الزعماء (Boss Rush)</strong>
+                  <p>مواجهة ملحمية فورية ضد الزعماء الأربعة الكبار واحداً تلو الآخر في سباق حسم سريع.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-stopwatch"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">سباق الوقت (Time Attack)</strong>
+                  <p>تبدأ بـ 90 ثانية، كل روبوت تدمره يمنحك +2.5 ثوانٍ، اجمع أكبر قدر من النقاط قبل نفاد المؤقت.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-bolt"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-cyan">طور 1v1 أونلاين (Online Duel)</strong>
+                  <p>مواجهة مباشرة عبر الشبكة في الوقت الحقيقي مع منافسين أو دعوة مباشرة للأصدقاء.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-pink"><i class="fa-solid fa-users-rays"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-pink">الطور الجماعي (Multiplayer Arena FFA)</strong>
+                  <p>ساحة معركة مفتوحة متعددة اللاعبين يتنافس فيها الجميع في فوضى سايبر حماسية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-gamepad"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-yellow">التحدي المحلي 2P (Local 2-Player)</strong>
+                  <p>لعب ثنائي على نفس الشاشة والجهاز! اللاعب 1 (WASD) واللاعب 2 (مفاتيح الأسهم) في صراع حتى 5 نقاط.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-orange"><i class="fa-solid fa-flask"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-orange">الساحة الحرة (Sandbox Training)</strong>
+                  <p>مختبر التجارب الشامل: تفعيل وضع الخلود (God Mode)، استدعاء أي روبوت أو زعيم فوراً، واختبار كافة الأسلحة.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: Upgrades, Skins & Progression -->
+          <div id="man-panel-progression" class="manual-panel">
+            <div class="manual-intro-card">
+              <i class="fa-solid fa-wand-magic-sparkles manual-intro-icon text-green"></i>
+              <div class="manual-intro-text">
+                <h4 data-i18n="manProgIntroTitle">التطويرات الدائمة والمظاهر الأسطورية</h4>
+                <p data-i18n="manProgIntroDesc">كل خردة تجمعها في المعارك تبقى محفوظة في حسابك لتطوير عتادك وفتح 39 مظهراً فخماً مع قدرات خارقة.</p>
+              </div>
+            </div>
+
+            <div class="manual-cards-grid">
+              <div class="manual-card">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-heart"></i></span>
+                <div class="manual-card-body">
+                  <strong>ترقية الصحة القصوى (Max HP)</strong>
+                  <p>تزيد من إجمالي نقاط حياتك لتحمل ضربات الروبوتات والزعماء في الموجات المتقدمة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-cyan"><i class="fa-solid fa-shield"></i></span>
+                <div class="manual-card-body">
+                  <strong>ترقية درع الطاقة (Energy Shield)</strong>
+                  <p>يصد الضربات أولاً ويعيد شحن نفسه تلقائياً بعد فترة قصيرة من تفادي النيران.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-yellow"><i class="fa-solid fa-person-running"></i></span>
+                <div class="manual-card-body">
+                  <strong>ترقية السرعة (Movement Speed)</strong>
+                  <p>تزيد سرعة مناورتك لتفادي طلقات القناصين والصواريخ الموجهة بسهولة.</p>
+                </div>
+              </div>
+
+              <div class="manual-card">
+                <span class="manual-card-icon text-red"><i class="fa-solid fa-fire"></i></span>
+                <div class="manual-card-body">
+                  <strong>ترقية الضرر وسرعة الإطلاق (Damage & Fire Rate)</strong>
+                  <p>مضاعفة الضرر لكافة الأسلحة وزيادة سرعة القذف للقضاء على الجحافل بسرعة قياسية.</p>
+                </div>
+              </div>
+
+              <div class="manual-card" style="grid-column: 1 / -1; border-color: rgba(0, 255, 136, 0.4); background: rgba(0, 255, 136, 0.05);">
+                <span class="manual-card-icon text-green"><i class="fa-solid fa-mask"></i></span>
+                <div class="manual-card-body">
+                  <strong class="text-green">خزانة المظاهر (39 مظهراً بفيزياء ومجسمات 3D)</strong>
+                  <p>تضم 10 مظاهر مجانية، 10 مظاهر مميزة، و 19 مظهراً فائقاً تتضمن أبطال الأنمي وأساطير بلولوك (إيساغي، باشيرا، رين، ساي، بارو، ناغي، تشيغيري...)، ولكل مظهر قدرات خارقة وتأثيرات بصرية مميزة وحفظ تلقائي دائم في جهازك.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 6: Latest Updates & Patch Notes -->
+          <div id="man-panel-patches" class="manual-panel">
+            <div class="patch-notes-timeline">
+              <!-- v4.1.0 Latest Version Card -->
+              <div class="patch-release-card" style="border-color: rgba(0, 240, 255, 0.7); box-shadow: 0 0 28px rgba(0, 240, 255, 0.25);">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag" style="background: linear-gradient(135deg, #00f0ff, #10b981); color: #000; font-weight: 900;">v4.1.0 (Latest Major Update)</span>
+                    <strong style="font-size: 1.1rem; color: #ffffff;">اختيار المابات والبيئات (عشب، مدينة مدمرة...)، أحجام الساحة (صغير إلى عملاق)، وفيزيائية القفز 3D</strong>
+                  </div>
+                  <span class="patch-badge-latest">الإصدار الأحدث الخارق 🔥</span>
+                </div>
+
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check text-cyan"></i> <strong>نظام اختيار المابات والبيئات (Map Themes Selector):</strong> إضافة نافذة وزر مخصص لاختيار بيئة المعركة ومظهر الأرضية والإضاءة والضباب:
+                    <br>&bull; <strong>الملاذ العشبي الطبيعي (Cyber Grassland Sanctuary):</strong> أرضية طبيعية خضراء مع إضاءة شمس دافئة وضباب جوي هادئ.
+                    <br>&bull; <strong>المدينة السيبرانية المدمرة (Ruined Cyber City Wasteland):</strong> أطلال مدينة مستقبلية مهجورة بألوان رمادية داكنة مع بريق ذهبي وضباب دخاني كثيف.
+                    <br>&bull; <strong>مصفوفة السايبر الزرقاء (Cyber Matrix Core):</strong> بيئة نيون رقمية كلاسيكية مع أرضية عاكسة وإضاءة سماوية متوهجة.
+                    <br>&bull; <strong>المحطة المدارية الفضائية (Orbital Space Station):</strong> منصة طافية في أعماق الفضاء الخارجي بدرع حماية بنفسجي وإضاءة كونية.
+                    <br>&bull; <strong>المسبك البركاني الناري (Volcanic Foundry):</strong> أرضية حمم نارية متوهجة مع جمرات نارية وإضاءة حمراء مشتعلة.</li>
+                  <li><i class="fa-solid fa-check text-yellow"></i> <strong>اختيار حجم ساحة المعركة (Map Sizes Selector):</strong> دعم كامل لـ 4 أحجام مختلفة تتكيف مع أسلوب القتال وتوزيع أعمدة الروبوتات الـ 24:
+                    <br>&bull; <strong>صغير (Small):</strong> ساحة مدمجة وسريعة وتصادم فوري.
+                    <br>&bull; <strong>عادي (Normal):</strong> ساحة متوازنة كلاسيكية للمعارك التكتيكية.
+                    <br>&bull; <strong>كبير (Large):</strong> ساحة واسعة للمناورات البعيدة.
+                    <br>&bull; <strong>عملاق (Giant 500%):</strong> الساحة الضخمة بنسبة 500% لأقصى حرية تحرك وقتال أسطوري.</li>
+                  <li><i class="fa-solid fa-check text-green"></i> <strong>فيزيائية القفز ثلاثي الأبعاد حصرياً في 3D (3D Jump Physics Engine):</strong> نظام قفز حركي واقعي بقوة دفع رأسية وجاذبية تسارعية:
+                    <br>&bull; <strong>حصرياً في وضع 3D:</strong> يعمل القفز بالمسافة [Space] فقط في المنظورات ثلاثية الأبعاد (1P, 3P, Tactical 3D). في وضع 2D يبقى زر المسافة مخصصاً للمراوغة والاندفاع السريع.
+                    <br>&bull; <strong>تكامل منظور الشخص الأول 1P:</strong> ارتفاع الكاميرا وسلاح اليد في الهواء مع تأثر ارتدادي وتمايل طبيعي.
+                    <br>&bull; <strong>تكامل منظور الشخص الثالث 3P:</strong> ارتفاع مجسم اللاعب بالكامل مع ثني الأقدام أثناء القفز وهبوط واقعي ومؤثرات غبار.</li>
+                </ul>
+              </div>
+
+              <!-- v4.0.0 -->
+              <div class="patch-release-card" style="opacity: 0.95; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v4.0.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">ترسانة المناظير 25x، قوى السكوبات القتالية، ومظاهر الأسلحة الواقعية</strong>
+                  </div>
+                </div>
+
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check text-cyan"></i> <strong>ترسانة المناظير والسكوبات المتطورة (12 سكوباً حتى 25x):</strong> توسيع القائمة بإضافة سكوبات ميثيكية وفلكية خارقة: (18x نابض النيوترون المظلم)، (20x عين كرونو الكونية الحاكمة)، وسكوب القمة الأسطوري (25x عين البصيرة المطلقة 👑) لرؤية الميدان الشاسع وكافة الروبوتات من أبعد زوايا الماب.</li>
+                  <li><i class="fa-solid fa-check text-yellow"></i> <strong>فكرة جديدة كلياً: القدرات والميزات القتالية للسكوبات (Combat Scope Perks):</strong> لم يعد المنظار مجرد تكبير بصري بل يمنح المقاتل ميزات حربية فعالة تشمل:
+                    <br>&bull; <strong>مضاعف ضرر القنص الدقيق (Precision Boost):</strong> زيادة ضرر الرصاص والقذائف بنسبة من +15% إلى +200% أثناء إطلاق النار في وضع التصويب بالسكوب.
+                    <br>&bull; <strong>إبطاء الزمن وتركيز الرصاص (Bullet-Time Slow-Mo Focus):</strong> السكوبات المتقدمة تبطئ حركة الروبوتات وقذائفها بنسبة تصل إلى 60% لتسهيل القنص بدون التأثير على سرعة اللاعب!
+                    <br>&bull; <strong>الماسح الحراري للنواة ونقاط الضعف (Thermal Core Weakpoint Highlighter):</strong> عدسة ذكية تكشف النواة الضعيفة للروبوتات والزعماء بمؤشرات ألماسية متوهجة لإصابات الرأس القاتلة.
+                    <br>&bull; <strong>حلقة الإنذار الراداري المحيطي 360° (Threat Perimeter Ring):</strong> مستشعر دائري يحيط بعدسة القنص ينبض ويحذرك فوراً عند اقتراب أي عدو أو التفافه حولك.</li>
+                  <li><i class="fa-solid fa-check text-green"></i> <strong>تصميم مظاهر الأسلحة الواقعية في 3D و 2D (Weapon Visual Archetypes):</strong> تصميم مجسمات ثلاثية الأبعاد ورسومات 2D مخصصة بدقة لكل فئة سلاح: القناص (فوهة طويلة، سكوب بصري مرتفع، مسند ثنائي Bipod، وكابح ارتداد)، الشوتجان (سبطانتان ومقبض)، الصواريخ (أنبوب مدفعي)، قاذف اللهب (خزان غاز وفوهة مشتعلة)، مدفع تسلا بملفات كهرومغناطيسية، والثقب الكوانتي بحلقات مدارية دوارة.</li>
+                  <li><i class="fa-solid fa-check text-pink"></i> <strong>تسريع سلاح الثقب الكوانتي بنسبة 500% (Quantum Vortex 500% Turbo):</strong> مضاعفة سرعة إطلاق القذائف 5 أضعاف (تقليص التأخير من 1300ms إلى 250ms فقط) مع مقذوفات فورية ونبضات جذب دوامية كل 6 إطارات لسحق الجحافل بسرعة كاسحة.</li>
+                  <li><i class="fa-solid fa-check text-purple"></i> <strong>إنتاج روبوتات الأبراج كل 5 ثوانٍ فقط (Tower Spawner 5s):</strong> ضبط أبراج ومسلات الطاقة لرسبنة روبوت واحد كل 5 ثوانٍ بانتظام لتوفير إيقاع تكتيكي محكم ومنع تكدس الأعداء العشوائي.</li>
+                  <li><i class="fa-solid fa-check text-cyan"></i> <strong>حل مشكلة القنص في منظور الشخص الثالث (3P ADS Seamless Transition):</strong> عند تفعيل المنظار في منظور 3P، تنتقل الكاميرا فوراً لعدسة القناص الأولى ويتم إخفاء مجسم اللاعب بسلاسة لمنع حجب الرؤية، والعودة الفورية لمجسم 3P عند إغلاق المنظار.</li>
+                </ul>
+              </div>
+
+              <!-- v3.9.0 -->
+              <div class="patch-release-card" style="opacity: 0.95; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v3.9.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">نظام السكوبات التكتيكية الأساسي (1x إلى 15x) والتنعيم الباليستي</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>إطلاق نافذة السكوبات والتجهيز:</strong> واجهة متطورة لاختيار وتجهيز المناظير المناسبة لأسلوب القتال مع أول 3 مناظير مجانية (1x, 2x, 3x).</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>عدسات تقريب تكتيكية متدرجة:</strong> مناظير من 4x وحتى 15x تعمل في 1P و 3P عبر الزر الأيمن للفأرة أو مفتاح [Z].</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>تنعيم حساسية الفأرة التلقائي:</strong> تهدئة حركة الفأرة تلقائياً بما يتناسب مع قوة التكبير لتمكين القنص الدقيق بدون اهتزاز.</li>
+                </ul>
+              </div>
+
+              <!-- v3.8.0 -->
+              <div class="patch-release-card" style="opacity: 0.92; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v3.8.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">زر [Ctrl] للماوس، التحرير التلقائي، ومؤشرات الخطر الخلفي</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>زر [Ctrl] لإظهار وقفل الماوس:</strong> حرية إظهار مؤشر الفأرة للتبديل بين النوافذ والألعاب بضغطة زر دون أي اهتزاز لزاوية الكاميرا.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>تحرير الماوس التلقائي:</strong> إظهار الفأرة فوراً عند انتهاء الموجة وظهور المتجر، أو عند خسارة الجولة (Game Over) لاختيار 'القتال مجدداً' بسلاسة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>مؤشرات الخطر الصفراء للأعداء من الخلف:</strong> توهج أصفر نيون على أطراف الشاشة في منظور 1P ينبهك فوراً لجهة العدو القادم من ورائك.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>تنظيف علامة التصويب:</strong> إزالة نصوص درجات الارتفاع والإحداثيات لضمان رؤية قتالية نقية وواضحة.</li>
+                </ul>
+              </div>
+
+              <!-- v3.7.0 -->
+              <div class="patch-release-card" style="opacity: 0.90; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v3.7.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">الماب العملاق 500%، شبكة 24 عمود طاقة، وتصفية الأسلحة</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>توسيع ساحة المعركة بنسبة 500%:</strong> ماب عملاق شاسع (6400x3600) بحواجز طاقية متطورة تمنح حرية مناورة وقنص بعيد المدى.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>شبكة 24 عمود طاقة نيون (Spires):</strong> مسلات مشعة وبوابات نيون متطورة ترسبن الروبوتات بتوزيع جغرافي متوازن.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>تقليل سرعة حركة الروبوتات بنسبة 45%:</strong> وتيرة حركة متزنة تمنحك وقتاً لرصد الأعداء والقنص بارتياح تام.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>تصفية الأسلحة الضعيفة:</strong> الاحتفاظ بالأسلحة الأساسية المجانية الخمسة وأقوى 6 أسلحة ميثيكية خارقة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>شريط الأسلحة الجانبي الذكي:</strong> تحويل عرض الأسلحة لعمود جانبي رأسي في وضع ملء الشاشة (F11).</li>
+                </ul>
+              </div>
+
+              <!-- v3.6.0 -->
+              <div class="patch-release-card" style="opacity: 0.88; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v3.6.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">محرك النمط ثلاثي الأبعاد الواقعي (3D Realistic Engine)</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>منظور الشخص الأول (1P First-Person):</strong> رؤية شوتر كاملة من عيون المقاتل مع يد وقفاز سايبر وتمايل السلاح وتصويب رأسي حر.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>منظور الشخص الثالث (3P Third-Person):</strong> كاميرا خلفية تكشف الساحة مع ذراع روبوتية ترفع السلاح وتوجهه للأعلى والأسفل بحرية.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>التبديل الفوري بين 2D و 3D:</strong> سلاسة مطلقة في التبديل بين الأنماط بضغطة زر ودون أي انقطاع في المعركة.</li>
+                </ul>
+              </div>
+
+              <!-- v3.5.0 -->
+              <div class="patch-release-card" style="opacity: 0.86; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v3.5.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">طور التحدي المحلي لشخصين على نفس الجهاز (Local 2P Duel)</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>قتال ثنائي على نفس الشاشة:</strong> صراع ملحمي بين لاعبين على جهاز واحد (اللاعب الأول WASD ومسافة، واللاعب الثاني مفاتيح الأسهم و Enter).</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>نظام الحسم السريع:</strong> مباريات نارية تنتهي عند وصول أحد المقاتلين إلى 5 انتصارات متتالية.</li>
+                </ul>
+              </div>
+
+              <!-- v3.0.0 -->
+              <div class="patch-release-card" style="opacity: 0.84; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v3.0.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">مركز الأونلاين والشبكة واللعب الجماعي المباشر (Multiplayer Hub)</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>معرّف سايبر الفريد (Cyber ID):</strong> نظام معرفات ثابت لكل لاعب مع قائمة أصدقاء متصلة وحفظ فوري للأسماء.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>طور 1v1 مبارزة أونلاين:</strong> تحديات مباشرة عبر الشبكة ومشاركة روابط الدعوة الفورية بنقرة زر واحدة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>ساحة المعركة الجماعية (FFA Arena):</strong> سيرفر قتال مفتوح متعدد اللاعبين يتنافس فيه الجميع في فوضى سايبر حماسية.</li>
+                </ul>
+              </div>
+
+              <!-- v2.5.0 -->
+              <div class="patch-release-card" style="opacity: 0.82; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v2.5.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">خزانة مظاهر بلولوك وطور إيقاظ الإيغو (Overdrive Mode [E])</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>39 مظهراً فخماً مع أبطال بلولوك والأنمي:</strong> إيساغي، باشيرا، رين، ساي، بارو، ناغي، تشيغيري مع قدرات خارقة وتأثيرات بصرية مميزة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>طور إيقاظ الإيغو [Overdrive]:</strong> عند شحن الطاقة اضغط [E] لتفعيل هالة النار البنفسجية ومضاعفة الضرر والسرعة بنسبة 200%.</li>
+                </ul>
+              </div>
+
+              <!-- v2.0.0 -->
+              <div class="patch-release-card" style="opacity: 0.80; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v2.0.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">الزعماء الجبابرة الأربعة، طور الغضب، والموجات المتصاعدة</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>4 زعماء جبابرة (Goliath, Hydra, Apex, Overlord):</strong> يظهرون كل 3 موجات بصواريخ موجهة وحزم ليزر ماسحة وموجات صادمة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>طور الغضب للزعماء (Enrage Mode):</strong> عند وصول صحة الزعيم إلى 50% تتضاعف سرعته وتتوهج عيونه وتزداد شراسته.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>8 أنواع روبوتات متخصصة:</strong> العناكب السريعة، دروع الحماية، القناصين بالليزر، والهاون الثقيل.</li>
+                </ul>
+              </div>
+
+              <!-- v1.0.0 -->
+              <div class="patch-release-card" style="opacity: 0.78; margin-top: 14px;">
+                <div class="patch-header-row">
+                  <div class="patch-title-group">
+                    <span class="patch-version-tag">v1.0.0</span>
+                    <strong style="font-size: 1.05rem; color: #ffffff;">الانطلاقة الأولى: نواة Cyber Vanguard وحرب السايبر</strong>
+                  </div>
+                </div>
+                <ul class="patch-features-list">
+                  <li><i class="fa-solid fa-check"></i> <strong>نواة المعركة السريعة والتحكم:</strong> حركة سلسة بالاتجاهات ومناورة الاندفاع السريع (Dash) وتصويب فائق الدقة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>ذخيرة غير محدودة (∞):</strong> إطلاق نار مستمر بدون قلق نفاد الرصاص لمتعة قتالية مطلقة.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>نظام الخردة وتطوير العتاد:</strong> جمع الخردة المتساقطة من الروبوتات لترقية الصحة، الدرع، السرعة، والضرر.</li>
+                  <li><i class="fa-solid fa-check"></i> <strong>المؤثرات الصوتية والموسيقى التفاعلية:</strong> أصوات إطلاق وانفجارات واقعية مع مسارات موسيقية سايبر حماسية.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Kill Streak Banner -->
+    
+    <!-- ========================================================================= -->
+    <!-- MULTIPLAYER & FRIENDS ONLINE HUB MODAL                                    -->
+    <!-- ========================================================================= -->
+    <div id="modal-online-hub" class="cyber-modal" style="display: none;">
+      <div class="modal-backdrop"></div>
+      <div class="modal-dialog glass-card online-hub-dialog">
+        <div class="modal-header">
+          <h2><i class="fa-solid fa-earth-americas text-cyan"></i> <span data-i18n="onlineHubTitle">مركز الأونلاين والأصدقاء (Multiplayer Hub)</span></h2>
+          <button id="btn-close-online-hub" class="btn-close-modal" type="button"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="modal-body online-hub-body">
+          <!-- 1. Player Profile & Unique ID Card -->
+          <div class="player-profile-card glass-card">
+            <div class="profile-left">
+              <div class="profile-avatar-box">
+                <i class="fa-solid fa-robot text-cyan"></i>
+              </div>
+              <div class="profile-details">
+                <div class="profile-name-row">
+                  <span class="profile-label" data-i18n="profileNameLabel">اسمك في اللعبة:</span>
+                  <input type="text" id="input-player-nickname" class="cyber-input-nick" maxlength="16" placeholder="اكتب اسمك...">
+                  <button id="btn-save-nickname" class="btn-action-small" type="button" title="حفظ الاسم"><i class="fa-solid fa-check"></i></button>
+                </div>
+                <div class="profile-id-row">
+                  <span class="profile-id-badge" id="badge-my-player-id">🆔 معرفك: #CYBER-0000</span>
+                  <button id="btn-copy-my-id" class="btn-copy-id" type="button" title="نسخ المعرف لإرساله للأصدقاء">
+                    <i class="fa-solid fa-copy"></i> <span data-i18n="copyIdBtn">نسخ المعرف</span>
+                  </button>
+                  <button id="btn-copy-direct-link-hub" class="btn-copy-id btn-copy-link" type="button" title="نسخ رابط اللعب المباشر للأصدقاء">
+                    <i class="fa-solid fa-share-nodes text-cyan"></i> <span data-i18n="copyDirectLink">نسخ رابط اللعب المباشر</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="profile-right">
+              <span class="server-status-pill" id="server-status-pill-container"><span class="status-dot-green" id="online-status-dot"></span> <span id="online-status-label" data-i18n="connectedStatus">الخادم متصل</span></span>
+            </div>
+          </div>
+
+          <!-- 2. Fast Mode Launchers Grid -->
+          <div class="online-modes-launch-grid">
+            <div class="online-launch-card card-1v1-glow" id="btn-launch-1v1-dialog">
+              <div class="launch-icon-box text-cyan"><i class="fa-solid fa-bolt-lightning"></i></div>
+              <div class="launch-info">
+                <strong data-i18n="launch1v1Title">طور 1v1 (تحدي أونلاين)</strong>
+                <p data-i18n="launch1v1Desc">تحدَّ صديقاً من قائمة أصدقائك أو ابحث عن خصم عشوائي فوراً!</p>
+              </div>
+              <button class="btn-launch-action btn-cyan-action" type="button"><i class="fa-solid fa-play"></i> <span data-i18n="chooseDuelBtn">اختيار التحدي</span></button>
+            </div>
+
+            <div class="online-launch-card card-ffa-glow" id="btn-launch-ffa-arena">
+              <div class="launch-icon-box text-pink"><i class="fa-solid fa-users-rays"></i></div>
+              <div class="launch-info">
+                <strong data-i18n="launchFFATitle">الطور الجماعي (FFA Arena)</strong>
+                <p data-i18n="launchFFADesc">ادخل ساحة القتال المفتوحة وقاتل جميع اللاعبين المتصلين في نفس اللحظة!</p>
+              </div>
+              <button class="btn-launch-action btn-pink-action" type="button"><i class="fa-solid fa-crosshairs"></i> <span data-i18n="enterArenaBtn">دخول الساحة</span></button>
+            </div>
+          </div>
+
+          <!-- 3. Friends List & Management Panel -->
+          <div class="friends-management-panel glass-card">
+            <div class="friends-panel-header">
+              <div class="friends-header-title">
+                <i class="fa-solid fa-user-group text-yellow"></i>
+                <h3 data-i18n="friendsListTitle">قائمة الأصدقاء</h3>
+                <span id="badge-friends-count" class="badge-count-pill">0 متصل</span>
+              </div>
+              <div class="add-friend-form">
+                <input type="text" id="input-add-friend-id" class="cyber-input-friend" placeholder="أدخل معرف الصديق (مثال: #CYBER-1234)">
+                <button id="btn-submit-add-friend" class="btn-add-friend" type="button">
+                  <i class="fa-solid fa-user-plus"></i> <span data-i18n="addFriendBtn">إضافة صديق</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Friends Container -->
+            <div id="friends-list-container" class="friends-cards-container">
+              <div class="empty-friends-msg">
+                <i class="fa-solid fa-users-slash"></i>
+                <p data-i18n="noFriendsMsg">لا يوجد أصدقاء مضافون بعد. شارك معرفك الفريد مع أصدقائك وأضفهم هنا لتتحداهم في أي وقت!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 1V1 MODE CHOICE DIALOG (1. تحدي صديق / 2. تحدي لاعب عشوائي)                -->
+    <!-- ========================================================================= -->
+    <div id="dialog-1v1-options" class="cyber-modal" style="display: none;">
+      <div class="modal-backdrop"></div>
+      <div class="modal-dialog glass-card choice-dialog">
+        <div class="modal-header">
+          <h2><i class="fa-solid fa-bolt text-cyan"></i> <span data-i18n="choose1v1ModeTitle">اختر نوع تحدي 1v1</span></h2>
+          <button id="btn-close-1v1-options" class="btn-close-modal" type="button"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="modal-body choice-body">
+          <div class="choices-cards-grid">
+            <!-- Option 1: Challenge a Friend -->
+            <div class="choice-option-card card-friend-opt" id="btn-opt-challenge-friend">
+              <div class="choice-opt-icon text-yellow"><i class="fa-solid fa-user-astronaut"></i></div>
+              <div class="choice-opt-content">
+                <span class="choice-opt-num">1</span>
+                <strong data-i18n="optChallengeFriendTitle">تحدي صديق (Challenge Friend)</strong>
+                <p data-i18n="optChallengeFriendDesc">اختر صديقاً من قائمة أصدقائك المتصلين وأرسل له دعوة تحدي فورية ليخوض معك نزالاً خاصاً.</p>
+              </div>
+              <button class="btn-choice-go btn-yellow-action" type="button">
+                <i class="fa-solid fa-paper-plane"></i> <span data-i18n="viewFriendsBtn">عرض الأصدقاء المتصلين</span>
+              </button>
+            </div>
+
+            <!-- Option 2: Challenge a Random Online Player -->
+            <div class="choice-option-card card-random-opt" id="btn-opt-random-match">
+              <div class="choice-opt-icon text-cyan"><i class="fa-solid fa-dice"></i></div>
+              <div class="choice-opt-content">
+                <span class="choice-opt-num">2</span>
+                <strong data-i18n="optRandomPlayerTitle">تحدي لاعب عشوائي (Random Match)</strong>
+                <p data-i18n="optRandomPlayerDesc">البحث الفوري في الخادم ومطابقتك مع أي لاعب متصل يبحث عن تحدي 1v1 لتبدأ المواجهة فوراً!</p>
+              </div>
+              <button class="btn-choice-go btn-cyan-action" type="button">
+                <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="startSearchBtn">بدء البحث السريع</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MATCHMAKING RADAR SEARCH MODAL                                            -->
+    <!-- ========================================================================= -->
+    <div id="modal-matchmaking" class="cyber-modal" style="display: none;">
+      <div class="modal-backdrop"></div>
+      <div class="modal-dialog glass-card matchmaking-dialog">
+        <div class="matchmaking-content">
+          <div class="radar-spinner">
+            <div class="radar-circle"></div>
+            <div class="radar-sweep"></div>
+            <i class="fa-solid fa-crosshairs radar-center-icon text-cyan"></i>
+          </div>
+          <h3 data-i18n="matchmakingSearching">جاري البحث عن خصم مناسب أونلاين...</h3>
+          <span class="matchmaking-timer-text"><i class="fa-solid fa-stopwatch"></i> <span id="matchmaking-timer-sec">0</span> ثوانٍ</span>
+          <p data-i18n="matchmakingHint">نبحث في قائمة اللاعبين المتصلين لمطابقتك في نزال 1v1 فوري!</p>
+          <button id="btn-cancel-matchmaking" class="btn-cancel-search" type="button">
+            <i class="fa-solid fa-xmark"></i> <span data-i18n="cancelSearchBtn">إلغاء البحث</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- REAL-TIME 1V1 INVITATION TOAST (إشعار التحدي الفوري)                       -->
+    <!-- ========================================================================= -->
+    <div id="toast-invite-1v1" class="toast-duel-invite glass-card" style="display: none;">
+      <div class="toast-invite-icon text-yellow pulse-anim">
+        <i class="fa-solid fa-swords"></i>
+      </div>
+      <div class="toast-invite-details">
+        <span class="toast-invite-badge" data-i18n="incomingChallenge">⚔️ وصلك تحدي 1v1 جديد!</span>
+        <strong id="toast-invite-sender-name" class="toast-invite-name">CyberPlayer (#CYBER-1234)</strong>
+        <span class="toast-invite-sub" data-i18n="invitePrompt">يتحداك في مواجهة 1v1 ملحمية! هل تقبل؟</span>
+      </div>
+      <div class="toast-invite-actions">
+        <button id="btn-accept-invite-toast" class="btn-accept-invite" type="button">
+          <i class="fa-solid fa-check"></i> <span data-i18n="acceptChallenge">قبول</span>
+        </button>
+        <button id="btn-decline-invite-toast" class="btn-decline-invite" type="button">
+          <i class="fa-solid fa-xmark"></i> <span data-i18n="declineChallenge">رفض</span>
+        </button>
+      </div>
+    </div>
+
+
+    <div id="modal-admin-code" class="modal-backdrop">
+      <div class="modal-window glass-card-strong admin-code-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-crown text-yellow"></i>
+            <h3>admin code</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-admin-code">&times;</button>
+        </div>
+        <div class="admin-code-body">
+          <p class="admin-code-desc">أدخل كود الأدمن المكون من 7 أرقام لفتح كل شيء في اللعبة:</p>
+          <div class="admin-code-input-row">
+            <input id="admin-code-input" class="admin-code-input" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="0000000" dir="ltr" />
+          </div>
+          <div id="admin-code-feedback" class="admin-code-feedback" style="display: none;"></div>
+          <div class="admin-code-actions">
+            <button id="btn-submit-admin-code" class="btn-primary-glow admin-code-submit-btn" type="button">
+              <i class="fa-solid fa-key"></i>
+              <span>تفعيل الكود</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="banner-streak" class="streak-banner">
+      <i class="fa-solid fa-fire text-yellow"></i>
+      <span id="banner-streak-text">RAMPAGE! x5</span>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/save.js?v=5"></script>
+  <script src="js/scopes.js?v=5"></script>
+  <script src="js/maps.js?v=5"></script>
+  <script src="js/online.js?v=5"></script>
+  <script src="js/audio.js?v=5"></script>
+  <script src="js/particles.js?v=5"></script>
+  <script src="js/weapons.js?v=5"></script>
+  <script src="js/enemies.js?v=5"></script>
+  <script src="js/player.js?v=5"></script>
+  <script src="js/game3d.js?v=5"></script>
+  <script src="js/game.js?v=5"></script>
+  <script src="js/ui.js?v=5"></script>
+</body>
+</html>
