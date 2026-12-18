@@ -25,6 +25,15 @@ class Game3DEngine {
     this.arenaHeight = 3600;
     this.worldScale = 0.1; // Scale factor from 2D coordinates to 3D scene units
 
+    // Mobile GPU detection for fast rendering & zero freezes
+    this.isMobile = typeof window !== 'undefined' && (
+      ('ontouchstart' in window) ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      window.innerWidth <= 950
+    );
+    this.renderWidth = this.isMobile ? 854 : 1280;
+    this.renderHeight = this.isMobile ? 480 : 720;
+
     // Three.js Core
     this.scene = null;
     this.camera = null;
@@ -194,8 +203,8 @@ class Game3DEngine {
         depth: true,
         preserveDrawingBuffer: false
       });
-      this.renderer.setSize(1280, 720, false);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      this.renderer.setSize(this.renderWidth || 1280, this.renderHeight || 720, false);
+      this.renderer.setPixelRatio(this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
       this.renderer.shadowMap.enabled = false; // Zero lag / zero GPU stutter
     } catch (e) {
       console.error('WebGL 3D init error:', e);
@@ -225,7 +234,8 @@ class Game3DEngine {
     const aspect = 1280 / 720;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(1280, 720, false);
+    this.renderer.setSize(this.renderWidth || 1280, this.renderHeight || 720, false);
+    this.renderer.setPixelRatio(this.isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
   }
 
   initLighting() {
@@ -635,11 +645,14 @@ class Game3DEngine {
   }
 
   createRiverWaterTexture() {
-    // Ultra-HD 4K Procedural Crystal Water Texture (2048 x 2048)
+    // Ultra-HD Procedural Crystal Water Texture (512 on mobile, 2048 on desktop)
+    const texSize = this.isMobile ? 512 : 2048;
+    const texScale = texSize / 2048;
     const canvas = document.createElement('canvas');
-    canvas.width = 2048;
-    canvas.height = 2048;
+    canvas.width = texSize;
+    canvas.height = texSize;
     const ctx = canvas.getContext('2d');
+    ctx.scale(texScale, texScale);
 
     // 1. Deep Multi-Stop Crystal Azure & Sapphire Water Gradient
     const grad = ctx.createLinearGradient(0, 0, 2048, 0);
@@ -723,7 +736,8 @@ class Game3DEngine {
     tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     if (this.renderer && this.renderer.capabilities) {
-      tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+      const maxA = this.renderer.capabilities.getMaxAnisotropy();
+      tex.anisotropy = this.isMobile ? Math.min(2, maxA) : maxA;
     }
     return tex;
   }
@@ -734,9 +748,21 @@ class Game3DEngine {
     }
     if (!this.textureCache) this.textureCache = {};
 
-    const maxAniso = (this.renderer && this.renderer.capabilities) ? this.renderer.capabilities.getMaxAnisotropy() : 16;
+    const rawMaxAniso = (this.renderer && this.renderer.capabilities) ? this.renderer.capabilities.getMaxAnisotropy() : 16;
+    const maxAniso = this.isMobile ? Math.min(2, rawMaxAniso) : rawMaxAniso;
+    const texSize = this.isMobile ? 512 : 2048;
+    const texScale = texSize / 2048;
 
-    // Helper to configure Ultra-HD 4K texture parameters
+    const createScaledTexCanvas = () => {
+      const c = document.createElement('canvas');
+      c.width = texSize;
+      c.height = texSize;
+      const cx = c.getContext('2d');
+      cx.scale(texScale, texScale);
+      return { canvas: c, ctx: cx };
+    };
+
+    // Helper to configure texture parameters
     const finalize4KTexture = (canvas, repX, repY) => {
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
@@ -751,11 +777,8 @@ class Game3DEngine {
     };
 
     if (themeId === 'nature_grass') {
-      // Ultra-HD 4K Living Grassland Sanctuary (2048 x 2048)
-      const canvas = document.createElement('canvas');
-      canvas.width = 2048;
-      canvas.height = 2048;
-      const ctx = canvas.getContext('2d');
+      // Living Grassland Sanctuary (512 on mobile, 2048 on desktop)
+      const { canvas, ctx } = createScaledTexCanvas();
 
       // 1. Lush multi-tone emerald gradient
       const grad = ctx.createLinearGradient(0, 0, 2048, 2048);
@@ -782,11 +805,12 @@ class Game3DEngine {
         ctx.fill();
       }
 
-      // 3. 24,000 individually stroke-rendered natural grass blades
+      // 3. Natural grass blades (Scaled for fast mobile generation)
       const bladeColors = ['#43b929', '#5ce03f', '#2e8b1d', '#72ef52', '#1e6616', '#3cb043', '#86efac', '#a7f3d0'];
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = this.isMobile ? 3.0 : 1.8;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 24000; i++) {
+      const natureBladeCount = this.isMobile ? 2000 : 24000;
+      for (let i = 0; i < natureBladeCount; i++) {
         const bx = Math.random() * 2048;
         const by = Math.random() * 2048;
         const blen = 8 + Math.random() * 18;
@@ -823,11 +847,8 @@ class Game3DEngine {
     }
 
     if (themeId === 'emerald_river_bridges') {
-      // Ultra-HD 4K Emerald Riverbank Turf & Riverbed Silt (2048 x 2048)
-      const canvas = document.createElement('canvas');
-      canvas.width = 2048;
-      canvas.height = 2048;
-      const ctx = canvas.getContext('2d');
+      // Emerald Riverbank Turf & Riverbed Silt (512 on mobile, 2048 on desktop)
+      const { canvas, ctx } = createScaledTexCanvas();
 
       // 1. Moist river meadow gradient
       const grad = ctx.createLinearGradient(0, 0, 2048, 2048);
@@ -853,11 +874,12 @@ class Game3DEngine {
         ctx.fill();
       }
 
-      // 3. 20,000 lush grass blades with high moisture sheen
+      // 3. Lush grass blades with high moisture sheen
       const riverBlades = ['#38ef7d', '#2ecc71', '#1e824c', '#5cd688', '#145a32', '#68d391', '#48bb78'];
-      ctx.lineWidth = 1.7;
+      ctx.lineWidth = this.isMobile ? 2.8 : 1.7;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 20000; i++) {
+      const riverBladeCount = this.isMobile ? 1800 : 20000;
+      for (let i = 0; i < riverBladeCount; i++) {
         const bx = Math.random() * 2048;
         const by = Math.random() * 2048;
         const blen = 8 + Math.random() * 16;
@@ -883,18 +905,16 @@ class Game3DEngine {
     }
 
     if (themeId === 'ruined_city') {
-      // Ultra-HD 4K Realistic Cracked Asphalt Warzone (2048 x 2048)
-      const canvas = document.createElement('canvas');
-      canvas.width = 2048;
-      canvas.height = 2048;
-      const ctx = canvas.getContext('2d');
+      // Cracked Asphalt Warzone
+      const { canvas, ctx } = createScaledTexCanvas();
 
       // 1. Dark weathered concrete asphalt base
       ctx.fillStyle = '#1e1f24';
       ctx.fillRect(0, 0, 2048, 2048);
 
-      // 2. High-resolution concrete aggregate noise
-      for (let i = 0; i < 18000; i++) {
+      // 2. Concrete aggregate noise
+      const noiseCount = this.isMobile ? 1500 : 18000;
+      for (let i = 0; i < noiseCount; i++) {
         const nx = Math.random() * 2048;
         const ny = Math.random() * 2048;
         ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.12)';
@@ -978,11 +998,8 @@ class Game3DEngine {
     }
 
     if (themeId === 'cyber_matrix') {
-      // Ultra-HD 4K Neon Cyber Matrix Obsidian Carbon Floor (2048 x 2048)
-      const canvas = document.createElement('canvas');
-      canvas.width = 2048;
-      canvas.height = 2048;
-      const ctx = canvas.getContext('2d');
+      // Neon Cyber Matrix Obsidian Carbon Floor
+      const { canvas, ctx } = createScaledTexCanvas();
 
       // 1. Sleek obsidian dark base
       ctx.fillStyle = '#060913';
@@ -1061,11 +1078,8 @@ class Game3DEngine {
     }
 
     if (themeId === 'orbital_station') {
-      // Ultra-HD 4K Deep Space Orbital Titanium Hull (2048 x 2048)
-      const canvas = document.createElement('canvas');
-      canvas.width = 2048;
-      canvas.height = 2048;
-      const ctx = canvas.getContext('2d');
+      // Deep Space Orbital Titanium Hull
+      const { canvas, ctx } = createScaledTexCanvas();
 
       // 1. Deep titanium alloy platform base
       ctx.fillStyle = '#100d1e';
@@ -1116,18 +1130,16 @@ class Game3DEngine {
     }
 
     if (themeId === 'volcanic_foundry') {
-      // Ultra-HD 4K Volcanic Basalt & Molten Magma Floor (2048 x 2048)
-      const canvas = document.createElement('canvas');
-      canvas.width = 2048;
-      canvas.height = 2048;
-      const ctx = canvas.getContext('2d');
+      // Volcanic Basalt & Molten Magma Floor
+      const { canvas, ctx } = createScaledTexCanvas();
 
       // 1. Dark cracked basalt volcanic base
       ctx.fillStyle = '#170607';
       ctx.fillRect(0, 0, 2048, 2048);
 
       // 2. Basalt volcanic stone texture & cooling crust
-      for (let i = 0; i < 14000; i++) {
+      const basaltCount = this.isMobile ? 1200 : 14000;
+      for (let i = 0; i < basaltCount; i++) {
         const vx = Math.random() * 2048;
         const vy = Math.random() * 2048;
         ctx.fillStyle = Math.random() > 0.5 ? '#240a0b' : '#331012';
@@ -2099,12 +2111,13 @@ class Game3DEngine {
         this.envDecorGroup.add(bridgeGroup);
       }
 
-      // 3. 80 Swaying 3D Grass Tufts with Wind Physics (Outside water channel)
+      // 3. Swaying 3D Grass Tufts with Wind Physics (Scaled for mobile)
       const tuftGeo1 = new THREE.PlaneGeometry(0.9, 1.3);
       const tuftGeo2 = new THREE.PlaneGeometry(0.9, 1.3);
       tuftGeo2.rotateY(Math.PI / 2);
 
-      for (let i = 0; i < 80; i++) {
+      const tuftCount = this.isMobile ? 24 : 80;
+      for (let i = 0; i < tuftCount; i++) {
         let gx = (Math.random() - 0.5) * (halfW * 1.8);
         const gz = (Math.random() - 0.5) * (halfH * 1.8);
         const rCenter = getRiver3DCenterX(gz);
@@ -2129,8 +2142,9 @@ class Game3DEngine {
         this.windGrassTufts.push(tuftGroup);
       }
 
-      // 4. 35 River Rocks & Boulders along riverbanks and meadows
-      for (let i = 0; i < 35; i++) {
+      // 4. River Rocks & Boulders along riverbanks and meadows
+      const rockCount = this.isMobile ? 14 : 35;
+      for (let i = 0; i < rockCount; i++) {
         const rSize = 0.7 + Math.random() * 1.3;
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rSize), this.matCache.rockStone);
         const rz = (Math.random() - 0.5) * (halfH * 1.85);
@@ -2148,8 +2162,9 @@ class Game3DEngine {
         this.envDecorGroup.add(rock);
       }
 
-      // 5. 25 Wild Flowering Bushes
-      for (let i = 0; i < 25; i++) {
+      // 5. Wild Flowering Bushes
+      const bushCount = this.isMobile ? 10 : 25;
+      for (let i = 0; i < bushCount; i++) {
         const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + Math.random() * 0.5), this.matCache.foliageLight);
         const bz = (Math.random() - 0.5) * (halfH * 1.8);
         const rCenter = getRiver3DCenterX(bz);
@@ -2162,12 +2177,13 @@ class Game3DEngine {
       }
 
     } else if (themeId === 'nature_grass') {
-      // 1. 80 Swaying 3D Grass Tufts with Wind physics
+      // 1. Swaying 3D Grass Tufts with Wind physics
       const tuftGeo1 = new THREE.PlaneGeometry(0.9, 1.3);
       const tuftGeo2 = new THREE.PlaneGeometry(0.9, 1.3);
       tuftGeo2.rotateY(Math.PI / 2);
 
-      for (let i = 0; i < 80; i++) {
+      const natTuftCount = this.isMobile ? 24 : 80;
+      for (let i = 0; i < natTuftCount; i++) {
         const tuftGroup = new THREE.Group();
         const p1 = new THREE.Mesh(tuftGeo1, this.matCache.grassTuft);
         p1.position.y = 0.65;
@@ -2187,8 +2203,9 @@ class Game3DEngine {
         this.windGrassTufts.push(tuftGroup);
       }
 
-      // 2. 35 Natural Boulders & Mossy Rocks
-      for (let i = 0; i < 35; i++) {
+      // 2. Natural Boulders & Mossy Rocks
+      const natRockCount = this.isMobile ? 14 : 35;
+      for (let i = 0; i < natRockCount; i++) {
         const rSize = 0.7 + Math.random() * 1.3;
         const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rSize), this.matCache.rockStone);
         const rx = (Math.random() - 0.5) * (halfW * 1.85);
@@ -2198,8 +2215,9 @@ class Game3DEngine {
         this.envDecorGroup.add(rock);
       }
 
-      // 3. 25 Wild Flowering Bushes
-      for (let i = 0; i < 25; i++) {
+      // 3. Wild Flowering Bushes
+      const natBushCount = this.isMobile ? 10 : 25;
+      for (let i = 0; i < natBushCount; i++) {
         const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + Math.random() * 0.5), this.matCache.foliageLight);
         const bx = (Math.random() - 0.5) * (halfW * 1.8);
         const bz = (Math.random() - 0.5) * (halfH * 1.8);
@@ -2248,8 +2266,9 @@ class Game3DEngine {
         this.envDecorGroup.add(bGroup);
       }
 
-      // 4. 40 Smoke Puffs & Floating Fire Ember Particles
-      for (let i = 0; i < 40; i++) {
+      // 4. Smoke Puffs & Floating Fire Ember Particles
+      const smokeEmberCount = this.isMobile ? 14 : 40;
+      for (let i = 0; i < smokeEmberCount; i++) {
         const isEmber = (i % 3 === 0);
         let partMesh;
         if (isEmber) {
@@ -2282,14 +2301,40 @@ class Game3DEngine {
     const themeCfg = (typeof getMapThemeConfig === 'function') ? getMapThemeConfig(themeId) : null;
     const sizeCfg = (typeof getMapSizeConfig === 'function') ? getMapSizeConfig(sizeId) : null;
 
+    const prevW = this.arenaWidth;
+    const prevH = this.arenaHeight;
     if (sizeCfg) {
       this.arenaWidth = sizeCfg.width;
       this.arenaHeight = sizeCfg.height;
     }
+    const sizeChanged = (this.arenaWidth !== prevW || this.arenaHeight !== prevH);
 
     const currentTheme = themeId || this.currentThemeId || 'nature_grass';
     const themeChanged = (this.currentThemeId !== currentTheme);
     this.currentThemeId = currentTheme;
+
+    if (!themeChanged && !sizeChanged && this.arenaFloor && this.pillarGroups && this.pillarGroups.length > 0) {
+      // Only refresh lighting & atmosphere colors without rebuilding all meshes
+      if (themeCfg) {
+        const fogHex = themeCfg.fogColor3D !== undefined ? themeCfg.fogColor3D : themeCfg.fogColor;
+        if (fogHex && this.scene) {
+          const c = this.getColor(fogHex);
+          this.scene.background = c;
+          this.scene.fog = new THREE.FogExp2(c, themeCfg.fogDensity || 0.004);
+        }
+        const ambHex = themeCfg.ambientLightColor !== undefined ? themeCfg.ambientLightColor : themeCfg.ambientColor;
+        if (this.ambientLight && ambHex) {
+          this.ambientLight.color.set(this.getColor(ambHex));
+          if (themeCfg.ambientIntensity !== undefined) this.ambientLight.intensity = themeCfg.ambientIntensity;
+        }
+        const dirHex = themeCfg.dirLightColor !== undefined ? themeCfg.dirLightColor : 0xffffff;
+        if (this.dirLight && dirHex) {
+          this.dirLight.color.set(this.getColor(dirHex));
+          if (themeCfg.dirLightIntensity !== undefined) this.dirLight.intensity = themeCfg.dirLightIntensity;
+        }
+      }
+      return;
+    }
 
     // When theme changes mid-game, clear cached enemy 3D meshes so they instantly rebuild with theme-specific models
     if (themeChanged && this.enemyMeshMap && this.enemyMeshMap.size > 0) {

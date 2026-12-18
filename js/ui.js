@@ -1060,6 +1060,14 @@ class UIManager {
     const dockDragHeader = document.getElementById('dock-drag-header') || (rightControlsDock ? rightControlsDock.querySelector('.dock-header') : null);
 
     if (btnToggleDock && rightControlsDock) {
+      // Collapse tactical dock by default on mobile screens so it never blocks controls
+      const isMobileScreen = window.innerWidth <= 950 || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      if (isMobileScreen) {
+        rightControlsDock.classList.add('collapsed');
+        btnToggleDock.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+        btnToggleDock.title = 'توسيع لوحة التحكم';
+      }
+
       btnToggleDock.addEventListener('click', (e) => {
         e.stopPropagation();
         const isCollapsed = rightControlsDock.classList.toggle('collapsed');
@@ -1072,9 +1080,10 @@ class UIManager {
     }
 
     if (rightControlsDock && dockDragHeader) {
-      // Restore previously saved dock position if available
+      // Restore previously saved dock position on desktop only (mobile uses fixed safe CSS top-right corner)
       try {
-        const savedPos = localStorage.getItem('circuit_abyss_dock_pos');
+        const isMobileViewport = window.innerWidth <= 950 || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        const savedPos = !isMobileViewport ? localStorage.getItem('circuit_abyss_dock_pos') : null;
         if (savedPos) {
           const { left, top } = JSON.parse(savedPos);
           if (typeof left === 'number' && typeof top === 'number') {
@@ -1849,7 +1858,12 @@ class UIManager {
 
     const mobileBtnDash = document.getElementById('mobile-btn-dash');
     if (mobileBtnDash) {
-      mobileBtnDash.addEventListener('click', () => {
+      let lastDashTap = 0;
+      const handleDashTap = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = Date.now();
+        if (now - lastDashTap < 180) return;
+        lastDashTap = now;
         if (window.game && window.game.state === 'PLAYING') {
           if (window.game.is3DMode) {
             window.game.player.jump();
@@ -1858,16 +1872,25 @@ class UIManager {
             window.game.player.dash();
           }
         }
-      });
+      };
+      mobileBtnDash.addEventListener('pointerdown', handleDashTap);
+      mobileBtnDash.addEventListener('click', handleDashTap);
     }
 
     const mobileBtnEgo = document.getElementById('mobile-btn-ego');
     if (mobileBtnEgo) {
-      mobileBtnEgo.addEventListener('click', () => {
+      let lastEgoTap = 0;
+      const handleEgoTap = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = Date.now();
+        if (now - lastEgoTap < 200) return;
+        lastEgoTap = now;
         if (window.game && window.game.state === 'PLAYING' && !window.game.is3DMode) {
           window.game.player.activateEgoOverdrive();
         }
-      });
+      };
+      mobileBtnEgo.addEventListener('pointerdown', handleEgoTap);
+      mobileBtnEgo.addEventListener('click', handleEgoTap);
     }
 
     if (this.btnEgoAwaken) {
@@ -1880,14 +1903,18 @@ class UIManager {
 
     const mobileBtnWep = document.getElementById('mobile-btn-next-wep');
     if (mobileBtnWep) {
+      let lastWepTap = 0;
       const handleNextWep = (e) => {
-        if (e) e.preventDefault();
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = Date.now();
+        if (now - lastWepTap < 200) return;
+        lastWepTap = now;
         if (window.game && window.game.weaponManager) {
           window.game.weaponManager.nextWeapon();
         }
       };
-      mobileBtnWep.addEventListener('click', handleNextWep);
       mobileBtnWep.addEventListener('pointerdown', handleNextWep);
+      mobileBtnWep.addEventListener('click', handleNextWep);
     }
 
     // Fullscreen Toggle Event Listeners (Header & Arena Buttons)
@@ -1929,35 +1956,36 @@ class UIManager {
       }, 150);
     });
 
-    // Direct Touch Aiming & Shooting on Canvas for Mobile Players
+    // Direct Touch Aiming & Shooting on Canvas for Mobile Players (Multi-touch safe)
     if (canvas) {
+      let canvasTouchId = null;
       let lastTouchPos = null;
-      const handleCanvasTouch = (e) => {
+
+      const applyCanvasTouch = (touch) => {
         if (!window.game || window.game.state !== 'PLAYING') return;
-        if (e.touches && e.touches.length > 0) {
-          const touch = e.touches[0];
-          const isFPorTP = window.game.is3DMode && window.game.engine3d &&
-            (window.game.engine3d.perspectiveMode === 'first_person' || window.game.engine3d.perspectiveMode === 'third_person');
+        const isFPorTP = window.game.is3DMode && window.game.engine3d &&
+          (window.game.engine3d.perspectiveMode === 'first_person' || window.game.engine3d.perspectiveMode === 'third_person');
 
-          if (isFPorTP && window.game.player) {
-            if (lastTouchPos) {
-              const dX = touch.clientX - lastTouchPos.x;
-              const dY = touch.clientY - lastTouchPos.y;
-              const curTargetAngle = (typeof window.game.player.targetAngle === 'number') ? window.game.player.targetAngle : window.game.player.angle;
-              window.game.player.targetAngle = curTargetAngle + dX * 0.0044;
-              const curTargetPitch = (typeof window.game.engine3d.targetPitch === 'number') ? window.game.engine3d.targetPitch : (window.game.engine3d.pitch || 0);
-              window.game.engine3d.targetPitch = Math.max(-1.48, Math.min(1.48, curTargetPitch - dY * 0.0036));
-              window.game.aimPos = {
-                x: window.game.player.x + Math.cos(window.game.player.angle) * 300,
-                y: window.game.player.y + Math.sin(window.game.player.angle) * 300
-              };
-            }
-            lastTouchPos = { x: touch.clientX, y: touch.clientY };
-            window.game.isShooting = true;
-            return;
+        if (isFPorTP && window.game.player) {
+          if (lastTouchPos) {
+            const dX = touch.clientX - lastTouchPos.x;
+            const dY = touch.clientY - lastTouchPos.y;
+            const curTargetAngle = (typeof window.game.player.targetAngle === 'number') ? window.game.player.targetAngle : window.game.player.angle;
+            window.game.player.targetAngle = curTargetAngle + dX * 0.0052;
+            const curTargetPitch = (typeof window.game.engine3d.targetPitch === 'number') ? window.game.engine3d.targetPitch : (window.game.engine3d.pitch || 0);
+            window.game.engine3d.targetPitch = Math.max(-1.48, Math.min(1.48, curTargetPitch - dY * 0.0042));
+            window.game.aimPos = {
+              x: window.game.player.x + Math.cos(window.game.player.angle) * 300,
+              y: window.game.player.y + Math.sin(window.game.player.angle) * 300
+            };
           }
+          lastTouchPos = { x: touch.clientX, y: touch.clientY };
+          window.game.isShooting = true;
+          return;
+        }
 
-          const rect = canvas.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
           const scaleX = canvas.width / rect.width;
           const scaleY = canvas.height / rect.height;
           const mx = (touch.clientX - rect.left) * scaleX;
@@ -1970,14 +1998,43 @@ class UIManager {
         }
       };
 
-      canvas.addEventListener('touchstart', handleCanvasTouch, { passive: true });
-      canvas.addEventListener('touchmove', handleCanvasTouch, { passive: true });
-      canvas.addEventListener('touchend', () => {
-        lastTouchPos = null;
-        if (window.game && !window.game.shootTouchActive) {
-          window.game.isShooting = false;
+      canvas.addEventListener('touchstart', (e) => {
+        if (!window.game || window.game.state !== 'PLAYING') return;
+        e.preventDefault();
+        if (canvasTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+          const touch = e.changedTouches[0];
+          canvasTouchId = touch.identifier;
+          lastTouchPos = { x: touch.clientX, y: touch.clientY };
+          applyCanvasTouch(touch);
         }
-      }, { passive: true });
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (!window.game || window.game.state !== 'PLAYING' || canvasTouchId === null) return;
+        e.preventDefault();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === canvasTouchId) {
+            applyCanvasTouch(e.changedTouches[i]);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      const endCanvasTouch = (e) => {
+        if (canvasTouchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === canvasTouchId) {
+            canvasTouchId = null;
+            lastTouchPos = null;
+            if (window.game && !window.game.shootTouchActive && !this._aimJoyActive) {
+              window.game.isShooting = false;
+            }
+            break;
+          }
+        }
+      };
+      canvas.addEventListener('touchend', endCanvasTouch, { passive: true });
+      canvas.addEventListener('touchcancel', endCanvasTouch, { passive: true });
     }
   }
 
@@ -2861,6 +2918,11 @@ class UIManager {
       if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
       if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
 
+      if (mx === 0 && my === 0 && this._touchMoveActive && this._touchMoveInput) {
+        mx = this._touchMoveInput.x || 0;
+        my = this._touchMoveInput.y || 0;
+      }
+
       const isFPorTP = window.game.is3DMode && window.game.engine3d &&
         (window.game.engine3d.perspectiveMode === 'first_person' || window.game.engine3d.perspectiveMode === 'third_person');
 
@@ -2876,19 +2938,44 @@ class UIManager {
         const moveX = forward * fwdX + strafe * rightX;
         const moveY = forward * fwdY + strafe * rightY;
         const len = Math.hypot(moveX, moveY);
+        const joyMag = Math.min(1, Math.hypot(mx, my));
         if (len > 0) {
-          window.game.moveInput = { x: moveX / len, y: moveY / len };
+          window.game.moveInput = { x: (moveX / len) * joyMag, y: (moveY / len) * joyMag };
         } else {
           window.game.moveInput = { x: 0, y: 0 };
         }
       } else {
         window.game.moveInput = { x: mx, y: my };
       }
+
+      // Smooth mobile right-stick aiming in 3D First-Person / Third-Person modes
+      if (isFPorTP && this._aimJoyActive && this._aimJoyVec && window.game.player) {
+        const vx = this._aimJoyVec.x || 0;
+        const vy = this._aimJoyVec.y || 0;
+        if (Math.hypot(vx, vy) > 0.12) {
+          const curYaw = (typeof window.game.player.targetAngle === 'number') ? window.game.player.targetAngle : window.game.player.angle;
+          window.game.player.targetAngle = curYaw + vx * 0.055;
+          const curPitch = (typeof window.game.engine3d.targetPitch === 'number') ? window.game.engine3d.targetPitch : (window.game.engine3d.pitch || 0);
+          window.game.engine3d.targetPitch = Math.max(-1.48, Math.min(1.48, curPitch - vy * 0.042));
+          window.game.aimPos = {
+            x: window.game.player.x + Math.cos(window.game.player.angle) * 300,
+            y: window.game.player.y + Math.sin(window.game.player.angle) * 300
+          };
+        }
+      }
     }
   }
 
   resetAllInputs() {
     this.keys = {};
+    this._touchMoveActive = false;
+    this._touchMoveInput = { x: 0, y: 0 };
+    this._aimJoyActive = false;
+    this._aimJoyVec = { x: 0, y: 0 };
+    const moveStick = document.getElementById('joy-move-stick');
+    const aimStick = document.getElementById('joy-aim-stick');
+    if (moveStick) moveStick.style.transform = 'translate(0px, 0px)';
+    if (aimStick) aimStick.style.transform = 'translate(0px, 0px)';
     if (window.game) {
       window.game.moveInput = { x: 0, y: 0 };
       window.game.p1MoveInput = { x: 0, y: 0 };
@@ -2904,16 +2991,22 @@ class UIManager {
   }
 
   setupMobileJoysticks() {
+    this._touchMoveActive = false;
+    this._touchMoveInput = { x: 0, y: 0 };
+    this._aimJoyActive = false;
+    this._aimJoyVec = { x: 0, y: 0 };
+
     // Left Move Joystick
     const moveBase = document.getElementById('joy-move-base');
     const moveStick = document.getElementById('joy-move-stick');
+    if (!moveBase || !moveStick) return;
     let moveTouchId = null;
 
     const handleMoveJoy = (touch) => {
       const rect = moveBase.getBoundingClientRect();
+      const maxDist = Math.max(10, rect.width / 2);
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxDist = rect.width / 2;
 
       let dx = touch.clientX - cx;
       let dy = touch.clientY - cy;
@@ -2925,41 +3018,61 @@ class UIManager {
       }
 
       moveStick.style.transform = `translate(${dx}px, ${dy}px)`;
-      window.game.moveInput = { x: dx / maxDist, y: dy / maxDist };
+      const norm = { x: dx / maxDist, y: dy / maxDist };
+      this._touchMoveActive = true;
+      this._touchMoveInput = norm;
+      if (window.game) {
+        window.game.moveInput = norm;
+      }
     };
 
     moveBase.addEventListener('touchstart', (e) => {
-      moveTouchId = e.changedTouches[0].identifier;
-      handleMoveJoy(e.changedTouches[0]);
-    }, { passive: true });
+      e.preventDefault();
+      e.stopPropagation();
+      if (moveTouchId === null && e.changedTouches.length > 0) {
+        moveTouchId = e.changedTouches[0].identifier;
+        handleMoveJoy(e.changedTouches[0]);
+      }
+    }, { passive: false });
 
     moveBase.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === moveTouchId) {
           handleMoveJoy(e.changedTouches[i]);
           break;
         }
       }
-    }, { passive: true });
+    }, { passive: false });
 
-    const resetMoveJoy = () => {
-      moveTouchId = null;
-      moveStick.style.transform = 'translate(0px, 0px)';
-      window.game.moveInput = { x: 0, y: 0 };
+    const resetMoveJoy = (e) => {
+      if (moveTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === moveTouchId) {
+          moveTouchId = null;
+          this._touchMoveActive = false;
+          this._touchMoveInput = { x: 0, y: 0 };
+          moveStick.style.transform = 'translate(0px, 0px)';
+          if (window.game) window.game.moveInput = { x: 0, y: 0 };
+          break;
+        }
+      }
     };
-    moveBase.addEventListener('touchend', resetMoveJoy);
-    moveBase.addEventListener('touchcancel', resetMoveJoy);
+    moveBase.addEventListener('touchend', resetMoveJoy, { passive: true });
+    moveBase.addEventListener('touchcancel', resetMoveJoy, { passive: true });
 
     // Right Aim & Shoot Joystick
     const aimBase = document.getElementById('joy-aim-base');
     const aimStick = document.getElementById('joy-aim-stick');
+    if (!aimBase || !aimStick) return;
     let aimTouchId = null;
 
     const handleAimJoy = (touch) => {
       const rect = aimBase.getBoundingClientRect();
+      const maxDist = Math.max(10, rect.width / 2);
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const maxDist = rect.width / 2;
 
       let dx = touch.clientX - cx;
       let dy = touch.clientY - cy;
@@ -2971,41 +3084,67 @@ class UIManager {
       }
 
       aimStick.style.transform = `translate(${dx}px, ${dy}px)`;
+      this._aimJoyActive = true;
+      this._aimJoyVec = { x: dx / maxDist, y: dy / maxDist };
 
-      if (dist > 8) {
-        const aimAngle = Math.atan2(dy, dx);
-        window.game.player.targetAngle = aimAngle;
-        window.game.isShooting = true;
+      if (dist > 8 && window.game && window.game.player) {
+        const isFPorTP = window.game.is3DMode && window.game.engine3d &&
+          (window.game.engine3d.perspectiveMode === 'first_person' || window.game.engine3d.perspectiveMode === 'third_person');
 
-        if (window.game.is3DMode && window.game.engine3d &&
-          (window.game.engine3d.perspectiveMode === 'first_person' || window.game.engine3d.perspectiveMode === 'third_person')) {
-          const normY = dy / maxDist;
-          window.game.engine3d.targetPitch = Math.max(-1.48, Math.min(1.48, -normY * 1.42));
+        if (!isFPorTP) {
+          const aimAngle = Math.atan2(dy, dx);
+          window.game.player.targetAngle = aimAngle;
+          window.game.aimPos = {
+            x: window.game.player.x + Math.cos(aimAngle) * 260,
+            y: window.game.player.y + Math.sin(aimAngle) * 260
+          };
         }
+        window.game.shootTouchActive = true;
+        window.game.isShooting = true;
+      } else if (window.game) {
+        window.game.shootTouchActive = false;
+        window.game.isShooting = false;
       }
     };
 
     aimBase.addEventListener('touchstart', (e) => {
-      aimTouchId = e.changedTouches[0].identifier;
-      handleAimJoy(e.changedTouches[0]);
-    }, { passive: true });
+      e.preventDefault();
+      e.stopPropagation();
+      if (aimTouchId === null && e.changedTouches.length > 0) {
+        aimTouchId = e.changedTouches[0].identifier;
+        handleAimJoy(e.changedTouches[0]);
+      }
+    }, { passive: false });
 
     aimBase.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === aimTouchId) {
           handleAimJoy(e.changedTouches[i]);
           break;
         }
       }
-    }, { passive: true });
+    }, { passive: false });
 
-    const resetAimJoy = () => {
-      aimTouchId = null;
-      aimStick.style.transform = 'translate(0px, 0px)';
-      window.game.isShooting = false;
+    const resetAimJoy = (e) => {
+      if (aimTouchId === null) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === aimTouchId) {
+          aimTouchId = null;
+          this._aimJoyActive = false;
+          this._aimJoyVec = { x: 0, y: 0 };
+          aimStick.style.transform = 'translate(0px, 0px)';
+          if (window.game) {
+            window.game.shootTouchActive = false;
+            window.game.isShooting = false;
+          }
+          break;
+        }
+      }
     };
-    aimBase.addEventListener('touchend', resetAimJoy);
-    aimBase.addEventListener('touchcancel', resetAimJoy);
+    aimBase.addEventListener('touchend', resetAimJoy, { passive: true });
+    aimBase.addEventListener('touchcancel', resetAimJoy, { passive: true });
   }
 
   showMainMenu() {

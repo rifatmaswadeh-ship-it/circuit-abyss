@@ -3513,7 +3513,80 @@ body.fullscreen-mode .controls-guide-bar,
 }
 
 /* Responsive Breakpoints & Mobile Optimization */
-@media (max-width: 950px) {
+@media (max-width: 950px), (hover: none) and (pointer: coarse) {
+  html, body {
+    background-attachment: scroll !important;
+  }
+
+  /* Disable heavy blurs over live 2D/3D canvas to prevent phone freezes & lag */
+  .ambient-glow {
+    display: none !important;
+  }
+
+  .glass-card,
+  .glass-card-strong,
+  .game-overlay,
+  .combat-hud,
+  .joystick-base,
+  .weapon-quickbar,
+  .cyber-vertical-dock {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .glass-card {
+    background: rgba(8, 13, 28, 0.90) !important;
+  }
+
+  .glass-card-strong {
+    background: rgba(6, 10, 22, 0.96) !important;
+  }
+
+  #gameCanvas,
+  #game-canvas-3d,
+  .joystick-base,
+  .joystick-stick,
+  .mobile-circle-btn,
+  .weapon-slot {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
+
+  /* Keep menus and modals smoothly scrollable on touchscreens */
+  .menu-box,
+  .modal-window,
+  .shop-tab-panel.active {
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Compact top-right dock on mobile so it never blocks right joystick or fire zone */
+  .cyber-vertical-dock {
+    top: 46px !important;
+    right: 6px !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 176px !important;
+    padding: 6px !important;
+    z-index: 1050 !important;
+  }
+
+  .cyber-vertical-dock.collapsed {
+    width: auto !important;
+    min-width: 92px !important;
+    padding: 4px 8px !important;
+  }
+
+  .cyber-vertical-dock .dock-controls-stack {
+    max-height: 55dvh !important;
+  }
+
+  .cyber-vertical-dock .control-pair-row .cyber-btn-small {
+    padding: 4px 5px !important;
+    font-size: 0.72rem !important;
+  }
+
   .mobile-controls-row {
     display: flex;
   }
@@ -3588,9 +3661,7 @@ body.fullscreen-mode .controls-guide-bar,
     width: min(540px, 86vw) !important;
     padding: 3px 12px !important;
     gap: 8px !important;
-    background: rgba(4, 7, 18, 0.7) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
+    background: rgba(4, 7, 18, 0.86) !important;
     border-radius: var(--radius-full) !important;
     border-color: rgba(0, 240, 255, 0.3) !important;
   }
@@ -3666,9 +3737,8 @@ body.fullscreen-mode .controls-guide-bar,
   .joystick-base {
     width: 82px !important;
     height: 82px !important;
-    background: rgba(0, 0, 0, 0.45) !important;
+    background: rgba(0, 0, 0, 0.55) !important;
     border-color: rgba(0, 240, 255, 0.4) !important;
-    backdrop-filter: blur(4px) !important;
   }
 
   .joystick-stick {
@@ -3691,9 +3761,7 @@ body.fullscreen-mode .controls-guide-bar,
     padding: 3px 10px !important;
     gap: 6px !important;
     max-width: 60vw !important;
-    background: rgba(4, 7, 18, 0.85) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    background: rgba(4, 7, 18, 0.90) !important;
     border-radius: var(--radius-full) !important;
     border: 1px solid rgba(0, 240, 255, 0.4) !important;
     flex-wrap: nowrap !important;

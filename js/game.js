@@ -106,6 +106,24 @@ class GameEngine {
     this.canvas.height = 720;
     this.ctx = this.canvas.getContext('2d');
 
+    this.isMobileDevice = typeof window !== 'undefined' && (
+      ('ontouchstart' in window) ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      window.innerWidth <= 950
+    );
+    this._lastIdleDrawTime = 0;
+
+    // Eliminate slow software Gaussian shadowBlur on mobile GPUs/browsers
+    if (this.isMobileDevice && this.ctx) {
+      try {
+        Object.defineProperty(this.ctx, 'shadowBlur', {
+          configurable: true,
+          get() { return 0; },
+          set() {}
+        });
+      } catch (e) {}
+    }
+
     // Map Arena Dimensions & Theme Configuration
     this.mapThemeId = (typeof saveManager !== 'undefined' && saveManager.data.mapTheme) ? saveManager.data.mapTheme : 'emerald_river_bridges';
     this.mapSizeId = (typeof saveManager !== 'undefined' && saveManager.data.mapSize) ? saveManager.data.mapSize : 'giant';
@@ -2433,10 +2451,15 @@ class GameEngine {
     }
 
     // Particle & VFX updates
-    particleSystem.update(deltaTime);
+    if (this.state === 'PLAYING' || !this.isMobileDevice) {
+      particleSystem.update(deltaTime);
+    }
 
-    // Render Canvas
-    this.draw();
+    // Render Canvas (Throttle background redraws when menu/shop is open on mobile to prevent UI freezes)
+    if (this.state === 'PLAYING' || !this.isMobileDevice || (currentTime - (this._lastIdleDrawTime || 0) >= 200)) {
+      this._lastIdleDrawTime = currentTime;
+      this.draw();
+    }
 
 
     } catch (err) {
@@ -3974,8 +3997,15 @@ class GameEngine {
     const gridStroke = (themeCfg && themeCfg.gridColor2D) ? themeCfg.gridColor2D : 'rgba(0, 240, 255, 0.08)';
     const borderStroke = (themeCfg && themeCfg.borderColor2D) ? themeCfg.borderColor2D : 'rgba(212, 175, 55, 0.85)';
 
+    // Visible world bounds for camera viewport culling (saves huge mobile CPU/GPU)
+    const saePad = isSae ? 260 : 120;
+    const visLeft = Math.max(0, -camX - saePad);
+    const visRight = Math.min(this.arenaWidth, -camX + w + saePad);
+    const visTop = Math.max(0, -camY - saePad);
+    const visBottom = Math.min(this.arenaHeight, -camY + h + saePad);
+
     ctx.fillStyle = bgFill;
-    ctx.fillRect(0, 0, this.arenaWidth, this.arenaHeight);
+    ctx.fillRect(visLeft, visTop, Math.max(1, visRight - visLeft), Math.max(1, visBottom - visTop));
 
     if (this.mapThemeId === 'emerald_river_bridges' || this.mapThemeId === 'nature_grass') {
       // ================= EMERALD RIVER & BRIDGES: 2D REALISTIC RIVER & BRIDGES =================
@@ -3983,79 +4013,77 @@ class GameEngine {
       const rW = this.getRiverWidth();
       const halfW = rW / 2;
 
-      // 1. Lush Emerald Grass Meadow Terrain
+      // 1. Lush Emerald Grass Meadow Terrain (Culled to viewport)
       ctx.fillStyle = 'rgba(46, 204, 113, 0.05)';
       const patchSize = 280;
-      for (let px = 0; px < this.arenaWidth; px += patchSize) {
-        for (let py = 0; py < this.arenaHeight; py += patchSize) {
+      const startPX = Math.floor(visLeft / patchSize) * patchSize;
+      const startPY = Math.floor(visTop / patchSize) * patchSize;
+      for (let px = startPX; px < visRight; px += patchSize) {
+        for (let py = startPY; py < visBottom; py += patchSize) {
           if ((px + py) % (patchSize * 2) === 0) {
             ctx.fillRect(px, py, patchSize, patchSize);
           }
         }
       }
 
-      // 2. Soft Natural Meadow Grid
+      // 2. Soft Natural Meadow Grid (Culled to viewport)
       ctx.strokeStyle = 'rgba(46, 204, 113, 0.12)';
       ctx.lineWidth = 1;
       const gridSpacing = 200;
+      const startGX = Math.floor(visLeft / gridSpacing) * gridSpacing;
+      const startGY = Math.floor(visTop / gridSpacing) * gridSpacing;
       ctx.beginPath();
-      for (let gx = 0; gx <= this.arenaWidth; gx += gridSpacing) {
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, this.arenaHeight);
+      for (let gx = startGX; gx <= visRight; gx += gridSpacing) {
+        ctx.moveTo(gx, visTop);
+        ctx.lineTo(gx, visBottom);
       }
-      for (let gy = 0; gy <= this.arenaHeight; gy += gridSpacing) {
-        ctx.moveTo(0, gy);
-        ctx.lineTo(this.arenaWidth, gy);
+      for (let gy = startGY; gy <= visBottom; gy += gridSpacing) {
+        ctx.moveTo(visLeft, gy);
+        ctx.lineTo(visRight, gy);
       }
       ctx.stroke();
 
-      // 3. Flowing River Bed & Water Channel
+      // 3. Flowing River Bed & Water Channel (Culled to viewport Y span)
       const stepY = 30;
+      const rStartY = Math.max(0, Math.floor(visTop / stepY) * stepY);
+      const rEndY = Math.min(this.arenaHeight, Math.ceil(visBottom / stepY) * stepY + stepY);
+
       // Sandy Riverbed Banks (underneath water)
       ctx.beginPath();
-      for (let y = 0; y <= this.arenaHeight + stepY; y += stepY) {
-        const cx = this.getRiverCenterX(y);
+      for (let y = rStartY; y <= rEndY; y += stepY) {
+        const cy = Math.min(this.arenaHeight, y);
+        const cx = this.getRiverCenterX(cy);
         const xLeft = cx - halfW - 24;
-        if (y === 0) ctx.moveTo(xLeft, y);
-        else ctx.lineTo(xLeft, y);
+        if (y === rStartY) ctx.moveTo(xLeft, cy);
+        else ctx.lineTo(xLeft, cy);
       }
-      for (let y = this.arenaHeight; y >= 0; y -= stepY) {
-        const cx = this.getRiverCenterX(y);
+      for (let y = rEndY; y >= rStartY; y -= stepY) {
+        const cy = Math.min(this.arenaHeight, y);
+        const cx = this.getRiverCenterX(cy);
         const xRight = cx + halfW + 24;
-        ctx.lineTo(xRight, y);
+        ctx.lineTo(xRight, cy);
       }
       ctx.closePath();
       ctx.fillStyle = '#143820';
       ctx.fill();
 
-      // River Water Surface
+      // River Water Surface (Crystal Turquoise Water)
       ctx.beginPath();
-      for (let y = 0; y <= this.arenaHeight + stepY; y += stepY) {
-        const cx = this.getRiverCenterX(y);
+      for (let y = rStartY; y <= rEndY; y += stepY) {
+        const cy = Math.min(this.arenaHeight, y);
+        const cx = this.getRiverCenterX(cy);
         const xLeft = cx - halfW;
-        if (y === 0) ctx.moveTo(xLeft, y);
-        else ctx.lineTo(xLeft, y);
+        if (y === rStartY) ctx.moveTo(xLeft, cy);
+        else ctx.lineTo(xLeft, cy);
       }
-      for (let y = this.arenaHeight; y >= 0; y -= stepY) {
-        const cx = this.getRiverCenterX(y);
+      for (let y = rEndY; y >= rStartY; y -= stepY) {
+        const cy = Math.min(this.arenaHeight, y);
+        const cx = this.getRiverCenterX(cy);
         const xRight = cx + halfW;
-        ctx.lineTo(xRight, y);
-      }
-      // River Water Surface (Crystal Turquoise Water as in Photo Reference)
-      ctx.beginPath();
-      for (let y = 0; y <= this.arenaHeight + stepY; y += stepY) {
-        const cx = this.getRiverCenterX(y);
-        const xLeft = cx - halfW;
-        if (y === 0) ctx.moveTo(xLeft, y);
-        else ctx.lineTo(xLeft, y);
-      }
-      for (let y = this.arenaHeight; y >= 0; y -= stepY) {
-        const cx = this.getRiverCenterX(y);
-        const xRight = cx + halfW;
-        ctx.lineTo(xRight, y);
+        ctx.lineTo(xRight, cy);
       }
       ctx.closePath();
-      // Rich vibrant crystal-clear deep blue water (اللون الأزرق العميق الصافي البارز)
+      // Rich vibrant crystal-clear deep blue water
       const waterGrad = ctx.createLinearGradient(this.arenaWidth * 0.35, 0, this.arenaWidth * 0.65, 0);
       waterGrad.addColorStop(0, '#022b68'); // Deep royal sapphire blue at bank
       waterGrad.addColorStop(0.15, '#005b96'); // Radiant cobalt blue
@@ -4067,12 +4095,13 @@ class GameEngine {
       ctx.fillStyle = waterGrad;
       ctx.fill();
 
-      // Optical Water Caustics (Sub-surface Dancing Sun Ray Reflections)
+      // Optical Water Caustics (Culled to viewport)
       ctx.save();
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
       ctx.lineWidth = 1.8;
       const tNow = now * 0.0016;
-      for (let cy = 20; cy < this.arenaHeight; cy += 120) {
+      const cStartY = Math.max(20, Math.floor(visTop / 120) * 120 + 20);
+      for (let cy = cStartY; cy < visBottom; cy += 120) {
         const rcx = this.getRiverCenterX(cy);
         const cOffset = Math.sin(cy * 0.015 + tNow) * 22;
         ctx.beginPath();
@@ -4092,13 +4121,9 @@ class GameEngine {
       ctx.lineWidth = 4.5;
       ctx.stroke();
 
-      // Deep water bed border line
-      ctx.strokeStyle = 'rgba(2, 62, 138, 0.6)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Vivid animated flowing wave ripples (أمواج مائية زرقاء ناصعة وواضحة)
-      for (let y = 30; y < this.arenaHeight; y += 65) {
+      // Vivid animated flowing wave ripples (Culled to viewport)
+      const wStartY = Math.max(30, Math.floor(visTop / 65) * 65 + 30);
+      for (let y = wStartY; y < visBottom; y += 65) {
         const cx = this.getRiverCenterX(y);
         const flowWave = Math.sin(y * 0.025 + now * 0.0035) * 14;
         const waveGrad = ctx.createLinearGradient(cx - halfW * 0.75, 0, cx + halfW * 0.75, 0);

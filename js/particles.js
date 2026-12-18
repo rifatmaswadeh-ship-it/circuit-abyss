@@ -335,15 +335,22 @@ class ParticleSystem {
     this.shakeIntensity = 0;
     this.shakeDuration = 0;
 
-    // Hard Caps for zero lag & zero memory leaks
-    this.MAX_PARTICLES = 250;
-    this.MAX_TEXTS = 40;
-    this.MAX_DECALS = 50;
-    this.MAX_SHOCKWAVES = 15;
-    this.MAX_ARCS = 20;
-    this.MAX_WARNINGS = 20;
-    this.MAX_CASINGS = 35;
-    this.MAX_SMOKE = 40;
+    const isMobile = typeof window !== 'undefined' && (
+      ('ontouchstart' in window) ||
+      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+      window.innerWidth <= 950
+    );
+    this.isMobile = isMobile;
+
+    // Hard Caps for zero lag & zero memory leaks (Tighter on mobile GPUs)
+    this.MAX_PARTICLES = isMobile ? 65 : 250;
+    this.MAX_TEXTS = isMobile ? 16 : 40;
+    this.MAX_DECALS = isMobile ? 15 : 50;
+    this.MAX_SHOCKWAVES = isMobile ? 8 : 15;
+    this.MAX_ARCS = isMobile ? 8 : 20;
+    this.MAX_WARNINGS = isMobile ? 14 : 20;
+    this.MAX_CASINGS = isMobile ? 12 : 35;
+    this.MAX_SMOKE = isMobile ? 12 : 40;
   }
 
   triggerScreenShake(intensity = 6, duration = 200) {
