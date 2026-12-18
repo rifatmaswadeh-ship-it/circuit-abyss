@@ -1129,7 +1129,7 @@ class SoundEngine {
         });
       }
 
-      // 6. 25x Celestial Omniscience Sacred Harmonics (Pinnacle of creation)
+      // 6. 25x Stellar Apex Acoustic Harmonics
       if (zoom >= 25) {
         [528, 792, 1056, 1584].forEach((f, idx) => {
           const cOsc = this.ctx.createOscillator();

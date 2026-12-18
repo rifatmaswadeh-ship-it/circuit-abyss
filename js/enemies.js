@@ -480,9 +480,9 @@ class Enemy {
     const prevX = this.x;
     const prevY = this.y;
 
-    // Superpower Speed Modifiers: Chronos Time Dilation (40% Slow) & Frost King Freeze
+    // Superpower Speed Modifiers: Quantum Time Dilation (40% Slow) & Frost King Freeze
     let speedMult = 1.0;
-    if (player && player.skinId === 'chronos') {
+    if (player && player.skinId === 'time_emperor') {
       speedMult *= 0.6;
     }
     if (this.isFrozen) {

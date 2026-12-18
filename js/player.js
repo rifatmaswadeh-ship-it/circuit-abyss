@@ -3,7 +3,7 @@
  * 30 Unique Skins across 3 Categorized Tiers:
  *  - 10 Free Skins (مجاناً - 0 Scrap): Commando, Cadet, Soldier, Scout, Marine, Mechanic, Sentinel, Agent, Pilot, Veteran
  *  - 10 Special Skins (مميز - 200 to 400 Scrap): Juggernaut, Stealth, Android, Crimson, Cosmic, Cyberpunk, Glitch, Phantom, Valkyrie, Venom
- *  - 10 Mythic Ultra Skins (فائقة - 500 to 1000 Scrap): Dragon, Zeus, Void, ShadowGod, Archon, Behemoth, Chronos, FrostKing, Berserker, Supernova
+ *  - 10 Mythic Ultra Skins (فائقة - 500 to 1000 Scrap): Dragon, StormTitan, Void, ShadowMaster, StarlightGuard, Behemoth, TimeEmperor, FrostKing, Berserker, Supernova
  * Features: Devastating Superpowers, Tactical Laser Guide, Dynamic Recoil, Walking Animation Physics, Orbital Blades, Decoy Clones, Chain Lightning
  */
 
@@ -290,8 +290,8 @@ const PLAYER_SKINS = {
     previewIcon: '🐉',
     previewBg: 'linear-gradient(135deg, #ea580c, #7c2d12)'
   },
-  zeus: {
-    id: 'zeus',
+  storm_titan: {
+    id: 'storm_titan',
     category: 'ultra',
     cost: 550,
     nameAr: 'سيد الصواعق الكهرومغناطيسية (Storm Titan Electro)',
@@ -315,7 +315,7 @@ const PLAYER_SKINS = {
     nameEn: 'Void Overlord',
     taglineAr: 'كيان غامض يتحكم في جاذبية الفراغ والثقوب السوداء',
     taglineEn: 'Dark Matter Entity manipulating gravitational singularities',
-    powerNameAr: 'ثقوب الفراغ الجاذبة والخلود',
+    powerNameAr: 'ثقوب الفراغ الجاذبة والاختفاء',
     powerNameEn: 'Singularity Black Hole & Phase Shift',
     powerDescAr: 'يُنشئ ثقباً أسود صغيراً كل 3 ثوانٍ يسحق الروبوتات، والاندفاع يمنح مناعة واختفاء لمدة إضافية!',
     powerDescEn: 'Summons mini black holes pulling & crushing robots; dash grants extended invulnerability!',
@@ -324,8 +324,8 @@ const PLAYER_SKINS = {
     previewIcon: '🕳️',
     previewBg: 'linear-gradient(135deg, #7c3aed, #2e1065)'
   },
-  shadowgod: {
-    id: 'shadowgod',
+  shadow_master: {
+    id: 'shadow_master',
     category: 'ultra',
     cost: 650,
     nameAr: 'شبح الظلال الأسطوري (Shadow Grandmaster)',
@@ -341,21 +341,21 @@ const PLAYER_SKINS = {
     previewIcon: '👤',
     previewBg: 'linear-gradient(135deg, #e11d48, #4c0519)'
   },
-  archon: {
-    id: 'archon',
+  starlight_guard: {
+    id: 'starlight_guard',
     category: 'ultra',
     cost: 700,
-    nameAr: 'ملاك النور الكوني (Celestial Archon)',
-    nameEn: 'Celestial Archon',
-    taglineAr: 'كائن كوني مدرع بالنور النجمي والدرع الكوني المتجدد',
-    taglineEn: 'Celestial light entity with self-repairing star shields',
-    powerNameAr: 'الدرع النجمي الأسطوري والشفاء المستمر',
-    powerNameEn: 'Celestial Aegis & Starlight Restoration',
+    nameAr: 'حارس النور النجمي (Starlight Vanguard)',
+    nameEn: 'Starlight Vanguard',
+    taglineAr: 'مقاتل كوني مدرع بالنور النجمي والدرع الطاقي المتجدد',
+    taglineEn: 'Starlight armored vanguard with self-repairing star shields',
+    powerNameAr: 'الدرع النجمي المتطور والشفاء المستمر',
+    powerNameEn: 'Starlight Aegis & Shield Restoration',
     powerDescAr: 'تجديد تلقائي مستمر للصحة والدرع (+12 HP/ث)، ومضاعفة سعة الدرع، وموجة نور نجمية عند كسر الدرع!',
     powerDescEn: 'Continuous HP & shield regeneration (+12 HP/s), double max shield, and starlight shockwave!',
     color: '#fbbf24',
     glow: 'rgba(251, 191, 36, 0.95)',
-    previewIcon: '👼',
+    previewIcon: '🌟',
     previewBg: 'linear-gradient(135deg, #d97706, #78350f)'
   },
   behemoth: {
@@ -375,12 +375,12 @@ const PLAYER_SKINS = {
     previewIcon: '🦾',
     previewBg: 'linear-gradient(135deg, #ca8a04, #422006)'
   },
-  chronos: {
-    id: 'chronos',
+  time_emperor: {
+    id: 'time_emperor',
     category: 'ultra',
     cost: 800,
-    nameAr: 'إمبراطور الزمن الكوانتي (Chronos Time Emperor)',
-    nameEn: 'Chronos Time Emperor',
+    nameAr: 'إمبراطور الزمن الكوانتي (Quantum Time Emperor)',
+    nameEn: 'Quantum Time Emperor',
     taglineAr: 'متحكم في انحناء نسيج الزمكان والسرعات الكوانتية',
     taglineEn: 'Master of spacetime warping and quantum velocity',
     powerNameAr: 'حقل تبطئ الزمن الكوانتي',
@@ -486,7 +486,7 @@ const PLAYER_SKINS = {
     nameAr: 'إيساغي - إيقاظ الأحجية الناري #15',
     nameEn: 'Isagi Yoichi - Ego Awakening #15',
     taglineAr: 'هالة الأحجية المشتعلة مع +30% قوة أسلحة في الـ 3D ورادار الميتا فيجن في الـ 2D',
-    taglineEn: 'Blazing blue puzzle flames with +30% weapon power in 3D and Omniscient Meta-Vision in 2D',
+    taglineEn: 'Blazing blue puzzle flames with +30% weapon power in 3D and Tactical Meta-Vision in 2D',
     powerNameAr: 'عاصفة الأحجية ورادار الميتا فيجن (+30% ضرر سلاح في الـ 3D)',
     powerNameEn: 'Meta Vision & Blazing Puzzle Nova (+30% 3D Weapon Power)',
     powerDescAr: 'في الـ 3D: تزيد قوة وضربات جميع الأسلحة بنسبة +30%! وفي الـ 2D: رادار ميتا فيجن كامل يربطك بخطوط تكتيكية بأماكن الأعداء مع عاصفة شظايا نارية وشحن إيغو 2x!',
@@ -511,7 +511,7 @@ const PLAYER_SKINS = {
     powerDescEn: 'Unlimited instant dash with ZERO cooldown anytime, slicing golden claw shockwaves, and 2x Overdrive charge!',
     color: '#eab308',
     glow: 'rgba(234, 179, 8, 0.98)',
-    previewIcon: '😈',
+    previewIcon: '⚡',
     avatarImg: 'images/bachira_avatar.jpg',
     previewBg: 'linear-gradient(135deg, #ca8a04, #1e1b4b)'
   },
@@ -569,21 +569,21 @@ const PLAYER_SKINS = {
     avatarImg: 'images/chigiri_avatar.png',
     previewBg: 'linear-gradient(135deg, #be123c, #4c0519)'
   },
-  shidou_demon: {
-    id: 'shidou_demon',
+  shidou_dragon: {
+    id: 'shidou_dragon',
     category: 'ultra',
     cost: 12000,
-    nameAr: 'شيدو ريوسي - شيطان منطقة الجزاء الخارق',
-    nameEn: 'Shidou Ryusei - Demon Dragon #111',
-    taglineAr: 'اندفاع شيطاني باستراحة أقل بنسبة 50% ومنطقة جزاء تحرق وتصعق الأعداء وقذائف التنين المتفجرة',
-    taglineEn: '50% reduced dash cooldown, demonic penalty area burning zone, and explosive dragon fireballs',
-    powerNameAr: 'اندفاع شيطاني فائق 50% ومنطقة الجزاء (50% Rapid Dash & Demon Volley)',
-    powerNameEn: '50% Rapid Dash & Demon Penalty Area',
-    powerDescAr: 'وقت استراحة الاندفاع أقل بنسبة 50%، مع منطقة جزاء شيطانية بقطر 260px تحرق الروبوتات وتمنح +35% ضرر وقذائف تنين متفجرة!',
-    powerDescEn: '50% reduced dash cooldown, burning 260px Demon Penalty Area dealing +35% damage, and explosive homing dragon fireballs!',
+    nameAr: 'شيدو ريوسي - تنين منطقة الجزاء الخارق',
+    nameEn: 'Shidou Ryusei - Apex Dragon #111',
+    taglineAr: 'اندفاع ناري باستراحة أقل بنسبة 50% ومنطقة جزاء تحرق وتصعق الأعداء وقذائف التنين المتفجرة',
+    taglineEn: '50% reduced dash cooldown, blazing penalty area zone, and explosive dragon fireballs',
+    powerNameAr: 'اندفاع التنين السريع 50% ومنطقة الجزاء (50% Rapid Dash & Dragon Volley)',
+    powerNameEn: '50% Rapid Dash & Dragon Penalty Area',
+    powerDescAr: 'وقت استراحة الاندفاع أقل بنسبة 50%، مع منطقة جزاء نارية بقطر 260px تحرق الروبوتات وتمنح +35% ضرر وقذائف تنين متفجرة!',
+    powerDescEn: '50% reduced dash cooldown, burning 260px Dragon Penalty Area dealing +35% damage, and explosive homing dragon fireballs!',
     color: '#d946ef',
     glow: 'rgba(217, 70, 239, 0.98)',
-    previewIcon: '😈',
+    previewIcon: '🐉',
     avatarImg: 'images/shidou_avatar.png',
     previewBg: 'linear-gradient(135deg, #a21caf, #4a044e)'
   },
@@ -828,7 +828,7 @@ class Player {
     this.shadowClones = [];
     this.voidHoleTimer = 0;
     this.behemothRocketTimer = 0;
-    this.zeusZapTimer = 0;
+    this.stormZapTimer = 0;
     this.dragonFireTimer = 0;
     this.supernovaBeamTimer = 0;
     this.nagiVolleyTimer = 0;
@@ -893,7 +893,7 @@ class Player {
     // Ego is only active in 2D mode - completely disabled in 3D
     if (window.game && window.game.is3DMode) return;
     if (this.isOverdrive) return;
-    const mult = (this.skinId === 'nagi_seishiro' || this.skinId === 'isagi_yoichi' || this.skinId === 'isagi_puzzle' || this.skinId === 'bachira_monster' || this.skinId === 'rin_itoshi' || this.skinId === 'barou_king' || this.skinId === 'chigiri_panther' || this.skinId === 'shidou_demon' || this.skinId === 'sae_itoshi' || this.skinId === 'kaiser_michael' || this.skinId === 'reo_mikage' || this.skinId === 'kunigami_wildcard' || this.skinId === 'aiku_oliver') ? 2.0 : 1.0;
+    const mult = (this.skinId === 'nagi_seishiro' || this.skinId === 'isagi_yoichi' || this.skinId === 'isagi_puzzle' || this.skinId === 'bachira_monster' || this.skinId === 'rin_itoshi' || this.skinId === 'barou_king' || this.skinId === 'chigiri_panther' || this.skinId === 'shidou_dragon' || this.skinId === 'sae_itoshi' || this.skinId === 'kaiser_michael' || this.skinId === 'reo_mikage' || this.skinId === 'kunigami_wildcard' || this.skinId === 'aiku_oliver') ? 2.0 : 1.0;
     this.egoMeter = Math.min(100, this.egoMeter + amount * mult);
     if (window.ui) window.ui.updateEgoHUD(this.egoMeter, this.isOverdrive);
   }
@@ -905,7 +905,7 @@ class Player {
     if (this.egoMeter < 100) return false;
 
     this.isOverdrive = true;
-    this.overdriveTimer = 10000; // 10s of divine power
+    this.overdriveTimer = 10000; // 10s of overdrive power
     this.egoMeter = 0;
     this.hp = Math.min(this.maxHp, this.hp + 30);
     this.shield = this.maxShield;
@@ -936,8 +936,8 @@ class Player {
     }
 
     // Special & Ultra Skin stat perks
-    if (this.skinId === 'archon') {
-      bonusShield += 100; // Celestial Archon double shield!
+    if (this.skinId === 'starlight_guard') {
+      bonusShield += 100; // Starlight Vanguard double shield!
     } else if (this.skinId === 'behemoth' || this.skinId === 'juggernaut') {
       bonusHp += 50; // Heavy armored titans extra health
     } else if (this.skinId === 'kunigami_wildcard') {
@@ -1175,7 +1175,7 @@ class Player {
   }
 
   takeDamage(amount) {
-    if (this.dead || this.isInvincible || this.isGodMode || this.buffs.shield > performance.now()) return;
+    if (this.dead || this.isInvincible || this.isInvincibleMode || this.isGodMode || this.buffs.shield > performance.now()) return;
 
     // Reset Flow State killstreak on hit
     if (window.game) {
@@ -1221,11 +1221,11 @@ class Player {
       if (window.audio) audio.playPlayerHit();
     }
 
-    // Celestial Archon: Celestial Starlight Shockwave on Shield Break!
-    if (this.skinId === 'archon' && prevShield > 0 && this.shield <= 0) {
+    // Starlight Vanguard: Starlight Shockwave on Shield Break!
+    if (this.skinId === 'starlight_guard' && prevShield > 0 && this.shield <= 0) {
       particleSystem.createExplosion(this.x, this.y, '#fbbf24', 60, 9);
       particleSystem.triggerScreenShake(12, 300);
-      particleSystem.createFloatingText(this.x, this.y, '✨ CELESTIAL AEGIS BLAST! ✨', '#fbbf24', 20);
+      particleSystem.createFloatingText(this.x, this.y, '✨ STARLIGHT AEGIS BLAST! ✨', '#fbbf24', 20);
       if (window.audio) audio.playExplosion(1.6);
       if (window.game && window.game.enemies) {
         for (const e of window.game.enemies) {
@@ -1276,13 +1276,13 @@ class Player {
     if (window.game && window.game.is3DMode) return false;
 
     const now = performance.now();
-    // Shidou Demon has 50% reduced dash cooldown (الاستراحة بين الاندفاعات اقل بنسبة 50%)
+    // Shidou Dragon has 50% reduced dash cooldown
     let effectiveCooldown = this.dashCooldown;
     if (this.skinId === 'bachira_monster') {
       effectiveCooldown = 0; // ZERO COOLDOWN FOR BACHIRA!
-    } else if (this.skinId === 'shadowgod') {
+    } else if (this.skinId === 'shadow_master') {
       effectiveCooldown = 680;
-    } else if (this.skinId === 'shidou_demon') {
+    } else if (this.skinId === 'shidou_dragon') {
       effectiveCooldown = Math.round(this.dashCooldown * 0.5); // exactly 50% less cooldown!
     }
 
@@ -1294,21 +1294,21 @@ class Player {
     this.isInvincible = true;
     if (window.audio) audio.playDash();
 
-    // Spawn Shadow Clone Decoy for Shadow God
-    if (this.skinId === 'shadowgod') {
+    // Spawn Shadow Clone Decoy for Shadow Grandmaster
+    if (this.skinId === 'shadow_master') {
       this.shadowClones.push(new ShadowClone(this.x, this.y, this.angle, this.skin.color));
     }
 
-    // Bachira Monster creates golden phantom dancing after-images
+    // Bachira creates golden phantom dancing after-images
     if (this.skinId === 'bachira_monster') {
       particleSystem.createExplosion(this.x, this.y, '#eab308', 25, 6);
-      particleSystem.createFloatingText(this.x, this.y - 25, '⚡ PHANTOM DRIBBLE! 😈', '#eab308', 16);
+      particleSystem.createFloatingText(this.x, this.y - 25, '⚡ PHANTOM DRIBBLE! ⚡', '#eab308', 16);
     }
 
     // Dash vector
     const moveLen = Math.hypot(this.vx, this.vy);
     const dashAngle = moveLen > 0.1 ? Math.atan2(this.vy, this.vx) : this.angle;
-    const speedMult = (this.skinId === 'bachira_monster' || this.skinId === 'chigiri_panther' || this.skinId === 'shidou_demon' || this.skinId === 'kaiser_michael') ? 5.2 : ((this.skinId === 'zeus' || this.skinId === 'shadowgod' || this.skinId === 'rin_itoshi' || this.skinId === 'sae_itoshi' || this.skinId === 'kunigami_wildcard' || this.skinId === 'aiku_oliver' || this.skinId === 'reo_mikage') ? 4.6 : 3.6);
+    const speedMult = (this.skinId === 'bachira_monster' || this.skinId === 'chigiri_panther' || this.skinId === 'shidou_dragon' || this.skinId === 'kaiser_michael') ? 5.2 : ((this.skinId === 'storm_titan' || this.skinId === 'shadow_master' || this.skinId === 'rin_itoshi' || this.skinId === 'sae_itoshi' || this.skinId === 'kunigami_wildcard' || this.skinId === 'aiku_oliver' || this.skinId === 'reo_mikage') ? 4.6 : 3.6);
     this.vx = Math.cos(dashAngle) * (this.speed * speedMult);
     this.vy = Math.sin(dashAngle) * (this.speed * speedMult);
 
@@ -1326,8 +1326,8 @@ class Player {
       particleSystem.createFloatingText(this.x, this.y - 25, '🐆 RED PANTHER MACH! 💨', '#f43f5e', 16);
     }
 
-    // Shidou Ryusei Demon Dragon Flame Sprint
-    if (this.skinId === 'shidou_demon') {
+    // Shidou Ryusei Apex Dragon Flame Sprint
+    if (this.skinId === 'shidou_dragon') {
       particleSystem.createExplosion(this.x, this.y, '#d946ef', 38, 8);
       particleSystem.triggerScreenShake(8, 200);
       particleSystem.createFloatingText(this.x, this.y - 25, '🔥 DRAGON DRIVE DASH! 😈', '#d946ef', 16);
@@ -1421,10 +1421,10 @@ class Player {
 
     const now = performance.now();
 
-    // Active Buffs & Zeus +25% passive speed & Flow State Momentum +18%
+    // Active Buffs & Storm Titan +25% passive speed & Flow State Momentum +18%
     const isSpeedBuffed = this.buffs.speed > now;
     let currentSpeed = isSpeedBuffed ? this.speed * 1.35 : this.speed;
-    if (this.skinId === 'zeus') {
+    if (this.skinId === 'storm_titan') {
       currentSpeed *= 1.25;
     }
     // Tactical Stance Speed Modifier: crouch slows to 65%, prone crawls to 35%
@@ -1696,11 +1696,11 @@ class Player {
       }
     }
 
-    // 2. STORM GOD ZEUS: Chain Lightning Tempest (Strikes 3-5 robots every 1000ms)
-    if (this.skinId === 'zeus') {
-      this.zeusZapTimer += deltaTime;
-      if (this.zeusZapTimer >= 1000 && enemies.length > 0) {
-        this.zeusZapTimer = 0;
+    // 2. STORM TITAN ELECTRO: Chain Lightning Tempest (Strikes 3-5 robots every 1000ms)
+    if (this.skinId === 'storm_titan') {
+      this.stormZapTimer += deltaTime;
+      if (this.stormZapTimer >= 1000 && enemies.length > 0) {
+        this.stormZapTimer = 0;
         const targets = this.findNearbyEnemies(enemies, 320, 5);
         if (targets.length > 0) {
           targets.forEach(t => {
@@ -1740,8 +1740,8 @@ class Player {
       }
     }
 
-    // 4. CELESTIAL ARCHON: Holy Regeneration (+12 HP/s & +12 Shield/s)
-    if (this.skinId === 'archon') {
+    // 4. STARLIGHT VANGUARD: Starlight Regeneration (+12 HP/s & +12 Shield/s)
+    if (this.skinId === 'starlight_guard') {
       const regenAmount = (12 * (deltaTime / 1000));
       if (this.hp < this.maxHp) {
         this.hp = Math.min(this.maxHp, this.hp + regenAmount);
@@ -1784,8 +1784,8 @@ class Player {
       }
     }
 
-    // 6. CHRONOS TIME EMPEROR: Time Dilation Aura (Slows enemies 40% globally)
-    if (this.skinId === 'chronos') {
+    // 6. QUANTUM TIME EMPEROR: Time Dilation Aura (Slows enemies 40% globally)
+    if (this.skinId === 'time_emperor') {
       if (Math.random() < 0.15) {
         particleSystem.createSparks(this.x + (Math.random() * 50 - 25), this.y + (Math.random() * 50 - 25), '#06b6d4', 1);
       }
@@ -1827,7 +1827,7 @@ class Player {
       }
     }
 
-    // 9. SUPERNOVA SUN GOD: Solar Ray Beam & 2x Scrap
+    // 9. SUPERNOVA SOLAR PRIME: Solar Ray Beam & 2x Scrap
     if (this.skinId === 'supernova') {
       this.supernovaBeamTimer += deltaTime;
       if (this.supernovaBeamTimer >= 2500 && enemies.length > 0) {
@@ -2064,8 +2064,8 @@ class Player {
       }
     }
 
-    // 19. Shidou Ryusei (Dragon Drive: Demonic Aerial Volley)
-    if (this.skinId === 'shidou_demon') {
+    // 19. Shidou Ryusei (Dragon Drive: Blazing Aerial Volley)
+    if (this.skinId === 'shidou_dragon') {
       this.shidouDragonTimer = (this.shidouDragonTimer || 0) + deltaTime;
       if (this.shidouDragonTimer >= 2400 && enemies.length > 0) {
         this.shidouDragonTimer = 0;
@@ -2075,8 +2075,8 @@ class Player {
           [-0.22, 0.22].forEach(offset => {
             const dProj = new Projectile(this.x, this.y, Math.cos(sAng + offset) * 17, Math.sin(sAng + offset) * 17, {
               id: 'dragon_drive',
-              nameAr: 'قذيفة التنين الشيطاني',
-              nameEn: 'Dragon Drive Demon Volley',
+              nameAr: 'قذيفة التنين الناري',
+              nameEn: 'Dragon Drive Fire Volley',
               color: '#d946ef',
               glow: 'rgba(217, 70, 239, 0.98)',
               damage: 150,
@@ -2086,7 +2086,7 @@ class Player {
           });
           particleSystem.createExplosion(this.x, this.y, '#d946ef', 45, 9);
           particleSystem.triggerScreenShake(7, 180);
-          particleSystem.createFloatingText(this.x, this.y - 32, '😈 DRAGON DRIVE: DEMON VOLLEY! 🔥', '#d946ef', 18);
+          particleSystem.createFloatingText(this.x, this.y - 32, '🐉 DRAGON DRIVE: BLAZING VOLLEY! 🔥', '#d946ef', 18);
           if (window.audio) audio.playExplosion(1.2);
         }
       }
@@ -2117,8 +2117,8 @@ class Player {
       }
     }
 
-    // Shidou Ryusei: Demonic Penalty Area Zone Pulse (تحرق الأعداء في منطقة الجزاء 260px)
-    if (this.skinId === 'shidou_demon' && enemies.length > 0) {
+    // Shidou Ryusei: Blazing Penalty Area Zone Pulse
+    if (this.skinId === 'shidou_dragon' && enemies.length > 0) {
       this.shidouZoneTimer = (this.shidouZoneTimer || 0) + deltaTime;
       if (this.shidouZoneTimer >= 650) {
         this.shidouZoneTimer = 0;
@@ -2380,9 +2380,9 @@ class Player {
       const shieldRatio = this.shield / this.maxShield;
       ctx.beginPath();
       ctx.arc(0, 0, this.radius + 6, 0, Math.PI * 2);
-      ctx.strokeStyle = (this.skinId === 'archon') ? `rgba(251, 191, 36, ${0.4 + shieldRatio * 0.6})` : `rgba(0, 240, 255, ${0.3 + shieldRatio * 0.5})`;
-      ctx.lineWidth = (this.skinId === 'archon') ? 3 : 2;
-      ctx.shadowColor = (this.skinId === 'archon') ? '#fbbf24' : '#00f0ff';
+      ctx.strokeStyle = (this.skinId === 'starlight_guard') ? `rgba(251, 191, 36, ${0.4 + shieldRatio * 0.6})` : `rgba(0, 240, 255, ${0.3 + shieldRatio * 0.5})`;
+      ctx.lineWidth = (this.skinId === 'starlight_guard') ? 3 : 2;
+      ctx.shadowColor = (this.skinId === 'starlight_guard') ? '#fbbf24' : '#00f0ff';
       ctx.shadowBlur = 10;
       ctx.stroke();
     }
@@ -2563,7 +2563,7 @@ class Player {
       ctx.shadowBlur = 15;
       ctx.stroke();
       ctx.fill();
-    } else if (this.skinId === 'zeus') {
+    } else if (this.skinId === 'storm_titan') {
       // Storm Lightning Halo
       const pulse = Math.sin(now * 0.01) * 4;
       ctx.beginPath();
@@ -2587,8 +2587,8 @@ class Player {
       ctx.shadowBlur = 16;
       ctx.stroke();
       ctx.fill();
-    } else if (this.skinId === 'archon') {
-      // Celestial Radiant Halo
+    } else if (this.skinId === 'starlight_guard') {
+      // Starlight Radiant Halo
       ctx.beginPath();
       ctx.arc(0, 0, 40, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(251, 191, 36, 0.15)';
@@ -2785,8 +2785,8 @@ class Player {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('#4', 0, 3);
-    } else if (this.skinId === 'shidou_demon') {
-      // Shidou Ryusei: Demonic Dragon Aura with Blazing Horn Flames & Pink Slit Eyes
+    } else if (this.skinId === 'shidou_dragon') {
+      // Shidou Ryusei: Apex Dragon Aura with Blazing Flames & Slit Eyes
       const pulse = Math.sin(now * 0.018) * 7;
       ctx.beginPath();
       ctx.arc(0, 0, 45 + pulse, 0, Math.PI * 2);
@@ -2798,14 +2798,14 @@ class Player {
       ctx.stroke();
       ctx.fill();
 
-      // Blazing Demon Horns/Antennae rising from eyebrows/head (Demonic Vibrant Purple)
+      // Blazing Dragon Crest Flames rising from head
       [-1, 1].forEach(side => {
         const hTime = now * 0.008;
         const hOffset = Math.sin(hTime + side) * 3;
         ctx.beginPath();
         ctx.moveTo(side * 8, -12);
         ctx.bezierCurveTo(side * 14, -24 + hOffset, side * 22, -34 + hOffset * 1.5, side * 18 + hOffset, -44);
-        ctx.strokeStyle = '#9333ea'; // Deep vibrant demonic purple
+        ctx.strokeStyle = '#9333ea'; // Deep vibrant violet
         ctx.lineWidth = 3.6;
         ctx.shadowColor = '#a855f7';
         ctx.shadowBlur = 20;
@@ -2820,7 +2820,7 @@ class Player {
         ctx.stroke();
       });
 
-      // Swirling Demonic Dragon Fire Arcs
+      // Swirling Dragon Fire Arcs
       for (let i = 0; i < 3; i++) {
         const dAng = (now * 0.006) + (i * Math.PI * 2 / 3);
         const dx = Math.cos(dAng) * (34 + pulse * 0.5);
@@ -2839,7 +2839,7 @@ class Player {
       ctx.textBaseline = 'middle';
       ctx.fillText('#111', 0, 3);
 
-      // Demonic Penalty Area Territory Circle (260px Radius Boundary)
+      // Dragon Penalty Area Territory Circle (260px Radius Boundary)
       ctx.save();
       ctx.beginPath();
       ctx.arc(0, 0, 260, 0, Math.PI * 2);
@@ -2851,7 +2851,7 @@ class Player {
       ctx.fillStyle = 'rgba(217, 70, 239, 0.03)';
       ctx.fill();
 
-      // Demon Area Boundary Runes & Directional Spikes
+      // Dragon Area Boundary Runes & Directional Spikes
       for (let r = 0; r < 6; r++) {
         const rAng = (now * 0.002) + (r * Math.PI * 2 / 6);
         ctx.beginPath();
@@ -3220,8 +3220,8 @@ class Player {
     }
 
     // Special Blue Lock Anime Striker Chassis (Shidou Ryusei)
-    if (this.skinId === 'shidou_demon') {
-      // 1. Shidou Torso (White/Black Japan U-20 Jacket with Demon Magenta Trim)
+    if (this.skinId === 'shidou_dragon') {
+      // 1. Shidou Torso (White/Black Japan U-20 Jacket with Magenta Trim)
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
       ctx.fillStyle = '#f8fafc'; // White jacket matching image

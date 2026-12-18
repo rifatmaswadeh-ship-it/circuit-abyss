@@ -234,7 +234,7 @@ const MAP_THEMES = {
     nameEn: 'Volcanic Magma Foundry',
     tagAr: 'بازلت وحمم منصهرة متفجرة',
     tagEn: 'Basalt & Molten Magma',
-    descAr: 'أرضية بركانية بازلتية داكنة مع شقوق حمم منصهرة وإضاءة جحيمية نارية حارقة.',
+    descAr: 'أرضية بركانية بازلتية داكنة مع شقوق حمم منصهرة وإضاءة بركانية نارية حارقة.',
     descEn: 'Dark basalt volcanic bedrock laced with glowing molten lava cracks and fiery embers.',
     featuresAr: ['أبراج حمم بركانية', 'شقوق منصهرة ملتهبة', 'جمر ناري متوهج'],
     featuresEn: ['Volcanic Magma Spikes', 'Glowing Molten Fissures', 'Blazing Embers'],

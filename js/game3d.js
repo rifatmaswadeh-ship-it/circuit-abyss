@@ -2516,7 +2516,7 @@ class Game3DEngine {
            skinId === 'rin_itoshi' ||
            skinId === 'barou_king' ||
            skinId === 'chigiri_panther' ||
-           skinId === 'shidou_demon' ||
+           skinId === 'shidou_dragon' ||
            skinId === 'sae_itoshi' ||
            skinId === 'kaiser_michael' ||
            skinId === 'reo_mikage' ||
@@ -2934,7 +2934,7 @@ class Game3DEngine {
           headGroup.add(sp);
         });
 
-        // Blazing Demonic Purple Horns / Antennae (قرون الاستشعار البنفسجية)
+        // Blazing Electric Purple Crest Antennae
         const hornMat = this.getGlowMaterial('#a855f7');
         const hornGeo = new THREE.ConeGeometry(0.16, 1.35, 6);
         [-0.4, 0.4].forEach(side => {
@@ -3244,15 +3244,15 @@ class Game3DEngine {
         cleatColor: 0x2e050f,
         cleatGlow: '#f43f5e'
       };
-    } else if (skinId === 'shidou_demon') {
+    } else if (skinId === 'shidou_dragon') {
       config = {
         hairColor: 0xfef08a, // Blonde hair
         underHairColor: 0xa855f7, // Deep electric purple streaks (instead of pink)
         hairStyle: 'shidou_spikes',
-        jerseyColor: 0xf8fafc, // White Japan U-20 / Demon Jacket
-        jerseyAccent: 0xa855f7, // Demonic Purple
+        jerseyColor: 0xf8fafc, // White Japan U-20 Jacket
+        jerseyAccent: 0xa855f7, // Electric Purple
         shortsColor: 0x1e1b4b,
-        eyeGlowColor: '#c084fc', // Glowing purple demon slit eyes
+        eyeGlowColor: '#c084fc', // Glowing purple slit eyes
         auraColor: '#a855f7',
         number: '111',
         teamName: 'JAPAN U-20',
@@ -3338,7 +3338,7 @@ class Game3DEngine {
 
     // High-Fidelity Humanoid & Anime Materials
     const skinMat = new THREE.MeshStandardMaterial({
-      color: (skinId === 'shidou_demon') ? 0xc68a5c : 0xffe2d4,
+      color: (skinId === 'shidou_dragon') ? 0xc68a5c : 0xffe2d4,
       roughness: 0.55,
       metalness: 0.04
     });
@@ -3737,8 +3737,8 @@ class Game3DEngine {
         fin.rotation.x = 0.4;
         group.add(fin);
       }
-    } else if (skinId === 'shidou_demon') {
-      // Demonic Dragon Flame Wings behind Shidou
+    } else if (skinId === 'shidou_dragon') {
+      // Apex Dragon Flame Wings behind Shidou
       for (let w = -1; w <= 1; w += 2) {
         const wingArc = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.1, 4, 16, Math.PI), this.getGlowMaterial('#a855f7'));
         wingArc.position.set(w * 1.2, 4.2, -0.6);
@@ -4397,7 +4397,7 @@ class Game3DEngine {
     torso.add(flameR);
 
     // ================= 7. SPECIAL MYTHIC ATTACHMENTS =================
-    if (skinId === 'dragon' || skinId === 'valkyrie' || skinId === 'archon' || skinId === 'archangel') {
+    if (skinId === 'dragon' || skinId === 'valkyrie' || skinId === 'starlight_guard') {
       const wingL = new THREE.Mesh(this.geoCache.wing, armorMat);
       wingL.position.set(-2.8, 4.4 - torsoAnchorY, -1.2);
       wingL.rotation.y = 0.3;

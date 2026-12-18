@@ -12,12 +12,12 @@ const ALL_GAME_SKINS = [
   // 10 Special Tier
   'juggernaut', 'stealth', 'android', 'crimson', 'cosmic',
   'cyberpunk', 'glitch', 'phantom', 'valkyrie', 'venom',
-  // 23 Ultra Tier (Mythic, Celestial & Blue Lock Legends)
-  'dragon', 'zeus', 'void', 'shadowgod', 'archon',
-  'behemoth', 'chronos', 'frostking', 'berserker', 'supernova',
+  // 23 Ultra Tier (Cyber Apex & Blue Lock Legends)
+  'dragon', 'storm_titan', 'void', 'shadow_master', 'starlight_guard',
+  'behemoth', 'time_emperor', 'frostking', 'berserker', 'supernova',
   'nagi_seishiro', 'isagi_yoichi', 'isagi_puzzle', 'bachira_monster',
   'rin_itoshi', 'barou_king', 'chigiri_panther',
-  'shidou_demon', 'sae_itoshi',
+  'shidou_dragon', 'sae_itoshi',
   'kaiser_michael', 'reo_mikage', 'kunigami_wildcard', 'aiku_oliver'
 ];
 
@@ -116,6 +116,20 @@ class SaveManager {
       if (raw) {
         const parsed = JSON.parse(raw);
         this.data = Object.assign(this.getDefaultData(), parsed);
+        // Migrate legacy skin IDs transparently
+        const skinLegacyMap = {
+          zeus: 'storm_titan',
+          shadowgod: 'shadow_master',
+          archon: 'starlight_guard',
+          chronos: 'time_emperor',
+          shidou_demon: 'shidou_dragon'
+        };
+        if (this.data.selectedSkin && skinLegacyMap[this.data.selectedSkin]) {
+          this.data.selectedSkin = skinLegacyMap[this.data.selectedSkin];
+        }
+        if (Array.isArray(this.data.unlockedSkins)) {
+          this.data.unlockedSkins = [...new Set(this.data.unlockedSkins.map(id => skinLegacyMap[id] || id))];
+        }
         if (!this.data.playerId) {
           this.data.playerId = '#CYBER-' + Math.floor(1000 + Math.random() * 9000);
         }

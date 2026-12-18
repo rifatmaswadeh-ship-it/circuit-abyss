@@ -26,7 +26,7 @@ const TRANSLATIONS = {
     diffHard: 'صعب',
     diffHardSub: 'أعداد كثيفة وموجات صادمة أسرع',
     diffImpossible: 'مستحيل',
-    diffImpossibleSub: 'نيران جحيمية وزعماء يغضبون مبكراً',
+    diffImpossibleSub: 'نيران كثيفة وزعماء يغضبون مبكراً',
     diffInsane: 'جنوني 🔥',
     diffInsaneSub: 'جحافل لا ترحم وتحدي أسطوري',
     deployCombat: 'بدء المعركة الآن',
@@ -184,8 +184,8 @@ const TRANSLATIONS = {
     p1Label: 'اللاعب 1 (P1)',
     p2Label: 'اللاعب 2 (P2)',
     pvpFirstTo5: 'أول من يسجل 5 نقاط يفوز! 🏆',
-    modeSandboxSub: 'استدعاء أي روبوت أو زعيم فوراً وتفعيل وضع المناعة المطلقة والدرع الخالد وتجربة الأسلحة',
-    modeSandboxDetail: 'ساحة تدريب مفتوحة مزودة بلوحة تحكم كاملة: استدعاء أي من الروبوتات الـ 9 أو الزعماء الـ 4، وضع المناعة المطلقة والدرع الخالد، وتجربة كافة الأسلحة.',
+    modeSandboxSub: 'استدعاء أي روبوت أو زعيم فوراً وتفعيل وضع الدرع المنيع وتجربة الأسلحة',
+    modeSandboxDetail: 'ساحة تدريب مفتوحة مزودة بلوحة تحكم كاملة: استدعاء أي من الروبوتات أو الزعماء، وضع الدرع المنيع، وتجربة كافة الأسلحة.',
     optionsModalTitle: 'خيارات ومعدلات اللعب المتقدمة',
     optionsModalSubtitle: 'أنماط المعركة، سرعة اللعب، المساعدات، والمعدلات التكتيكية',
     tabGameModes: 'أنماط اللعب',
@@ -422,7 +422,7 @@ const TRANSLATIONS = {
     p1Label: 'Player 1 (P1)',
     p2Label: 'Player 2 (P2)',
     pvpFirstTo5: 'First to 5 Points Wins! 🏆',
-    modeSandboxSub: 'Instant spawn of any robot or boss, Immortal Mode, and weapon testing',
+    modeSandboxSub: 'Instant spawn of any robot or boss, Invincible Shield Mode, and weapon testing',
     modeSandboxDetail: 'Open training arena with interactive spawner toolbar for all 9 bots, 4 bosses, invulnerability, and full weapon arsenal.',
     optionsModalTitle: 'Advanced Gameplay Options & Mutators',
     optionsModalSubtitle: 'Game Modes, Combat Speed, Assist Features & Tactical Mutators',
@@ -1431,12 +1431,12 @@ class UIManager {
       });
     });
 
-    const btnGod = document.getElementById('btn-sandbox-god');
-    if (btnGod) {
-      btnGod.addEventListener('click', () => {
+    const btnInvincible = document.getElementById('btn-sandbox-invincible');
+    if (btnInvincible) {
+      btnInvincible.addEventListener('click', () => {
         if (window.game && window.game.player) {
-          window.game.player.isGodMode = !window.game.player.isGodMode;
-          btnGod.classList.toggle('active', window.game.player.isGodMode);
+          window.game.player.isInvincibleMode = !window.game.player.isInvincibleMode;
+          btnInvincible.classList.toggle('active', window.game.player.isInvincibleMode);
           if (window.audio) audio.playClick();
         }
       });
@@ -3566,9 +3566,9 @@ class UIManager {
     // Sandbox toolbar display
     if (this.sandboxToolbar) {
       this.sandboxToolbar.style.display = (mode === 'sandbox') ? 'flex' : 'none';
-      const btnGod = document.getElementById('btn-sandbox-god');
-      if (btnGod && window.game && window.game.player) {
-        btnGod.classList.toggle('active', !!window.game.player.isGodMode);
+      const btnInvincible = document.getElementById('btn-sandbox-invincible');
+      if (btnInvincible && window.game && window.game.player) {
+        btnInvincible.classList.toggle('active', !!window.game.player.isInvincibleMode);
       }
     }
 

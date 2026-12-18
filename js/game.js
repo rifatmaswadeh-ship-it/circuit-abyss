@@ -283,8 +283,9 @@ class GameEngine {
     this.weaponManager.applyPersistentUpgrades();
     this.weaponManager.syncUnlockedWeapons();
     
-    // Reset sandbox god mode on fresh game if not sandbox
+    // Reset sandbox invincible mode on fresh game if not sandbox
     if (this.gameMode !== 'sandbox') {
+      this.player.isInvincibleMode = false;
       this.player.isGodMode = false;
     }
 
@@ -1504,7 +1505,7 @@ class GameEngine {
       }
     }
 
-    // Supernova Sun God: 2x Scrap Multiplier
+    // Supernova Solar Prime: 2x Scrap Multiplier
     const isSupernova = this.player.skinId === 'supernova';
     const scrapEarned = isSupernova ? (enemy.scrapDrop * 2) : enemy.scrapDrop;
     this.player.scrap += scrapEarned;
@@ -1634,8 +1635,8 @@ class GameEngine {
           if (isQuad) finalDamage *= 4;
           if (isBerserk) finalDamage *= 2;
 
-          // Shidou Demon Penalty Area Zone: +35% damage within 260px
-          if (player.skinId === 'shidou_demon' && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 260) {
+          // Shidou Dragon Penalty Area Zone: +35% damage within 260px
+          if (player.skinId === 'shidou_dragon' && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 260) {
             finalDamage = Math.round(finalDamage * 1.35);
           }
 
@@ -1701,7 +1702,7 @@ class GameEngine {
             break;
           }
 
-          // Shidou Dragon Drive Demon Volley Explosion
+          // Shidou Dragon Drive Blazing Volley Explosion
           if (proj.weapon.id === 'dragon_drive') {
             proj.dead = true;
             particleSystem.createExplosion(proj.x, proj.y, '#d946ef', 60, 10);
@@ -3516,7 +3517,7 @@ class GameEngine {
         ctx.shadowBlur = 0;
       });
 
-      // God-Tier HUD Readout
+      // Apex-Tier HUD Readout
       ctx.font = 'bold 9px Outfit, monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd700';
@@ -3592,7 +3593,7 @@ class GameEngine {
       ctx.fillText('NEUTRON FLUX: 1.42 GHz [HYDROGEN PULSE LOCKED]', cx, cy - radius + 62);
     }
 
-    // --- TIER 11: scope_20x (Cosmic Chrono God-Eye - 20x) ---
+    // --- TIER 11: scope_20x (Cosmic Chrono Optic - 20x) ---
     else if (reticleType === 'chrono20x') {
       const span = radius * 0.90;
       // 1. Projected Future Trajectory Vector (Laser Line)
@@ -3665,10 +3666,10 @@ class GameEngine {
       ctx.fillText('TIME DILATION: 55% ACTIVE [BULLET-TIME FOCUS]', cx, cy - radius + 62);
     }
 
-    // --- TIER 12: scope_25x (The Absolute Celestial Omniscience Eye - 25x 👑🌌) ---
+    // --- TIER 12: scope_25x (Stellar Apex Optic - 25x 👑🌌) ---
     else if (reticleType === 'celestial25x') {
       const span = radius * 0.92;
-      // 1. Triple Sacred Celestial Geometry Rings
+      // 1. Triple Starlight Geometry Rings
       const rotC1 = animTime * 0.3;
       const rotC2 = -animTime * 0.5;
       const rotC3 = animTime * 0.8;
@@ -3689,7 +3690,7 @@ class GameEngine {
         ctx.restore();
       });
 
-      // 2. Sacred Eight Cardinal Ray Needles
+      // 2. Eight Cardinal Ray Needles
       for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(a) * 90, cy + Math.sin(a) * 90);
@@ -3748,11 +3749,11 @@ class GameEngine {
       ctx.fill();
       ctx.shadowBlur = 0;
 
-      // God-Tier Omniscience Header
+      // Stellar Apex Optic Header
       ctx.font = 'bold 10px Outfit, monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd700';
-      ctx.fillText('👑 CELESTIAL OMNISCIENCE: 25X [SUPREME OMNI-RECON] // TRIPLE DAMAGE (+200%)', cx, cy - radius + 62);
+      ctx.fillText('👑 STELLAR APEX OPTIC: 25X [MAX RECON] // TRIPLE DAMAGE (+200%)', cx, cy - radius + 62);
     }
 
     // =========================================================================

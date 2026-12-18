@@ -1,6 +1,6 @@
 /**
  * Cyber Vanguard - Advanced Combat Optics & Scopes System
- * 12 Tiered Scopes: From 1x CQB to 25x Celestial Omniscience
+ * 12 Tiered Scopes: From 1x CQB to 25x Stellar Apex Optic
  * Features:
  *  - 3 Free Base Scopes (1x, 2x, 3x)
  *  - High-tier Scopes (4x, 6x, 8x, 10x, 12x, 15x, 18x, 20x, 25x)
@@ -231,15 +231,15 @@ const SCOPES_CONFIG = [
   },
   {
     id: 'scope_20x',
-    nameAr: 'منظار عين الآلهة الكونية (20x - عين الزمكان)',
-    nameEn: 'Cosmic Chrono God-Eye (20x)',
+    nameAr: 'منظار عين الزمكان الكوني (20x)',
+    nameEn: 'Cosmic Chrono Optic (20x)',
     zoom: 20,
     zoomLabel: '20x',
     cost: 3500,
     free: false,
     tier: 'chrono',
     tierBadgeAr: 'عين الزمكان ⏳',
-    tierNameAr: 'فئة الزمكان الكوني الخالد',
+    tierNameAr: 'فئة الزمكان الكوني المتقدم',
     hudCode: 'CHRONO-20X // TEMPORAL-EYE',
     descAr: 'منظار الزمكان الأسطوري يكبر 20 ضعفاً، يدمج بين حاسوب مسار الرصاصات المستقبلي، هالة بريزماتية فضائية، وإبطاء زمني رصاصي بنسبة 55% مع مضاعفة الضرر +180%!',
     descEn: '20x temporal chrono optic projecting future trajectory lines, prism starlight flares, and +180% scoped devastation.',
@@ -249,29 +249,29 @@ const SCOPES_CONFIG = [
     damageBonus: 1.80,
     bulletTimeSlow: 0.55,
     perkNameAr: 'خط مسار استباقي مستقبلي + إبطاء زمني 55% +180% ضرر',
-    featuresAr: ['تكبير 20x أسطوري', '3500 خردة 🪙', 'إبطاء زمني للروبوتات 55% ⏳', 'بونص ضرر قناص +180% 🔮']
+    featuresAr: ['تكبير 20x متقدم', '3500 خردة 🪙', 'إبطاء زمني للروبوتات 55% ⏳', 'بونص ضرر قناص +180% 🔮']
   },
   {
     id: 'scope_25x',
-    nameAr: 'منظار عين الحقيقة المطلقة والعرش الفضائي (25x - قمة الوجود 👑🌌)',
-    nameEn: 'Celestial Omniscience Eye (25x - Cosmic Apex)',
+    nameAr: 'منظار الأفق النجمي الأقصى (25x - القمة الكونية)',
+    nameEn: 'Stellar Apex Optic (25x - Maximum Range)',
     zoom: 25,
-    zoomLabel: '25x (أعلى سكوب بالكون 👑)',
+    zoomLabel: '25x (أقصى مدى تكتيكي 👑)',
     cost: 5000,
     free: false,
     tier: 'celestial',
-    tierBadgeAr: 'عرش الكون المطلق 👑🌌',
-    tierNameAr: 'فئة الحقيقة الكونية المطلقة',
-    hudCode: 'OMNISCIENCE-25X // APEX-INFINITY',
-    descAr: 'المنظار الأقوى والأعلى والأعظم في تاريخ الألعاب بلا منازع! تكبير 25 ضعفاً يرصد أي روبوت في أقصى أطراف الماب، مع حلقات هندسة مقدسة ثلاثية، دوامة ثقب أبيض كوني، إبطاء زمني رصاصي 60%، ومضاعفة ضرر الرصاصات بنسبة +200% (ضرر ثلاثي)!',
-    descEn: 'The ultimate cosmic pinnacle! 25x maximum omniscience zoom with triple sacred rings, white hole vortex, and +200% triple damage!',
+    tierBadgeAr: 'النطاق النجمي الأقصى 👑🌌',
+    tierNameAr: 'فئة الأفق النجمي المتقدم',
+    hudCode: 'APEX-OPTIC-25X // MAX-RANGE',
+    descAr: 'منظار تكتيكي متطور بتكبير 25 ضعفاً يرصد أي روبوت في أطراف الساحة، مع حلقات تصويب ثلاثية، دوامة ثقب أبيض كوني، إبطاء زمني رصاصي 60%، ومضاعفة ضرر الرصاصات بنسبة +200% (ضرر ثلاثي)!',
+    descEn: 'Advanced 25x maximum tactical optic with triple targeting rings, cosmic vortex reticle, 60% bullet-time focus, and +200% triple damage!',
     icon: 'fa-crown',
     color: '#f59e0b',
     reticleType: 'celestial25x',
     damageBonus: 2.00,
     bulletTimeSlow: 0.60,
     perkNameAr: 'إبطاء زمني 60% ⏱️ + مضاعفة الضرر +200% (ضرر ثلاثي 💥) + كشف الماب 500%',
-    featuresAr: ['تكبير 25x (أعلى مدى في الكون 👑)', '5000 خردة 🪙', 'ضرر ثلاثي مضاعف +200% 💥', 'إبطاء زمني رصاصي 60% ⏳']
+    featuresAr: ['تكبير 25x (أقصى مدى تكتيكي 👑)', '5000 خردة 🪙', 'ضرر ثلاثي مضاعف +200% 💥', 'إبطاء زمني رصاصي 60% ⏳']
   }
 ];
 
