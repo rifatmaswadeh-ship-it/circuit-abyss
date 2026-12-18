@@ -796,6 +796,21 @@ class UIManager {
     if (window.audio) audio.playClick();
   }
 
+  openSettingsModal() {
+    const modalSettings = document.getElementById('modal-settings');
+    if (!modalSettings) return;
+    this.updateModeButtonsState();
+    this.updatePerspectiveButtonsState();
+    this.updateSkinsButtonState();
+    modalSettings.classList.add('active');
+    if (window.audio) audio.playClick();
+  }
+
+  closeSettingsModal() {
+    const modalSettings = document.getElementById('modal-settings');
+    if (modalSettings) modalSettings.classList.remove('active');
+  }
+
   updateModeButtonsState(is3D) {
     if (typeof is3D === 'undefined') {
       is3D = (window.game && typeof window.game.is3DMode === 'boolean') ? window.game.is3DMode : true;
@@ -1064,8 +1079,16 @@ class UIManager {
       });
     }
 
-    document.getElementById('btn-skins').addEventListener('click', () => this.openSkinsModal());
-    document.getElementById('btn-menu-skins').addEventListener('click', () => this.openSkinsModal());
+    // Settings Hub Modal Buttons
+    const btnSettings = document.getElementById('btn-settings');
+    if (btnSettings) btnSettings.addEventListener('click', () => this.openSettingsModal());
+    const btnMenuSettings = document.getElementById('btn-menu-settings');
+    if (btnMenuSettings) btnMenuSettings.addEventListener('click', () => this.openSettingsModal());
+
+    const btnSkins = document.getElementById('btn-skins');
+    if (btnSkins) btnSkins.addEventListener('click', () => { this.closeSettingsModal(); this.openSkinsModal(); });
+    const btnMenuSkins = document.getElementById('btn-menu-skins');
+    if (btnMenuSkins) btnMenuSkins.addEventListener('click', () => { this.closeSettingsModal(); this.openSkinsModal(); });
 
     const btnScopes = document.getElementById('btn-scopes');
     if (btnScopes) btnScopes.addEventListener('click', () => this.openScopesModal());
@@ -1074,10 +1097,10 @@ class UIManager {
     if (btnMenuScopes) btnMenuScopes.addEventListener('click', () => this.openScopesModal());
 
     const btnMaps = document.getElementById('btn-maps');
-    if (btnMaps) btnMaps.addEventListener('click', () => this.openMapsModal());
+    if (btnMaps) btnMaps.addEventListener('click', () => { this.closeSettingsModal(); this.openMapsModal(); });
 
     const btnMenuMaps = document.getElementById('btn-menu-maps');
-    if (btnMenuMaps) btnMenuMaps.addEventListener('click', () => this.openMapsModal());
+    if (btnMenuMaps) btnMenuMaps.addEventListener('click', () => { this.closeSettingsModal(); this.openMapsModal(); });
 
     // Skins Category Tabs
     document.querySelectorAll('.skin-tab-btn').forEach(btn => {
@@ -1092,10 +1115,10 @@ class UIManager {
     });
 
     const musicBtn = document.getElementById('btn-music');
-    if (musicBtn) musicBtn.addEventListener('click', () => this.openMusicModal());
+    if (musicBtn) musicBtn.addEventListener('click', () => { this.closeSettingsModal(); this.openMusicModal(); });
 
     const menuMusicBtn = document.getElementById('btn-menu-music');
-    if (menuMusicBtn) menuMusicBtn.addEventListener('click', () => this.openMusicModal());
+    if (menuMusicBtn) menuMusicBtn.addEventListener('click', () => { this.closeSettingsModal(); this.openMusicModal(); });
 
     const btnMusicPlay = document.getElementById('btn-music-toggle-play');
     if (btnMusicPlay) {
@@ -1345,10 +1368,10 @@ class UIManager {
 
     // Options & Modes Modal Buttons
     const btnGameOptions = document.getElementById('btn-game-options');
-    if (btnGameOptions) btnGameOptions.addEventListener('click', () => this.openOptionsModal('modes'));
+    if (btnGameOptions) btnGameOptions.addEventListener('click', () => { this.closeSettingsModal(); this.openOptionsModal('modes'); });
 
     const btnMenuOptions = document.getElementById('btn-menu-options');
-    if (btnMenuOptions) btnMenuOptions.addEventListener('click', () => this.openOptionsModal('modes'));
+    if (btnMenuOptions) btnMenuOptions.addEventListener('click', () => { this.closeSettingsModal(); this.openOptionsModal('modes'); });
 
     const btnQuickOptions = document.getElementById('btn-quick-options');
     if (btnQuickOptions) btnQuickOptions.addEventListener('click', () => this.openOptionsModal('mutators'));

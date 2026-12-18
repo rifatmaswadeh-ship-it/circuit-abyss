@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg">
   <meta property="og:image" content="images/circuit_abyss_bg.jpg">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body class="theme-cyber-action">
   <!-- Background Glow & Grid -->
@@ -58,35 +58,11 @@
 
       <!-- Controls Rows Stacked Bottom to Top via flex-direction: column-reverse -->
       <div class="dock-controls-stack">
-        <!-- Row 1: Perspective (Bottom-most) -->
-        <div class="control-pair-row" title="منظور الشخص 1P / 3P">
-          <button id="btn-first-person" class="cyber-btn-small btn-perspective-glow" title="منظور الشخص الأول / First-Person Perspective (3D)">
-            <i class="fa-solid fa-eye text-cyan"></i>
-            <span class="badge-fps" data-i18n="firstPersonBtn">منظور 1P</span>
-          </button>
-          <button id="btn-third-person" class="cyber-btn-small btn-perspective-glow" title="منظور الشخص الثالث / Third-Person Perspective (3D)">
-            <i class="fa-solid fa-person-military-pointing text-yellow"></i>
-            <span class="badge-tps" data-i18n="thirdPersonBtn">منظور 3P</span>
-          </button>
-        </div>
-
-        <!-- Row 2: Dimensions 2D / 3D -->
-        <div class="control-pair-row" title="أبعاد اللعب 2D / 3D">
-          <button id="btn-2d" class="cyber-btn-small btn-2d-glow" title="وضع 2D الكلاسيكي / 2D Classic Mode">
-            <i class="fa-solid fa-layer-group text-yellow"></i>
-            <span class="badge-2d">2D</span>
-          </button>
-          <button id="btn-3d" class="cyber-btn-small btn-3d-glow active" title="تبديل وضع الكاميرا والـ 3D / 3D Mode">
-            <i class="fa-solid fa-cube text-cyan"></i>
-            <span class="badge-3d">3D</span>
-          </button>
-        </div>
-
-        <!-- Row 3: Appearance & Optics (Skins & Scopes) -->
-        <div class="control-pair-row" title="المظاهر والمنظار">
-          <button id="btn-skins" class="cyber-btn-small" title="اختيار المظهر / Skins">
-            <i class="fa-solid fa-wand-magic-sparkles text-cyan"></i>
-            <span data-i18n="skinsBtn">المظاهر</span>
+        <!-- Row 1: Settings & Scopes -->
+        <div class="control-pair-row" title="الإعدادات والمنظار">
+          <button id="btn-settings" class="cyber-btn-small btn-settings-glow" title="الإعدادات / Settings">
+            <i class="fa-solid fa-gear text-cyan"></i>
+            <span data-i18n="settingsBtn">الإعدادات</span>
           </button>
           <button id="btn-scopes" class="cyber-btn-small btn-scopes-glow" title="المنظار والسكوبات / Scopes & Optics">
             <i class="fa-solid fa-crosshairs text-cyan"></i>
@@ -94,32 +70,20 @@
           </button>
         </div>
 
-        <!-- Row 4: Arena & Mode (Maps & Game Options) -->
-        <div class="control-pair-row" title="المابات وخيارات اللعب">
-          <button id="btn-maps" class="cyber-btn-small btn-maps-glow" title="اختيار الماب وحجم الساحة / Map & Arena Selector">
-            <i class="fa-solid fa-map-location-dot text-cyan"></i>
-            <span data-i18n="mapsBtn">المابات</span>
-          </button>
-          <button id="btn-game-options" class="cyber-btn-small" title="خيارات وأنماط اللعب / Game Modes & Options">
-            <i class="fa-solid fa-gamepad text-yellow"></i>
-            <span data-i18n="gameOptionsBtn">الأنماط</span>
-          </button>
-        </div>
-
-        <!-- Row 5: Audio & Social (Music & Online Hub) -->
-        <div class="control-pair-row" title="الموسيقى والأونلاين">
-          <button id="btn-music" class="cyber-btn-small" title="مشغل الموسيقى والأغاني / Music">
-            <i class="fa-solid fa-music text-pink"></i>
-            <span data-i18n="musicBtn">الموسيقى</span>
-          </button>
+        <!-- Row 2: Online & Guide Help -->
+        <div class="control-pair-row" title="الأونلاين والدليل">
           <button id="btn-open-online-hub" class="cyber-btn-small btn-online-glow" title="الأونلاين وقائمة الأصدقاء / Online & Friends">
             <i class="fa-solid fa-earth-americas text-cyan"></i>
             <span data-i18n="onlineBtn">الأونلاين</span>
             <span id="online-status-dot" class="status-dot-green"></span>
           </button>
+          <button id="btn-help" class="cyber-btn-small" title="الأسلحة والدليل">
+            <i class="fa-solid fa-circle-question text-yellow"></i>
+            <span data-i18n="guideBtn">دليل</span>
+          </button>
         </div>
 
-        <!-- Row 6: Sound & Language -->
+        <!-- Row 3: Sound & Language -->
         <div class="control-pair-row" title="الصوت واللغة">
           <button id="btn-sound" class="cyber-btn-small" title="الصوت">
             <i class="fa-solid fa-volume-high"></i>
@@ -131,20 +95,12 @@
           </button>
         </div>
 
-        <!-- Row 7: Fullscreen & Guide Help -->
-        <div class="control-pair-row" title="الشاشة والمساعدة">
+        <!-- Row 4: Fullscreen & Exit Battle (Top-most) -->
+        <div class="control-pair-row" title="الشاشة والخروج">
           <button id="btn-fullscreen" class="cyber-btn-small btn-fs-glow" title="ملء الشاشة بالكامل / Fullscreen (F11)">
             <i class="fa-solid fa-expand text-cyan"></i>
             <span data-i18n="fullscreenBtn">ملء الشاشة</span>
           </button>
-          <button id="btn-help" class="cyber-btn-small" title="الأسلحة والدليل">
-            <i class="fa-solid fa-circle-question text-yellow"></i>
-            <span data-i18n="guideBtn">دليل</span>
-          </button>
-        </div>
-
-        <!-- Row 8: Exit Battle (Top-most) -->
-        <div class="control-pair-row control-single-row">
           <button id="btn-quit-game" class="cyber-btn-small btn-quit-glow" title="الخروج من المعركة / Exit Battle">
             <i class="fa-solid fa-arrow-right-from-bracket text-red"></i>
             <span data-i18n="quitGameBtn">خروج</span>
@@ -536,45 +492,17 @@
               <i class="fa-solid fa-play"></i>
               <span data-i18n="deployCombat">بدء المعركة الآن</span>
             </button>
-            <button id="btn-copy-direct-game-link" class="cyber-btn-secondary" style="max-width: 175px;" title="نسخ رابط اللعب المباشر لإرساله للأصدقاء">
-              <i class="fa-solid fa-share-nodes text-cyan"></i>
-              <span data-i18n="copyDirectLinkBtn">رابط اللعب المباشر 🔗</span>
+            <button id="btn-menu-settings" class="cyber-btn-secondary btn-settings-glow" style="max-width: 175px;" title="الإعدادات / Settings">
+              <i class="fa-solid fa-gear text-cyan"></i>
+              <span data-i18n="settingsBtn">الإعدادات</span>
             </button>
-            <button id="btn-menu-2d" class="cyber-btn-secondary btn-2d-glow" style="max-width: 110px;" title="وضع 2D الكلاسيكي">
-              <i class="fa-solid fa-layer-group text-yellow"></i>
-              <span>2D</span>
-            </button>
-            <button id="btn-menu-3d" class="cyber-btn-secondary btn-3d-glow active" style="max-width: 110px;" title="وضع الرؤية ثلاثي الأبعاد">
-              <i class="fa-solid fa-cube text-cyan"></i>
-              <span>3D</span>
-            </button>
-            <button id="btn-menu-first-person" class="cyber-btn-secondary btn-perspective-glow" style="max-width: 135px;" title="منظور الشخص الأول (3D)">
-              <i class="fa-solid fa-eye text-cyan"></i>
-              <span data-i18n="firstPersonBtn">منظور 1P</span>
-            </button>
-            <button id="btn-menu-third-person" class="cyber-btn-secondary btn-perspective-glow" style="max-width: 135px;" title="منظور الشخص الثالث (3D)">
-              <i class="fa-solid fa-person-military-pointing text-yellow"></i>
-              <span data-i18n="thirdPersonBtn">منظور 3P</span>
-            </button>
-            <button id="btn-menu-options" class="cyber-btn-secondary" style="max-width: 120px;" title="خيارات اللعب والمعدلات">
-              <i class="fa-solid fa-gamepad text-yellow"></i>
-              <span data-i18n="gameOptionsBtn">الخيارات</span>
-            </button>
-            <button id="btn-menu-skins" class="cyber-btn-secondary" style="max-width: 120px;">
-              <i class="fa-solid fa-wand-magic-sparkles text-cyan"></i>
-              <span data-i18n="skinsBtn">المظاهر</span>
-            </button>
-            <button id="btn-menu-scopes" class="cyber-btn-secondary btn-scopes-glow" style="max-width: 120px;" title="المنظار والسكوبات التكتيكية (1x - 15x)">
+            <button id="btn-menu-scopes" class="cyber-btn-secondary btn-scopes-glow" style="max-width: 145px;" title="المنظار والسكوبات التكتيكية (1x - 25x)">
               <i class="fa-solid fa-crosshairs text-cyan"></i>
               <span data-i18n="scopesBtn">المنظار 🎯</span>
             </button>
-            <button id="btn-menu-maps" class="cyber-btn-secondary btn-maps-glow" style="max-width: 120px;" title="اختيار الماب وحجم الساحة (صغير / عادي / كبير / عملاق)">
-              <i class="fa-solid fa-map-location-dot text-cyan"></i>
-              <span data-i18n="mapsBtn">المابات 🗺️</span>
-            </button>
-            <button id="btn-menu-music" class="cyber-btn-secondary" style="max-width: 120px;">
-              <i class="fa-solid fa-music text-pink"></i>
-              <span data-i18n="musicBtn">الموسيقى</span>
+            <button id="btn-copy-direct-game-link" class="cyber-btn-secondary" style="max-width: 185px;" title="نسخ رابط اللعب المباشر لإرساله للأصدقاء">
+              <i class="fa-solid fa-share-nodes text-cyan"></i>
+              <span data-i18n="copyDirectLinkBtn">رابط اللعب المباشر 🔗</span>
             </button>
           </div>
         </div>
@@ -2472,6 +2400,84 @@
       </div>
     </div>
 
+    <!-- Settings Hub Modal (Consolidated Controls: Camera/2D/3D, Options, Maps, Skins, Music) -->
+    <div id="modal-settings" class="modal-backdrop">
+      <div class="modal-window glass-card-strong settings-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-gear text-cyan"></i>
+            <h3 data-i18n="settingsModalTitle">الإعدادات</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-settings">&times;</button>
+        </div>
+        <div class="settings-modal-body">
+          <p class="settings-modal-sub" data-i18n="settingsModalSubtitle">التحكم الكامل بأبعاد اللعب والمنظور والمابات والمظاهر والموسيقى وخيارات اللعب</p>
+
+          <!-- Section 1: Dimensions & Camera Perspective (2D / 3D / 1P / 3P) -->
+          <div class="settings-section">
+            <div class="settings-section-title">
+              <i class="fa-solid fa-cube text-cyan"></i>
+              <span data-i18n="settingsCameraSection">أبعاد اللعب ومنظور الكاميرا (2D / 3D / 1P / 3P)</span>
+            </div>
+            <div class="settings-grid-2">
+              <button id="btn-2d" class="settings-item-btn btn-2d-glow" type="button" title="وضع 2D الكلاسيكي / 2D Classic Mode">
+                <i class="fa-solid fa-layer-group text-yellow"></i>
+                <span class="badge-2d" data-i18n="mode2DBtn">وضع 2D</span>
+              </button>
+              <button id="btn-3d" class="settings-item-btn btn-3d-glow active" type="button" title="وضع الـ 3D / 3D Mode">
+                <i class="fa-solid fa-cube text-cyan"></i>
+                <span class="badge-3d" data-i18n="mode3DBtn">وضع 3D</span>
+              </button>
+              <button id="btn-first-person" class="settings-item-btn btn-perspective-glow" type="button" title="منظور الشخص الأول / First-Person Perspective (3D)">
+                <i class="fa-solid fa-eye text-cyan"></i>
+                <span class="badge-fps" data-i18n="firstPersonBtn">منظور الشخص الأول (1P)</span>
+              </button>
+              <button id="btn-third-person" class="settings-item-btn btn-perspective-glow" type="button" title="منظور الشخص الثالث / Third-Person Perspective (3D)">
+                <i class="fa-solid fa-person-military-pointing text-yellow"></i>
+                <span class="badge-tps" data-i18n="thirdPersonBtn">منظور الشخص الثالث (3P)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section 2: Gameplay Options & Maps -->
+          <div class="settings-section">
+            <div class="settings-section-title">
+              <i class="fa-solid fa-gamepad text-yellow"></i>
+              <span data-i18n="settingsBattleSection">خيارات اللعب والمابات</span>
+            </div>
+            <div class="settings-grid-2">
+              <button id="btn-game-options" class="settings-item-btn" type="button" title="خيارات وأنماط اللعب / Game Options">
+                <i class="fa-solid fa-sliders text-yellow"></i>
+                <span data-i18n="gameOptionsBtn">خيارات اللعب</span>
+              </button>
+              <button id="btn-maps" class="settings-item-btn btn-maps-glow" type="button" title="اختيار الماب وحجم الساحة / Map & Arena Selector">
+                <i class="fa-solid fa-map-location-dot text-cyan"></i>
+                <span data-i18n="mapsBtn">المابات</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Section 3: Skins & Music -->
+          <div class="settings-section">
+            <div class="settings-section-title">
+              <i class="fa-solid fa-wand-magic-sparkles text-pink"></i>
+              <span data-i18n="settingsMediaSection">المظاهر والموسيقى</span>
+            </div>
+            <div class="settings-grid-2">
+              <button id="btn-skins" class="settings-item-btn" type="button" title="اختيار المظهر / Skins">
+                <i class="fa-solid fa-shirt text-cyan"></i>
+                <span data-i18n="skinsBtn">المظاهر</span>
+              </button>
+              <button id="btn-music" class="settings-item-btn" type="button" title="مشغل الموسيقى والأغاني / Music">
+                <i class="fa-solid fa-music text-pink"></i>
+                <span data-i18n="musicBtn">الموسيقى</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="banner-streak" class="streak-banner">
       <i class="fa-solid fa-fire text-yellow"></i>
       <span id="banner-streak-text">RAMPAGE! x5</span>
@@ -2480,18 +2486,18 @@
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/save.js?v=9"></script>
-  <script src="js/scopes.js?v=9"></script>
-  <script src="js/maps.js?v=9"></script>
-  <script src="js/online.js?v=9"></script>
-  <script src="js/audio.js?v=9"></script>
-  <script src="js/particles.js?v=9"></script>
-  <script src="js/weapons.js?v=9"></script>
-  <script src="js/enemies.js?v=9"></script>
-  <script src="js/player.js?v=9"></script>
-  <script src="js/game3d.js?v=9"></script>
-  <script src="js/game.js?v=9"></script>
-  <script src="js/i18n.js?v=9"></script>
-  <script src="js/ui.js?v=9"></script>
+  <script src="js/save.js?v=10"></script>
+  <script src="js/scopes.js?v=10"></script>
+  <script src="js/maps.js?v=10"></script>
+  <script src="js/online.js?v=10"></script>
+  <script src="js/audio.js?v=10"></script>
+  <script src="js/particles.js?v=10"></script>
+  <script src="js/weapons.js?v=10"></script>
+  <script src="js/enemies.js?v=10"></script>
+  <script src="js/player.js?v=10"></script>
+  <script src="js/game3d.js?v=10"></script>
+  <script src="js/game.js?v=10"></script>
+  <script src="js/i18n.js?v=10"></script>
+  <script src="js/ui.js?v=10"></script>
 </body>
 </html>

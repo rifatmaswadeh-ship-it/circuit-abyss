@@ -433,7 +433,7 @@
     modeTimeAttackSub: 'Empiezas con 90s; cada baja otorga +2.5s extra',
     modeSandbox: 'Arena Libre (Sandbox)',
     modeBadgeFree: 'Pruebas 🧪',
-    modeSandboxSub: 'Invoca cualquier robot o jefe, modo inmortal y prueba armas',
+    modeSandboxSub: 'Invoca cualquier robot o jefe, modo escudo invencible y prueba armas',
     modePvP: 'Duelo 2 Jugadores',
     modeBadgePvP: '2 Jugadores ⚔️',
     modePvPSub: 'Jugador 1 (WASD/V/Space) vs Jugador 2 (Flechas/L/Shift)',
@@ -1295,17 +1295,30 @@
     giant: { es: 'Gigante (500%)', fr: 'Géante (500%)', ja: '巨大 (500%)', de: 'Gigantisch (500%)', tr: 'Dev (500%)', pt: 'Gigante (500%)', ru: 'Гигантская (500%)', ko: '거대 (500%)' }
   };
 
+  const SETTINGS_I18N = {
+    ar: { settingsBtn: 'الإعدادات', settingsModalTitle: 'الإعدادات', settingsModalSubtitle: 'التحكم الكامل بأبعاد اللعب والمنظور والمابات والمظاهر والموسيقى وخيارات اللعب', settingsCameraSection: 'أبعاد اللعب ومنظور الكاميرا (2D / 3D / 1P / 3P)', settingsBattleSection: 'خيارات اللعب والمابات', settingsMediaSection: 'المظاهر والموسيقى', mode2DBtn: 'وضع 2D', mode3DBtn: 'وضع 3D' },
+    en: { settingsBtn: 'Settings', settingsModalTitle: 'Settings', settingsModalSubtitle: 'Configure 2D/3D, perspectives, game options, maps, skins, and music', settingsCameraSection: 'Dimensions & Camera Perspective (2D / 3D / 1P / 3P)', settingsBattleSection: 'Gameplay Options & Maps', settingsMediaSection: 'Skins & Music', mode2DBtn: '2D Mode', mode3DBtn: '3D Mode' },
+    es: { settingsBtn: 'Ajustes', settingsModalTitle: 'Ajustes', settingsModalSubtitle: 'Configura 2D/3D, perspectivas, opciones, mapas, aspectos y música', settingsCameraSection: 'Dimensiones y Cámara (2D / 3D / 1P / 3P)', settingsBattleSection: 'Opciones de Juego y Mapas', settingsMediaSection: 'Aspectos y Música', mode2DBtn: 'Modo 2D', mode3DBtn: 'Modo 3D' },
+    fr: { settingsBtn: 'Paramètres', settingsModalTitle: 'Paramètres', settingsModalSubtitle: 'Configurez 2D/3D, vues, options de jeu, cartes, apparences et musique', settingsCameraSection: 'Dimensions et Caméra (2D / 3D / 1P / 3P)', settingsBattleSection: 'Options de Jeu et Cartes', settingsMediaSection: 'Apparences et Musique', mode2DBtn: 'Mode 2D', mode3DBtn: 'Mode 3D' },
+    ja: { settingsBtn: '設定', settingsModalTitle: '設定', settingsModalSubtitle: '2D/3D・視点・ゲーム設定・マップ・スキン・音楽を一括管理', settingsCameraSection: '画面モード＆カメラ視点 (2D / 3D / 1P / 3P)', settingsBattleSection: 'ゲーム設定＆マップ', settingsMediaSection: 'スキン＆音楽', mode2DBtn: '2Dモード', mode3DBtn: '3Dモード' },
+    de: { settingsBtn: 'Einstellungen', settingsModalTitle: 'Einstellungen', settingsModalSubtitle: '2D/3D, Perspektiven, Optionen, Karten, Skins & Musik verwalten', settingsCameraSection: 'Dimensionen & Kamera (2D / 3D / 1P / 3P)', settingsBattleSection: 'Spieloptionen & Karten', settingsMediaSection: 'Skins & Musik', mode2DBtn: '2D-Modus', mode3DBtn: '3D-Modus' },
+    tr: { settingsBtn: 'Ayarlar', settingsModalTitle: 'Ayarlar', settingsModalSubtitle: '2D/3D, bakış açısı, oyun seçenekleri, haritalar, görünümler ve müzik', settingsCameraSection: 'Boyut ve Kamera Açısı (2D / 3D / 1P / 3P)', settingsBattleSection: 'Oyun Seçenekleri ve Haritalar', settingsMediaSection: 'Görünümler ve Müzik', mode2DBtn: '2D Modu', mode3DBtn: '3D Modu' },
+    pt: { settingsBtn: 'Configurações', settingsModalTitle: 'Configurações', settingsModalSubtitle: 'Configure 2D/3D, câmeras, opções, mapas, visuais e música', settingsCameraSection: 'Dimensões e Câmera (2D / 3D / 1P / 3P)', settingsBattleSection: 'Opções de Jogo e Mapas', settingsMediaSection: 'Visuais e Música', mode2DBtn: 'Modo 2D', mode3DBtn: 'Modo 3D' },
+    ru: { settingsBtn: 'Настройки', settingsModalTitle: 'Настройки', settingsModalSubtitle: 'Управление 2D/3D, камерой, режимами, картами, скинами и музыкой', settingsCameraSection: 'Режим и Камера (2D / 3D / 1P / 3P)', settingsBattleSection: 'Настройки Игры и Карты', settingsMediaSection: 'Скины и Музыка', mode2DBtn: 'Режим 2D', mode3DBtn: 'Режим 3D' },
+    ko: { settingsBtn: '설정', settingsModalTitle: '설정', settingsModalSubtitle: '2D/3D, 시점, 게임 설정, 맵, 스킨 및 음악 통합 설정', settingsCameraSection: '화면 모드 및 카메라 시점 (2D / 3D / 1P / 3P)', settingsBattleSection: '게임 설정 및 맵', settingsMediaSection: '스킨 및 음악', mode2DBtn: '2D 모드', mode3DBtn: '3D 모드' }
+  };
+
   const TRANSLATIONS_BY_LANG = {
-    ar: EXTRA_AR,
-    en: EXTRA_EN,
-    es: ES,
-    fr: FR,
-    ja: JA,
-    de: DE,
-    tr: TR,
-    pt: PT,
-    ru: RU,
-    ko: KO
+    ar: Object.assign({}, EXTRA_AR, SETTINGS_I18N.ar),
+    en: Object.assign({}, EXTRA_EN, SETTINGS_I18N.en),
+    es: Object.assign({}, ES, SETTINGS_I18N.es),
+    fr: Object.assign({}, FR, SETTINGS_I18N.fr),
+    ja: Object.assign({}, JA, SETTINGS_I18N.ja),
+    de: Object.assign({}, DE, SETTINGS_I18N.de),
+    tr: Object.assign({}, TR, SETTINGS_I18N.tr),
+    pt: Object.assign({}, PT, SETTINGS_I18N.pt),
+    ru: Object.assign({}, RU, SETTINGS_I18N.ru),
+    ko: Object.assign({}, KO, SETTINGS_I18N.ko)
   };
 
   function getWeaponText(wep, lang) {

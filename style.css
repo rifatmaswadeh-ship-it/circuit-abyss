@@ -6890,6 +6890,100 @@ body.fullscreen-mode .controls-guide-bar,
   }
 }
 
+/* ========================================================================= */
+/* SETTINGS MODAL HUB (2D/3D/1P/3P, OPTIONS, MAPS, SKINS, MUSIC)             */
+/* ========================================================================= */
+.btn-settings-glow {
+  border-color: rgba(0, 240, 255, 0.45) !important;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.16);
+}
+
+#modal-settings {
+  z-index: 1950;
+}
+
+.settings-modal-window {
+  max-width: 560px;
+  width: 92%;
+}
+
+.settings-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 10px 4px 4px;
+  max-height: 70dvh;
+  overflow-y: auto;
+}
+
+.settings-modal-sub {
+  margin: 0;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.88rem;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.settings-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .settings-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-item-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  background: rgba(8, 13, 28, 0.85);
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.settings-item-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 240, 255, 0.65);
+  background: rgba(0, 240, 255, 0.12);
+}
+
+.settings-item-btn.active {
+  border-color: #00ff88 !important;
+  background: linear-gradient(135deg, rgba(0, 255, 136, 0.22), rgba(0, 240, 255, 0.16)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(0, 255, 136, 0.30);
+}
+
 
 
 
