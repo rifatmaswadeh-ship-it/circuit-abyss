@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg">
   <meta property="og:image" content="images/circuit_abyss_bg.jpg">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="theme-cyber-action">
   <!-- Background Glow & Grid -->
@@ -35,6 +35,11 @@
         <button id="btn-admin-code-menu" class="admin-code-trigger" type="button" title="admin code">
           <i class="fa-solid fa-crown"></i>
           <span>admin code</span>
+        </button>
+        <button id="btn-languages-menu" class="lang-menu-trigger" type="button" title="اللغات / Languages">
+          <i class="fa-solid fa-globe"></i>
+          <span data-i18n="languagesBtn">اللغات</span>
+          <span id="lang-badge-header" class="lang-code-pill">AR</span>
         </button>
       </div>
 
@@ -118,11 +123,11 @@
         <div class="control-pair-row" title="الصوت واللغة">
           <button id="btn-sound" class="cyber-btn-small" title="الصوت">
             <i class="fa-solid fa-volume-high"></i>
-            <span>الصوت</span>
+            <span data-i18n="soundBtn">الصوت</span>
           </button>
           <button id="btn-lang" class="cyber-btn-small" title="تبديل اللغة / Language">
             <i class="fa-solid fa-globe"></i>
-            <span id="lang-indicator">EN</span>
+            <span id="lang-indicator">AR</span>
           </button>
         </div>
 
@@ -134,7 +139,7 @@
           </button>
           <button id="btn-help" class="cyber-btn-small" title="الأسلحة والدليل">
             <i class="fa-solid fa-circle-question text-yellow"></i>
-            <span>دليل</span>
+            <span data-i18n="guideBtn">دليل</span>
           </button>
         </div>
 
@@ -236,7 +241,7 @@
         </div>
         <div class="eco-item hud-stance-pill" id="hud-stance-indicator" title="وضعية الجسد: C جلوس / Z انبطاح (انقر للتبديل)">
           <i class="fa-solid fa-person" id="hud-stance-icon"></i>
-          <span id="hud-stance-name" class="eco-val">وقوف</span>
+          <span id="hud-stance-name" class="eco-val" data-i18n="stanceStand">وقوف</span>
         </div>
       </div>
     </div>
@@ -330,12 +335,12 @@
         <button id="arena-btn-crouch" class="arena-stance-btn btn-stance-crouch" type="button" title="الجلوس (Crouch) [C]">
           <i class="fa-solid fa-person-arrow-down-to-line"></i>
           <span class="stance-key-badge">C</span>
-          <span class="stance-name-badge">جلوس</span>
+          <span class="stance-name-badge" data-i18n="crouchShort">جلوس</span>
         </button>
         <button id="arena-btn-prone" class="arena-stance-btn btn-stance-prone" type="button" title="الانبطاح (Prone) [Z]">
           <i class="fa-solid fa-person-falling"></i>
           <span class="stance-key-badge">Z</span>
-          <span class="stance-name-badge">انبطاح</span>
+          <span class="stance-name-badge" data-i18n="proneShort">انبطاح</span>
         </button>
       </div>
 
@@ -354,6 +359,11 @@
             <button id="btn-admin-code-menu-hero" class="admin-code-trigger" type="button" title="admin code">
               <i class="fa-solid fa-crown"></i>
               <span>admin code</span>
+            </button>
+            <button id="btn-languages-menu-hero" class="lang-menu-trigger" type="button" title="اللغات / Languages">
+              <i class="fa-solid fa-globe"></i>
+              <span data-i18n="languagesBtn">اللغات</span>
+              <span id="lang-badge-hero" class="lang-code-pill">AR</span>
             </button>
           </div>
           <p class="menu-main-desc" data-i18n="descMenu">
@@ -793,23 +803,23 @@
       <div class="mobile-action-buttons">
         <button class="mobile-circle-btn btn-crouch" id="mobile-btn-crouch" title="الجلوس (C)">
           <i class="fa-solid fa-person-arrow-down-to-line"></i>
-          <span>Crouch</span>
+          <span data-i18n="crouchShort">Crouch</span>
         </button>
         <button class="mobile-circle-btn btn-prone" id="mobile-btn-prone" title="الانبطاح (Z)">
           <i class="fa-solid fa-person-falling"></i>
-          <span>Prone</span>
+          <span data-i18n="proneShort">Prone</span>
         </button>
         <button class="mobile-circle-btn btn-dash" id="mobile-btn-dash">
           <i class="fa-solid fa-angles-right"></i>
-          <span>Dash</span>
+          <span data-i18n="dashShort">Dash</span>
         </button>
         <button class="mobile-circle-btn btn-ego-mobile" id="mobile-btn-ego" style="background: rgba(0, 255, 136, 0.2); border-color: var(--neon-green); color: var(--neon-green);">
           <i class="fa-solid fa-fire-flame-curved"></i>
-          <span>Ego</span>
+          <span data-i18n="egoShort">Ego</span>
         </button>
         <button class="mobile-circle-btn btn-wep" id="mobile-btn-next-wep">
           <i class="fa-solid fa-rotate"></i>
-          <span>Gun</span>
+          <span data-i18n="gunShort">Gun</span>
         </button>
       </div>
 
@@ -2430,7 +2440,7 @@
           <button class="btn-close-modal" data-close="modal-admin-code">&times;</button>
         </div>
         <div class="admin-code-body">
-          <p class="admin-code-desc">أدخل كود الأدمن المكون من 7 أرقام لفتح كل شيء في اللعبة:</p>
+          <p class="admin-code-desc" data-i18n="adminCodeDesc">أدخل كود الأدمن المكون من 7 أرقام لفتح كل شيء في اللعبة:</p>
           <div class="admin-code-input-row">
             <input id="admin-code-input" class="admin-code-input" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="0000000" dir="ltr" />
           </div>
@@ -2438,9 +2448,26 @@
           <div class="admin-code-actions">
             <button id="btn-submit-admin-code" class="btn-primary-glow admin-code-submit-btn" type="button">
               <i class="fa-solid fa-key"></i>
-              <span>تفعيل الكود</span>
+              <span data-i18n="adminCodeActivateBtn">تفعيل الكود</span>
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Languages Selection Modal -->
+    <div id="modal-languages" class="modal-backdrop">
+      <div class="modal-window glass-card-strong languages-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-globe text-cyan"></i>
+            <h3 data-i18n="languagesModalTitle">اختيار لغة اللعبة</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-languages">&times;</button>
+        </div>
+        <div class="languages-modal-body">
+          <p class="languages-modal-sub" data-i18n="languagesModalSubtitle">اختر لغتك المفضلة — يتم ترجمة جميع القوائم والأسلحة والأوضاع فوراً</p>
+          <div id="languages-grid" class="languages-grid"></div>
         </div>
       </div>
     </div>
@@ -2453,17 +2480,18 @@
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/save.js?v=7"></script>
-  <script src="js/scopes.js?v=7"></script>
-  <script src="js/maps.js?v=7"></script>
-  <script src="js/online.js?v=7"></script>
-  <script src="js/audio.js?v=7"></script>
-  <script src="js/particles.js?v=7"></script>
-  <script src="js/weapons.js?v=7"></script>
-  <script src="js/enemies.js?v=7"></script>
-  <script src="js/player.js?v=7"></script>
-  <script src="js/game3d.js?v=7"></script>
-  <script src="js/game.js?v=7"></script>
-  <script src="js/ui.js?v=7"></script>
+  <script src="js/save.js?v=8"></script>
+  <script src="js/scopes.js?v=8"></script>
+  <script src="js/maps.js?v=8"></script>
+  <script src="js/online.js?v=8"></script>
+  <script src="js/audio.js?v=8"></script>
+  <script src="js/particles.js?v=8"></script>
+  <script src="js/weapons.js?v=8"></script>
+  <script src="js/enemies.js?v=8"></script>
+  <script src="js/player.js?v=8"></script>
+  <script src="js/game3d.js?v=8"></script>
+  <script src="js/game.js?v=8"></script>
+  <script src="js/i18n.js?v=8"></script>
+  <script src="js/ui.js?v=8"></script>
 </body>
 </html>

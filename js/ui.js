@@ -492,7 +492,14 @@ const UPGRADE_TYPES = [
 
 class UIManager {
   constructor() {
+    if (typeof window !== 'undefined' && window.CIRCUIT_I18N && window.CIRCUIT_I18N.TRANSLATIONS_BY_LANG) {
+      Object.entries(window.CIRCUIT_I18N.TRANSLATIONS_BY_LANG).forEach(([code, dict]) => {
+        if (!TRANSLATIONS[code]) TRANSLATIONS[code] = {};
+        Object.assign(TRANSLATIONS[code], dict);
+      });
+    }
     this.lang = (typeof saveManager !== 'undefined' && saveManager.data.language) ? saveManager.data.language : 'ar';
+    if (!TRANSLATIONS[this.lang]) this.lang = 'ar';
     this.keys = {};
     this.activeShopTab = 'upgrades';
     this.rotateHintDismissed = false;
@@ -512,7 +519,43 @@ class UIManager {
   }
 
   t(key) {
-    return TRANSLATIONS[this.lang][key] || key;
+    const dict = TRANSLATIONS[this.lang] || TRANSLATIONS.en || TRANSLATIONS.ar;
+    return (dict && dict[key]) || (TRANSLATIONS.en && TRANSLATIONS.en[key]) || (TRANSLATIONS.ar && TRANSLATIONS.ar[key]) || key;
+  }
+
+  getWeaponTxt(wep) {
+    if (typeof window !== 'undefined' && window.CIRCUIT_I18N) {
+      return window.CIRCUIT_I18N.getWeaponText(wep, this.lang);
+    }
+    return { name: this.lang === 'ar' ? wep.nameAr : wep.nameEn, desc: this.lang === 'ar' ? wep.descAr : wep.descEn };
+  }
+
+  getMapThemeTxt(theme) {
+    if (typeof window !== 'undefined' && window.CIRCUIT_I18N) {
+      return window.CIRCUIT_I18N.getMapThemeText(theme, this.lang);
+    }
+    return { name: this.lang === 'ar' ? theme.nameAr : theme.nameEn, desc: this.lang === 'ar' ? theme.descAr : theme.descEn, tag: theme.nameEn, features: theme.featuresEn || [] };
+  }
+
+  getMapSizeTxt(sz) {
+    if (typeof window !== 'undefined' && window.CIRCUIT_I18N) {
+      return window.CIRCUIT_I18N.getMapSizeText(sz, this.lang);
+    }
+    return { name: this.lang === 'ar' ? sz.nameAr : sz.nameEn, desc: this.lang === 'ar' ? sz.descAr : sz.descEn };
+  }
+
+  getScopeTxt(sc) {
+    if (typeof window !== 'undefined' && window.CIRCUIT_I18N) {
+      return window.CIRCUIT_I18N.getScopeText(sc, this.lang);
+    }
+    return { name: this.lang === 'ar' ? sc.nameAr : sc.nameEn, desc: this.lang === 'ar' ? sc.descAr : sc.descEn, perk: sc.perkNameEn || '' };
+  }
+
+  getSkinTxt(sk) {
+    if (typeof window !== 'undefined' && window.CIRCUIT_I18N) {
+      return window.CIRCUIT_I18N.getSkinText(sk, this.lang);
+    }
+    return { name: this.lang === 'ar' ? sk.nameAr : sk.nameEn, tagline: this.lang === 'ar' ? sk.taglineAr : sk.taglineEn, powerName: sk.powerNameEn || '', powerDesc: sk.powerDescEn || '' };
   }
 
   initDOM() {
@@ -655,11 +698,18 @@ class UIManager {
   }
 
   applyLanguage() {
+    const langsList = (typeof window !== 'undefined' && window.CIRCUIT_I18N && window.CIRCUIT_I18N.LANGUAGES) ? window.CIRCUIT_I18N.LANGUAGES : [];
+    const activeLangObj = langsList.find(l => l.code === this.lang);
     document.documentElement.lang = this.lang;
-    document.documentElement.dir = this.lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = activeLangObj ? activeLangObj.dir : (this.lang === 'ar' ? 'rtl' : 'ltr');
 
+    const badgeCode = activeLangObj ? activeLangObj.badge : this.lang.toUpperCase();
     const indicator = document.getElementById('lang-indicator');
-    if (indicator) indicator.innerText = this.lang === 'ar' ? 'EN' : 'عربي';
+    if (indicator) indicator.innerText = badgeCode;
+    const headerBadge = document.getElementById('lang-badge-header');
+    if (headerBadge) headerBadge.innerText = badgeCode;
+    const heroBadge = document.getElementById('lang-badge-hero');
+    if (heroBadge) heroBadge.innerText = badgeCode;
 
     // Translate all elements with data-i18n
     document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -670,19 +720,80 @@ class UIManager {
     });
 
     this.renderSkinsCards();
+    this.renderScopesCards();
+    if (typeof this.renderMapsModal === 'function') this.renderMapsModal();
     this.renderGuideWeapons();
     this.renderMusicTracks();
+    this.renderLanguagesGrid();
+    this.updateWeaponQuickbar();
+    this.updateStanceHUD();
+    this.updateModeBadgeHUD();
     this.updateCareerStatsDisplay();
     this.syncGameModeMenuUI();
     this.syncOptionsSettingsUI();
     this.renderOptionsModalStats();
-
-    if (this.overlayShop && this.overlayShop.classList.contains('active')) {
-      this.renderShopCards();
-      this.renderShopWeapons();
-    }
-
+    this.renderShopCards();
+    this.renderShopWeapons();
     this.update3DButtonState();
+  }
+
+  openLanguagesModal() {
+    const modalLangs = document.getElementById('modal-languages');
+    if (!modalLangs) return;
+    this.renderLanguagesGrid();
+    modalLangs.classList.add('active');
+    if (window.audio) audio.playClick();
+  }
+
+  renderLanguagesGrid() {
+    const grid = document.getElementById('languages-grid');
+    if (!grid) return;
+    const langsList = (typeof window !== 'undefined' && window.CIRCUIT_I18N && window.CIRCUIT_I18N.LANGUAGES)
+      ? window.CIRCUIT_I18N.LANGUAGES
+      : [
+          { code: 'ar', name: 'Arabic', native: 'العربية', badge: 'AR', flag: '🇸🇦', dir: 'rtl' },
+          { code: 'en', name: 'English', native: 'English', badge: 'EN', flag: '🇺🇸', dir: 'ltr' }
+        ];
+
+    grid.innerHTML = '';
+    langsList.forEach(langItem => {
+      const isSelected = (this.lang === langItem.code);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `language-card ${isSelected ? 'active' : ''}`;
+      btn.setAttribute('data-lang-code', langItem.code);
+      btn.innerHTML = `
+        <div class="language-card-left">
+          <span class="language-flag">${langItem.flag}</span>
+          <div class="language-names">
+            <strong class="language-native">${langItem.native}</strong>
+            <span class="language-en-name">${langItem.name}</span>
+          </div>
+        </div>
+        <div class="language-card-right">
+          <span class="lang-code-pill">${langItem.badge}</span>
+          ${isSelected ? '<i class="fa-solid fa-circle-check language-active-check"></i>' : ''}
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this.setLanguage(langItem.code);
+        const modalLangs = document.getElementById('modal-languages');
+        if (modalLangs) modalLangs.classList.remove('active');
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  setLanguage(langCode) {
+    if (!langCode || !TRANSLATIONS[langCode]) return;
+    this.lang = langCode;
+    if (typeof saveManager !== 'undefined') {
+      saveManager.data.language = this.lang;
+      saveManager.save();
+    }
+    this.applyLanguage();
+    this.showToast(this.t('languageChangedToast'), '#00f0ff');
+    if (window.audio) audio.playClick();
   }
 
   updateModeButtonsState(is3D) {
@@ -763,25 +874,20 @@ class UIManager {
   updateMobileJumpDashButton() {
     const btn = document.getElementById('mobile-btn-dash');
     const is3D = window.game && window.game.is3DMode;
-    const isAr = (this.lang === 'ar');
     if (btn) {
       if (is3D) {
-        btn.innerHTML = `<i class="fa-solid fa-arrow-up"></i><span>${isAr ? 'نط' : 'Jump'}</span>`;
-        btn.setAttribute('title', isAr ? 'القفز والنط [Space]' : 'Jump [Space]');
+        btn.innerHTML = `<i class="fa-solid fa-arrow-up"></i><span>${this.t('jump')}</span>`;
+        btn.setAttribute('title', `${this.t('jump')} [Space]`);
         btn.classList.add('btn-jump-3d');
       } else {
-        btn.innerHTML = `<i class="fa-solid fa-angles-right"></i><span>${isAr ? 'اندفاع' : 'Dash'}</span>`;
-        btn.setAttribute('title', isAr ? 'الاندفاع والمراوغة [Space]' : 'Evasive Dash [Space]');
+        btn.innerHTML = `<i class="fa-solid fa-angles-right"></i><span>${this.t('dashShort')}</span>`;
+        btn.setAttribute('title', `${this.t('dash')} [Space]`);
         btn.classList.remove('btn-jump-3d');
       }
     }
     const guideDashSpan = document.querySelector('[data-i18n="toDash"]');
     if (guideDashSpan) {
-      if (is3D) {
-        guideDashSpan.textContent = isAr ? 'قفز (نط)' : 'Jump';
-      } else {
-        guideDashSpan.textContent = isAr ? 'اندفاع تفادي' : 'Dash Dodge';
-      }
+      guideDashSpan.textContent = is3D ? this.t('jump') : this.t('toDash');
     }
   }
 
@@ -860,13 +966,7 @@ class UIManager {
   }
 
   toggleLanguage() {
-    this.lang = this.lang === 'ar' ? 'en' : 'ar';
-    if (typeof saveManager !== 'undefined') {
-      saveManager.data.language = this.lang;
-      saveManager.save();
-    }
-    this.applyLanguage();
-    if (window.audio) audio.playClick();
+    this.openLanguagesModal();
   }
 
   updateCareerStatsDisplay() {
@@ -945,14 +1045,24 @@ class UIManager {
 
     this.updateModeButtonsState();
 
-    // Header Buttons
-    document.getElementById('btn-lang').addEventListener('click', () => this.toggleLanguage());
+    // Header & Language Menu Buttons
+    const btnLang = document.getElementById('btn-lang');
+    if (btnLang) btnLang.addEventListener('click', () => this.openLanguagesModal());
+    const btnLanguagesMenu = document.getElementById('btn-languages-menu');
+    if (btnLanguagesMenu) btnLanguagesMenu.addEventListener('click', () => this.openLanguagesModal());
+    const btnLanguagesHero = document.getElementById('btn-languages-menu-hero');
+    if (btnLanguagesHero) btnLanguagesHero.addEventListener('click', () => this.openLanguagesModal());
 
     const soundBtn = document.getElementById('btn-sound');
-    soundBtn.addEventListener('click', () => {
-      const isMuted = audio.toggleMute();
-      soundBtn.innerHTML = isMuted ? '<i class="fa-solid fa-volume-xmark text-red"></i>' : '<i class="fa-solid fa-volume-high"></i>';
-    });
+    if (soundBtn) {
+      soundBtn.addEventListener('click', () => {
+        const isMuted = audio.toggleMute();
+        const icon = soundBtn.querySelector('i');
+        if (icon) {
+          icon.className = isMuted ? 'fa-solid fa-volume-xmark text-red' : 'fa-solid fa-volume-high';
+        }
+      });
+    }
 
     document.getElementById('btn-skins').addEventListener('click', () => this.openSkinsModal());
     document.getElementById('btn-menu-skins').addEventListener('click', () => this.openSkinsModal());
@@ -2355,15 +2465,16 @@ class UIManager {
       const card = document.createElement('div');
       card.className = `skin-select-card tier-${skin.category} ${isSelected ? 'selected' : ''} ${isUnlocked ? 'unlocked' : 'locked'}`;
 
+      const skTxt = this.getSkinTxt(skin);
       let powerHtml = '';
-      if (isUltra && skin.powerNameAr) {
+      if (isUltra && (skin.powerNameAr || skin.powerNameEn)) {
         powerHtml = `
           <div class="skin-power-pill">
             <div class="power-pill-header">
               <i class="fa-solid fa-bolt-lightning text-yellow"></i>
-              <span>${this.lang === 'ar' ? skin.powerNameAr : skin.powerNameEn}</span>
+              <span>${skTxt.powerName}</span>
             </div>
-            <p class="power-pill-desc">${this.lang === 'ar' ? skin.powerDescAr : skin.powerDescEn}</p>
+            <p class="power-pill-desc">${skTxt.powerDesc}</p>
           </div>
         `;
       }
@@ -2380,7 +2491,7 @@ class UIManager {
         btnHtml = isPlaying ? `
           <button class="btn-skin-action btn-equip disabled" disabled style="opacity: 0.55; cursor: not-allowed; border-color: #ff3366; color: #ff3366;">
             <i class="fa-solid fa-lock"></i>
-            <span>${this.lang === 'ar' ? 'مقفل في المعركة' : 'Locked in Battle'}</span>
+            <span>${this.t('lockedInBattle')}</span>
           </button>
         ` : `
           <button class="btn-skin-action btn-equip">
@@ -2407,8 +2518,8 @@ class UIManager {
             ${skin.avatarImg ? `<img src="${skin.avatarImg}" alt="${skin.nameEn}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : `<span>${skin.previewIcon}</span>`}
           </div>
           <div class="skin-text-details">
-            <strong class="skin-card-title">${this.lang === 'ar' ? skin.nameAr : skin.nameEn}</strong>
-            <span class="skin-card-sub">${this.lang === 'ar' ? skin.taglineAr : skin.taglineEn}</span>
+            <strong class="skin-card-title">${skTxt.name}</strong>
+            <span class="skin-card-sub">${skTxt.tagline}</span>
           </div>
         </div>
         ${powerHtml}
@@ -2496,8 +2607,9 @@ class UIManager {
       btn.className = `map-size-btn ${isSelected ? 'active' : ''}`;
       btn.setAttribute('data-size-id', size.id);
 
-      const name = (this.lang === 'ar') ? size.nameAr : size.nameEn;
-      const desc = (this.lang === 'ar') ? size.descAr : size.descEn;
+      const szTxt = this.getMapSizeTxt(size);
+      const name = szTxt.name;
+      const desc = szTxt.desc;
       const dimBadge = size.badge || `${size.width} × ${size.height}`;
 
       btn.innerHTML = `
@@ -2522,7 +2634,7 @@ class UIManager {
         }
         if (window.audio) audio.playClick();
         this.renderMapsModal();
-        this.showToast(this.lang === 'ar' ? `تم تغيير حجم الساحة إلى: ${name}` : `Arena size set to: ${name}`);
+        this.showToast(this.t('mapSizeChangedToast').replace('{name}', name));
       });
 
       this.mapSizeButtonsGroup.appendChild(btn);
@@ -2535,10 +2647,11 @@ class UIManager {
       const card = document.createElement('div');
       card.className = `map-theme-card ${isSelected ? 'active' : ''}`;
 
-      const name = (this.lang === 'ar') ? theme.nameAr : theme.nameEn;
-      const desc = (this.lang === 'ar') ? theme.descAr : theme.descEn;
-      const tag = (this.lang === 'ar') ? (theme.tagAr || theme.nameAr) : (theme.tagEn || theme.nameEn);
-      const features = (this.lang === 'ar') ? (theme.featuresAr || []) : (theme.featuresEn || theme.featuresAr || []);
+      const tTxt = this.getMapThemeTxt(theme);
+      const name = tTxt.name;
+      const desc = tTxt.desc;
+      const tag = tTxt.tag;
+      const features = tTxt.features || [];
       const featuresHtml = features.map(f => `<span class="map-feature-tag">${f}</span>`).join('');
 
       let actionBtnHtml = '';
@@ -2546,14 +2659,14 @@ class UIManager {
         actionBtnHtml = `
           <button class="btn-map-action active-map-btn" disabled>
             <i class="fa-solid fa-check"></i>
-            <span>${this.lang === 'ar' ? 'الماب النشط حالياً ✓' : 'Active Map ✓'}</span>
+            <span>${this.t('activeMapBadge')}</span>
           </button>
         `;
       } else {
         actionBtnHtml = `
           <button class="btn-map-action btn-select-map" data-theme-select="${theme.id}">
             <i class="fa-solid fa-map-location-dot"></i>
-            <span>${this.lang === 'ar' ? 'اختيار هذا الماب' : 'Select Map'}</span>
+            <span>${this.t('selectMapBtn')}</span>
           </button>
         `;
       }
@@ -2588,7 +2701,7 @@ class UIManager {
           }
           if (window.audio) audio.playClick();
           this.renderMapsModal();
-          this.showToast(this.lang === 'ar' ? `تم تفعيل ماب: ${name}` : `Activated Map: ${name}`);
+          this.showToast(this.t('mapActivatedToast').replace('{name}', name));
         });
       }
 
@@ -2632,39 +2745,41 @@ class UIManager {
       const tierClass = `tier-${scope.tier || 'reflex'}`;
       card.className = `scope-card ${tierClass} ${isEquipped ? 'equipped' : ''} ${isUnlocked ? 'unlocked' : 'locked'}`;
 
-      const name = (this.lang === 'ar') ? scope.nameAr : scope.nameEn;
-      const desc = (this.lang === 'ar') ? scope.descAr : scope.descEn;
+      const scTxt = this.getScopeTxt(scope);
+      const name = scTxt.name;
+      const desc = scTxt.desc;
       const zoomText = scope.zoomLabel || `${scope.zoom}x`;
-      const tierBadge = scope.tierBadgeAr || 'تكتيكي';
+      const tierBadge = (this.lang === 'ar') ? (scope.tierBadgeAr || 'تكتيكي') : (scope.tierBadgeEn || scope.tier || 'Tactical');
 
-      const featuresHtml = (scope.featuresAr || []).map(f => `<span class="scope-feature-tag">${f}</span>`).join('');
+      const featuresList = (this.lang === 'ar') ? (scope.featuresAr || []) : (scope.featuresEn || scope.featuresAr || []);
+      const featuresHtml = featuresList.map(f => `<span class="scope-feature-tag">${f}</span>`).join('');
 
       let actionBtnHtml = '';
       if (isEquipped) {
         actionBtnHtml = `
           <button class="btn-scope-action equipped-btn" disabled>
             <i class="fa-solid fa-check"></i>
-            <span>${this.lang === 'ar' ? 'مجهز حالياً ✓' : 'Equipped ✓'}</span>
+            <span>${this.t('equipped')}</span>
           </button>
         `;
       } else if (isUnlocked) {
         actionBtnHtml = `
           <button class="btn-scope-action btn-equip" data-scope-equip="${scope.id}">
             <i class="fa-solid fa-crosshairs"></i>
-            <span>${this.lang === 'ar' ? 'تجهيز المنظار' : 'Equip Scope'}</span>
+            <span>${this.t('equipScopeBtn')}</span>
           </button>
         `;
       } else {
         actionBtnHtml = `
           <button class="btn-scope-action btn-buy" data-scope-buy="${scope.id}" ${!canAfford ? 'disabled' : ''}>
             <i class="fa-solid fa-cart-shopping"></i>
-            <span>${this.lang === 'ar' ? 'شراء' : 'Buy'} ${scope.cost} 🪙</span>
+            <span>${this.t('buyBtn')} ${scope.cost} 🪙</span>
           </button>
         `;
       }
 
       const costBadge = scope.free
-        ? `<span class="scope-cost-badge free"><i class="fa-solid fa-gift"></i> ${this.lang === 'ar' ? 'مجاناً ✓' : 'Free ✓'}</span>`
+        ? `<span class="scope-cost-badge free"><i class="fa-solid fa-gift"></i> ${this.t('freeBadge')}</span>`
         : `<span class="scope-cost-badge"><i class="fa-solid fa-coins"></i> ${scope.cost} 🪙</span>`;
 
       card.innerHTML = `
@@ -2685,7 +2800,7 @@ class UIManager {
         <p class="scope-desc">${desc}</p>
         <div class="scope-perk-banner" style="display: flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 800; color: ${scope.color}; background: rgba(0,0,0,0.35); padding: 4px 8px; border-radius: 4px; border: 1px solid ${scope.color}40;">
           <i class="fa-solid fa-bolt text-yellow"></i>
-          <span>${scope.perkNameAr || ''}</span>
+          <span>${scTxt.perk}</span>
         </div>
         <div class="scope-features-list">
           ${featuresHtml}
@@ -2707,7 +2822,7 @@ class UIManager {
               window.game.equippedScopeZoom = scope.zoom;
             }
             if (window.audio) audio.playClick();
-            this.showToast(this.lang === 'ar' ? `🎯 تم تجهيز ${name} بنجاح!` : `🎯 Equipped ${name}!`, scope.color);
+            this.showToast(this.t('equippedScopeToast').replace('{name}', name), scope.color);
             this.renderScopesCards();
           }
         });
@@ -2725,11 +2840,11 @@ class UIManager {
                 window.game.equippedScopeZoom = scope.zoom;
               }
               if (window.audio) audio.playPickup();
-              this.showToast(this.lang === 'ar' ? `🔥 تم شراء وتجهيز ${name}!` : `🔥 Purchased and equipped ${name}!`, '#00ff88');
+              this.showToast(this.t('boughtScopeToast').replace('{name}', name), '#00ff88');
               this.renderScopesCards();
               this.updateHUD();
             } else {
-              this.showToast(this.lang === 'ar' ? '⚠️ لا تملك خردة كافية!' : '⚠️ Not enough scrap!', '#ff3366');
+              this.showToast(this.t('notEnoughScrapToast'), '#ff3366');
             }
           }
         });
@@ -2745,13 +2860,14 @@ class UIManager {
     container.innerHTML = '';
 
     WEAPONS.forEach(w => {
+      const wTxt = this.getWeaponTxt(w);
       const card = document.createElement('div');
       card.className = 'guide-card';
       card.innerHTML = `
         <span class="gc-icon" style="color: ${w.color}"><i class="fa-solid ${w.icon}"></i></span>
         <div>
-          <strong style="color: ${w.color}">${this.lang === 'ar' ? w.nameAr : w.nameEn} (∞ Ammo)</strong>
-          <p>${this.lang === 'ar' ? w.descAr : w.descEn}</p>
+          <strong style="color: ${w.color}">${wTxt.name} (∞)</strong>
+          <p>${wTxt.desc}</p>
         </div>
       `;
       container.appendChild(card);
@@ -3476,23 +3592,28 @@ class UIManager {
     }
 
     // Update Mode HUD badge title
-    if (this.hudModeBadgeVal) {
-      const modeNames = {
-        campaign: this.lang === 'ar' ? 'الحملة' : 'Campaign',
-        endless: this.lang === 'ar' ? 'لا نهائي' : 'Endless',
-        boss_rush: this.lang === 'ar' ? 'الزعماء' : 'Boss Rush',
-        time_attack: this.lang === 'ar' ? 'الوقت' : 'Time Attack',
-        sandbox: this.lang === 'ar' ? 'الساحة' : 'Sandbox',
-        pvp_duel: this.lang === 'ar' ? 'تحدي صديق' : 'PvP Duel',
-        online_1v1: this.lang === 'ar' ? '1v1 أونلاين' : '1v1 Online',
-        online_ffa: this.lang === 'ar' ? 'ساحة أونلاين' : 'Online Arena'
-      };
-      this.hudModeBadgeVal.innerText = modeNames[mode] || mode;
-    }
+    this.updateModeBadgeHUD();
 
     this.updateVitality();
     this.updateStats();
     this.updateWeaponQuickbar();
+  }
+
+  updateModeBadgeHUD() {
+    if (!this.hudModeBadgeVal) return;
+    const mode = window.game ? window.game.gameMode : ((typeof saveManager !== 'undefined' && saveManager.data.gameMode) || 'campaign');
+    const modeKeyMap = {
+      campaign: 'hudModeCampaign',
+      endless: 'hudModeEndless',
+      boss_rush: 'hudModeBossRush',
+      time_attack: 'hudModeTimeAttack',
+      sandbox: 'hudModeSandbox',
+      pvp_duel: 'hudModePvP',
+      online_1v1: 'hudModeOnline1v1',
+      online_ffa: 'hudModeOnlineFFA'
+    };
+    const key = modeKeyMap[mode];
+    this.hudModeBadgeVal.innerText = key ? this.t(key) : mode;
   }
 
   updatePvPHUD(p1Score, p2Score, p1, p2) {
@@ -3689,6 +3810,7 @@ class UIManager {
       const isKingSniper = (w.id === 'king_sniper');
       const canAfford = isKingSniper ? true : (saveManager.data.totalScrap >= w.cost && !isUnlocked);
 
+      const wTxt = this.getWeaponTxt(w);
       const card = document.createElement('div');
       card.className = `shop-weapon-card ${isUnlocked ? 'unlocked' : ''} ${isEquipped ? 'equipped' : ''}`;
       card.innerHTML = `
@@ -3697,11 +3819,11 @@ class UIManager {
             <i class="fa-solid ${w.icon}"></i>
           </div>
           <div class="shop-wep-info">
-            <strong class="shop-wep-title" style="color: ${w.color}">${this.lang === 'ar' ? w.nameAr : w.nameEn}</strong>
-            <span class="shop-wep-badge">${w.isBase ? (this.lang === 'ar' ? 'مجاني (أساسي)' : 'Core (Free)') : '∞ Ammo'}</span>
+            <strong class="shop-wep-title" style="color: ${w.color}">${wTxt.name}</strong>
+            <span class="shop-wep-badge">${w.isBase ? this.t('coreFree') : '∞'}</span>
           </div>
         </div>
-        <p class="shop-wep-desc">${this.lang === 'ar' ? w.descAr : w.descEn}</p>
+        <p class="shop-wep-desc">${wTxt.desc}</p>
         <div class="shop-wep-stats">
           <span><i class="fa-solid fa-burst"></i> Dmg: ${w.type === 'scatter' ? `${w.damage} × ${w.pellets || 8} (${w.damage * (w.pellets || 8)})` : w.damage}</span>
           <span><i class="fa-solid fa-gauge-high"></i> Rate: ${w.fireRate}ms</span>
@@ -3823,20 +3945,21 @@ class UIManager {
       hudWepIcon.style.color = currentWep.color;
     }
     if (hudWepName && currentWep) {
-      hudWepName.innerText = (this.lang === 'ar' ? currentWep.nameAr : currentWep.nameEn);
+      hudWepName.innerText = this.getWeaponTxt(currentWep).name;
     }
 
     unlocked.forEach((wep, idx) => {
       const isActive = idx === wm.currentIndex;
+      const wName = this.getWeaponTxt(wep).name;
       const slot = document.createElement('div');
       slot.className = `weapon-slot ${isActive ? 'active' : ''}`;
       slot.setAttribute('data-slot', idx);
-      slot.setAttribute('title', (this.lang === 'ar' ? wep.nameAr : wep.nameEn) + ` [${idx + 1}]`);
+      slot.setAttribute('title', wName + ` [${idx + 1}]`);
       slot.innerHTML = `
         <span class="slot-num">${idx + 1}</span>
         <div class="slot-icon" style="color: ${wep.color}"><i class="fa-solid ${wep.icon}"></i></div>
         <div class="slot-info">
-          <span class="slot-name">${this.lang === 'ar' ? wep.nameAr : wep.nameEn}</span>
+          <span class="slot-name">${wName}</span>
           <span class="slot-ammo">∞</span>
         </div>
       `;
@@ -3853,7 +3976,7 @@ class UIManager {
 
     // Add Dash / 3D Jump Ability Slot
     const is3D = window.game && window.game.is3DMode;
-    const abilityName = is3D ? (this.lang === 'ar' ? 'القفز (النط)' : 'Tactical Jump') : (this.lang === 'ar' ? 'الاندفاع' : this.t('dash'));
+    const abilityName = is3D ? this.t('jump') : this.t('dash');
     const abilityIcon = is3D ? '<i class="fa-solid fa-arrow-up"></i>' : '<i class="fa-solid fa-angles-right"></i>';
 
     const dashSlot = document.createElement('div');
@@ -3892,10 +4015,10 @@ class UIManager {
 
     if (window.game && window.game.is3DMode) {
       if (window.game.player && !window.game.player.isGrounded) {
-        dashStatus.innerText = this.lang === 'ar' ? 'في الهواء' : 'In Air';
+        dashStatus.innerText = this.t('jumpInAir');
         dashStatus.style.color = '#00f0ff';
       } else {
-        dashStatus.innerText = this.lang === 'ar' ? 'جاهز للقفز' : 'Ready';
+        dashStatus.innerText = this.t('jumpReady');
         dashStatus.style.color = '#00ff88';
       }
       return;
@@ -3927,9 +4050,9 @@ class UIManager {
     const stancePillEl = document.getElementById('hud-stance-indicator');
 
     if (stanceNameEl) {
-      if (stance === 'crouch') stanceNameEl.textContent = isAr ? 'جلوس [C]' : 'Crouch [C]';
-      else if (stance === 'prone') stanceNameEl.textContent = isAr ? 'انبطاح [Z]' : 'Prone [Z]';
-      else stanceNameEl.textContent = isAr ? 'وقوف' : 'Stand';
+      if (stance === 'crouch') stanceNameEl.textContent = this.t('stanceCrouch');
+      else if (stance === 'prone') stanceNameEl.textContent = this.t('stanceProne');
+      else stanceNameEl.textContent = this.t('stanceStand');
     }
 
     if (stanceIconEl) {
@@ -3975,7 +4098,7 @@ class UIManager {
       this.bossHpFill.classList.remove('enraged');
       this.bossHpText.innerText = `${maxHp} / ${maxHp}`;
       if (this.bossNameText) {
-        this.bossNameText.innerText = this.lang === 'ar' ? (nameAr || 'الزعيم الفولاذي') : (nameEn || 'CYBER GOLIATH BOSS');
+        this.bossNameText.innerText = this.lang === 'ar' ? (nameAr || this.t('bossDefaultName')) : (nameEn || this.t('bossDefaultName'));
       }
     } else {
       this.bossBar.style.display = 'none';
