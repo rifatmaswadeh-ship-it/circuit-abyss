@@ -917,6 +917,29 @@ class SoundEngine {
     } catch (e) {}
   }
 
+  playAdminCelebration() {
+    this.ensureContext();
+    if (this.isMuted || !this.ctx) return;
+    try {
+      const t = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]; // C5 E5 G5 C6 E6 G6
+      notes.forEach((freq, idx) => {
+        const delay = idx * 0.08;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = idx >= 3 ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(freq, t + delay);
+        gain.gain.setValueAtTime(0.001, t + delay);
+        gain.gain.linearRampToValueAtTime(idx === notes.length - 1 ? 0.30 : 0.22, t + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + delay + (idx === notes.length - 1 ? 0.65 : 0.28));
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t + delay);
+        osc.stop(t + delay + 0.7);
+      });
+    } catch (e) {}
+  }
+
   playBossAlarm() {
     this.ensureContext();
     if (this.isMuted || !this.ctx) return;

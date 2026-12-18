@@ -59,8 +59,8 @@ class Pickup {
     this.x = x;
     this.y = y;
     this.type = type; // 'health' | 'shield' | 'damage' | 'nuke' | 'scrap'
-    this.radius = 10;
-    this.life = 900; // ~15 seconds
+    this.radius = 11;
+    this.life = 1200; // ~20 seconds
     this.animAngle = 0;
 
     const props = {
@@ -1478,15 +1478,29 @@ class GameEngine {
     // Charge Ego Overdrive Gauge
     this.player.chargeEgo(enemy.isBoss ? 14 : 5.5);
 
-    // Flow State Killstreak Momentum (وضع التدفق)
-    this.killStreak = (this.killStreak || 0) + 1;
+    // Unified Kill Streak & Flow State Momentum (4.2s combo window)
+    const now = performance.now();
+    if (now - (this.lastKillTime || 0) < 4200) {
+      this.killStreak = (this.killStreak || 0) + 1;
+    } else {
+      this.killStreak = 1;
+      this.flowActive = false;
+    }
+    this.lastKillTime = now;
+
+    if (this.killStreak >= 3 && window.ui) {
+      window.ui.showKillStreak(this.killStreak);
+    }
+
     if (this.killStreak >= 5) {
       if (!this.flowActive) {
         this.flowActive = true;
+        this.player.rechargeShield(12);
         particleSystem.createFloatingText(this.player.x, this.player.y - 45, '⚡ FLOW STATE ACTIVATED! ⚡', '#00f0ff', 20);
         if (window.audio) audio.playPowerup();
       } else if (this.killStreak % 5 === 0) {
-        particleSystem.createFloatingText(this.player.x, this.player.y - 45, `🔥 FLOW x${this.killStreak}! ⚡`, '#ffe600', 18);
+        this.player.rechargeShield(12);
+        particleSystem.createFloatingText(this.player.x, this.player.y - 45, `🔥 FLOW x${this.killStreak}! +12 🛡️`, '#ffe600', 18);
       }
     }
 
@@ -1527,17 +1541,7 @@ class GameEngine {
       }
     }
 
-    // Kill streak tracking
-    const now = performance.now();
-    if (now - this.lastKillTime < 3000) {
-      this.killStreak++;
-      if (this.killStreak >= 3 && window.ui) {
-        window.ui.showKillStreak(this.killStreak);
-      }
-    } else {
-      this.killStreak = 1;
-    }
-    this.lastKillTime = now;
+    // Chain reaction cleanup (old duplicate killStreak block removed cleanly)
 
     // Supernova Nuclear Chain Explosion on Kill
     if (isSupernova) {
@@ -1878,11 +1882,19 @@ class GameEngine {
       }
     }
 
-    // 5. Player vs Pickups
+    // 5. Player vs Pickups (with Magnetic Loot Pull within 185px)
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
-      const dist = Math.hypot(p.x - player.x, p.y - player.y);
-      if (dist < p.radius + player.radius) {
+      const dx = player.x - p.x;
+      const dy = player.y - p.y;
+      let dist = Math.hypot(dx, dy);
+      if (dist > 1 && dist < 185) {
+        const pullSpeed = 2.8 + (1 - dist / 185) * 6.5;
+        p.x += (dx / dist) * pullSpeed;
+        p.y += (dy / dist) * pullSpeed;
+        dist = Math.hypot(player.x - p.x, player.y - p.y);
+      }
+      if (dist < p.radius + player.radius + 4) {
         if (window.audio) audio.playPickup();
         if (p.type === 'health') player.heal(30);
         else if (p.type === 'shield') player.rechargeShield(35);

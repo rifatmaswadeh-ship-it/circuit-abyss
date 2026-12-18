@@ -54,8 +54,8 @@ html, body {
   min-height: 100dvh;
   background-color: #040711;
   background-image: 
-    linear-gradient(180deg, rgba(4, 7, 17, 0.18) 0%, rgba(4, 7, 17, 0.35) 100%),
-    url('images/bluelock_bg.jpg');
+    linear-gradient(180deg, rgba(4, 7, 17, 0.22) 0%, rgba(4, 7, 17, 0.48) 100%),
+    url('images/circuit_abyss_bg.jpg');
   background-size: cover;
   background-position: center center;
   background-attachment: fixed;
@@ -6638,6 +6638,112 @@ body.fullscreen-mode .controls-guide-bar,
   border-radius: 12px;
   font-weight: 800;
   cursor: pointer;
+}
+
+/* ========================================================================= */
+/* ADMIN ACTIVATION CELEBRATION (FIREWORKS, CONFETTI & ROYAL BANNER)         */
+/* ========================================================================= */
+.admin-celebration-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3000;
+  overflow: hidden;
+}
+
+.admin-celebration-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(250, 204, 21, 0.38) 0%, rgba(0, 240, 255, 0.18) 45%, transparent 78%);
+  animation: adminFlashFade 1.1s ease-out forwards;
+}
+
+@keyframes adminFlashFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.admin-celebration-banner {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translate3d(-50%, -40px, 0) scale(0.85);
+  width: min(92vw, 560px);
+  padding: 14px 20px;
+  border-radius: 16px;
+  border: 2px solid #fde047;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(30, 27, 75, 0.96));
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.78), 0 0 32px rgba(250, 204, 21, 0.55);
+  text-align: center;
+  z-index: 3002;
+  animation: adminBannerPop 4.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.admin-celebration-title {
+  font-size: clamp(1.05rem, 3.6vw, 1.45rem);
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 0 14px rgba(250, 204, 21, 0.7);
+  margin-bottom: 4px;
+}
+
+.admin-celebration-sub {
+  font-size: clamp(0.75rem, 2.5vw, 0.9rem);
+  font-weight: 700;
+  color: #67e8f9;
+}
+
+@keyframes adminBannerPop {
+  0% { opacity: 0; transform: translate3d(-50%, -40px, 0) scale(0.82); }
+  12% { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1.03); }
+  20% { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+  85% { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(-50%, -25px, 0) scale(0.96); }
+}
+
+.admin-confetti-piece {
+  position: fixed;
+  top: -20px;
+  will-change: transform, opacity;
+  animation: adminConfettiFall var(--dur, 3.2s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0s) forwards;
+}
+
+@keyframes adminConfettiFall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), 108vh, 0) rotate(var(--rot, 540deg)) scale(0.85);
+  }
+}
+
+.admin-firework-spark {
+  position: fixed;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  animation: adminFireworkBurst 1.15s cubic-bezier(0.12, 0.8, 0.24, 1) var(--delay, 0s) forwards;
+}
+
+@keyframes adminFireworkBurst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.3);
+  }
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--fx, 0px), var(--fy, 0px), 0) scale(0.2);
+  }
 }
 
 

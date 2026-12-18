@@ -1579,9 +1579,14 @@ class UIManager {
             adminCodeFeedback.className = 'admin-code-feedback success';
             adminCodeFeedback.style.display = 'block';
           }
+          if (modalAdminCode) {
+            setTimeout(() => modalAdminCode.classList.remove('active'), 850);
+          }
           this.showToast(result.message, '#ffd700');
+          this.triggerAdminCelebration(result.message);
           if (window.audio) {
-            if (typeof audio.playEgoAwaken === 'function') audio.playEgoAwaken();
+            if (typeof audio.playAdminCelebration === 'function') audio.playAdminCelebration();
+            else if (typeof audio.playEgoAwaken === 'function') audio.playEgoAwaken();
             else if (typeof audio.playUpgrade === 'function') audio.playUpgrade();
           }
         } else {
@@ -4422,6 +4427,92 @@ class UIManager {
     this.updateWeaponQuickbar();
     this.updateVitality();
     this.updateStats();
+  }
+
+  triggerAdminCelebration(messageText = 'مبروووك صرت ادمن استمتع في اللعبة!') {
+    try {
+      const prev = document.getElementById('admin-celebration-layer');
+      if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+
+      const layer = document.createElement('div');
+      layer.id = 'admin-celebration-layer';
+      layer.className = 'admin-celebration-layer';
+
+      const flash = document.createElement('div');
+      flash.className = 'admin-celebration-flash';
+      layer.appendChild(flash);
+
+      const banner = document.createElement('div');
+      banner.className = 'admin-celebration-banner';
+      banner.innerHTML = `
+        <div class="admin-celebration-title">👑 🎉 ${messageText} 🎉 👑</div>
+        <div class="admin-celebration-sub">✨ تم فتح جميع الأسلحة • كل السكنات • كل السكوبات • 9,999,999 خردة • ترقيات MAX ✨</div>
+      `;
+      layer.appendChild(banner);
+
+      const colors = ['#fde047', '#00f0ff', '#00ff88', '#ff007f', '#a855f7', '#ffffff'];
+      const symbols = ['👑', '✨', '🎉', '⭐', '💎'];
+
+      // Falling celebratory confetti & crowns
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'admin-confetti-piece';
+        const isIcon = i % 4 === 0;
+        if (isIcon) {
+          piece.textContent = symbols[i % symbols.length];
+          piece.style.fontSize = `${14 + (i % 3) * 5}px`;
+        } else {
+          piece.style.width = `${7 + (i % 4) * 2}px`;
+          piece.style.height = `${12 + (i % 3) * 4}px`;
+          piece.style.background = colors[i % colors.length];
+          piece.style.borderRadius = '3px';
+        }
+        piece.style.left = `${(i / 36) * 100}%`;
+        piece.style.setProperty('--dx', `${((i % 2 === 0 ? 1 : -1) * (25 + (i * 19) % 110))}px`);
+        piece.style.setProperty('--rot', `${360 + (i * 75) % 540}deg`);
+        piece.style.setProperty('--dur', `${2.4 + (i % 5) * 0.32}s`);
+        piece.style.setProperty('--delay', `${(i % 7) * 0.08}s`);
+        layer.appendChild(piece);
+      }
+
+      // Dual fireworks bursts
+      const burstCenters = [
+        { left: '18%', top: '34%', delay: 0.05 },
+        { left: '82%', top: '34%', delay: 0.25 },
+        { left: '50%', top: '26%', delay: 0.5 }
+      ];
+      burstCenters.forEach((center) => {
+        for (let s = 0; s < 14; s++) {
+          const spark = document.createElement('span');
+          spark.className = 'admin-firework-spark';
+          const ang = (s / 14) * Math.PI * 2;
+          const dist = 65 + (s % 3) * 35;
+          spark.style.left = center.left;
+          spark.style.top = center.top;
+          spark.style.background = colors[s % colors.length];
+          spark.style.boxShadow = `0 0 10px ${colors[s % colors.length]}`;
+          spark.style.setProperty('--fx', `${Math.cos(ang) * dist}px`);
+          spark.style.setProperty('--fy', `${Math.sin(ang) * dist}px`);
+          spark.style.setProperty('--delay', `${center.delay}s`);
+          layer.appendChild(spark);
+        }
+      });
+
+      document.body.appendChild(layer);
+
+      // In-arena VFX fireworks if particleSystem exists
+      if (window.particleSystem && window.game && window.game.player) {
+        const px = window.game.player.x;
+        const py = window.game.player.y;
+        window.particleSystem.createExplosion(px, py, '#fde047', 24, 6, false);
+        window.particleSystem.createShockwave(px, py, 200, 6, 0, '#00f0ff');
+        window.particleSystem.createFloatingText(px, py - 50, '👑 ADMIN CELEBRATION! 👑', '#fde047', 22);
+      }
+
+      setTimeout(() => {
+        if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+      }, 4500);
+    } catch (e) {}
   }
 
   hideOnlineStatusBar() {
