@@ -106,11 +106,8 @@ class GameEngine {
     this.canvas.height = 720;
     this.ctx = this.canvas.getContext('2d');
 
-    this.isMobileDevice = typeof window !== 'undefined' && (
-      ('ontouchstart' in window) ||
-      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
-      window.innerWidth <= 950
-    );
+    const isMobileUA = typeof navigator !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+    this.isMobileDevice = typeof window !== 'undefined' && (isMobileUA || window.innerWidth <= 950);
     this._lastIdleDrawTime = 0;
 
     // Eliminate slow software Gaussian shadowBlur on mobile GPUs/browsers
@@ -149,9 +146,10 @@ class GameEngine {
     this.player = new Player(this.arenaWidth, this.arenaHeight);
     this.weaponManager = new WeaponManager();
 
-    // Scopes & Optics System (ADS)
+    // Scopes & Optics System (ADS) + Universal Zoom
     this.isScoped = false;
     this.equippedScopeZoom = 1;
+    this.cameraZoom = 1.0;
 
     // 2-Player Local PvP Duel Components
     this.player2 = new Player(this.arenaWidth, this.arenaHeight);
@@ -2826,20 +2824,14 @@ class GameEngine {
   }
 
   setScoped(scoped) {
-    // Only allow scoping in First-Person and Third-Person 3D modes!
-    const isFPorTP = this.is3DMode && this.engine3d &&
-      (this.engine3d.perspectiveMode === 'first_person' || this.engine3d.perspectiveMode === 'third_person');
-
-    if (!isFPorTP) {
-      this.isScoped = false;
-      return false;
-    }
-
     const wasScoped = this.isScoped;
     this.isScoped = Boolean(scoped);
     const scopeId = (typeof saveManager !== 'undefined') ? saveManager.getEquippedScope() : 'scope_1x';
     const scopeCfg = (typeof getScopeConfig === 'function') ? getScopeConfig(scopeId) : { zoom: 1 };
     this.equippedScopeZoom = scopeCfg.zoom || 1;
+
+    const mobScopeBtn = (typeof document !== 'undefined') ? document.getElementById('mobile-btn-scope') : null;
+    if (mobScopeBtn) mobScopeBtn.classList.toggle('active', this.isScoped);
 
     // Audio SFX on scope toggle
     if (this.isScoped !== wasScoped && window.audio) {
@@ -2850,6 +2842,15 @@ class GameEngine {
       }
     }
     return this.isScoped;
+  }
+
+  get2DEffectiveZoom() {
+    const isSae = this.player && this.player.skinId === 'sae_itoshi';
+    const saeZoom = isSae ? 0.78 : 1.0;
+    const scopeZoomFactor = this.isScoped
+      ? Math.max(1.55, Math.min(2.3, (this.equippedScopeZoom || 1) > 1 ? 1.4 + this.equippedScopeZoom * 0.05 : 1.65))
+      : (this.cameraZoom || 1.0);
+    return saeZoom * scopeZoomFactor;
   }
 
   toggleScope() {
@@ -3995,12 +3996,12 @@ class GameEngine {
     ctx.save();
     ctx.translate(camX, camY);
 
-    // Itoshi Sae: Expanded Tactical Field of View
+    // Dynamic Camera Zoom (Sae FOV + Phone Zoom/Pinch + Scope ADS)
     const isSae = this.player && this.player.skinId === 'sae_itoshi';
-    if (isSae) {
-      const saeZoom = 0.78;
+    const effectiveZoom = this.get2DEffectiveZoom();
+    if (Math.abs(effectiveZoom - 1.0) > 0.001) {
       ctx.translate(this.player.x, this.player.y);
-      ctx.scale(saeZoom, saeZoom);
+      ctx.scale(effectiveZoom, effectiveZoom);
       ctx.translate(-this.player.x, -this.player.y);
     }
 
@@ -4010,12 +4011,13 @@ class GameEngine {
     const gridStroke = (themeCfg && themeCfg.gridColor2D) ? themeCfg.gridColor2D : 'rgba(0, 240, 255, 0.08)';
     const borderStroke = (themeCfg && themeCfg.borderColor2D) ? themeCfg.borderColor2D : 'rgba(212, 175, 55, 0.85)';
 
-    // Visible world bounds for camera viewport culling (saves huge mobile CPU/GPU)
-    const saePad = isSae ? 260 : 120;
-    const visLeft = Math.max(0, -camX - saePad);
-    const visRight = Math.min(this.arenaWidth, -camX + w + saePad);
-    const visTop = Math.max(0, -camY - saePad);
-    const visBottom = Math.min(this.arenaHeight, -camY + h + saePad);
+    // Visible world bounds for camera viewport culling (accounts for zoom scale)
+    const halfVisW = (w / 2) / effectiveZoom + 140;
+    const halfVisH = (h / 2) / effectiveZoom + 140;
+    const visLeft = Math.max(0, this.player.x - halfVisW);
+    const visRight = Math.min(this.arenaWidth, this.player.x + halfVisW);
+    const visTop = Math.max(0, this.player.y - halfVisH);
+    const visBottom = Math.min(this.arenaHeight, this.player.y + halfVisH);
 
     ctx.fillStyle = bgFill;
     ctx.fillRect(visLeft, visTop, Math.max(1, visRight - visLeft), Math.max(1, visBottom - visTop));
@@ -4925,6 +4927,21 @@ class GameEngine {
 
     ctx.restore(); // Restore world camera translation
     ctx.restore(); // Restore shake
+
+    if (this.isScoped) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = 'rgba(4, 12, 26, 0.78)';
+      ctx.fillRect(18, 18, 112, 24);
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = 'bold 12px Outfit, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`🔍 ZOOM ${effectiveZoom.toFixed(1)}x`, 74, 30);
+      ctx.restore();
+    }
   }
 }
 

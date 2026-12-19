@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg">
-  <meta property="og:image" content="images/circuit_abyss_bg.jpg">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg?v=12">
+  <meta property="og:image" content="images/circuit_abyss_bg.jpg?v=12">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="theme-cyber-action">
   <!-- Background Glow & Grid -->
@@ -40,6 +40,10 @@
           <i class="fa-solid fa-globe"></i>
           <span data-i18n="languagesBtn">اللغات</span>
           <span id="lang-badge-header" class="lang-code-pill">AR</span>
+        </button>
+        <button id="btn-header-settings" class="settings-header-trigger" type="button" title="الإعدادات / Settings">
+          <i class="fa-solid fa-gear"></i>
+          <span data-i18n="settingsBtn">الإعدادات</span>
         </button>
       </div>
 
@@ -308,7 +312,7 @@
             <span data-i18n="arcadeShooter">أكشن وتصويب سايبربانك</span>
           </div>
           <div class="menu-game-cover-wrap">
-            <img src="images/circuit_abyss_bg.jpg" alt="Circuit Abyss Cyber Vanguard Poster" class="menu-game-cover-img">
+            <img src="images/circuit_abyss_bg.jpg?v=12" alt="Circuit Abyss Cyber Vanguard Poster" class="menu-game-cover-img">
           </div>
           <div class="menu-title-admin-row">
             <h2 class="menu-main-title" data-i18n="titleMenu">حرب السايبر: ثورة الروبوتات</h2>
@@ -738,8 +742,12 @@
         <span class="joy-label" data-i18n="joyMove">الحركة</span>
       </div>
 
-      <!-- Right Touch Actions: Crouch, Prone, Dash, Ego & Switch -->
+      <!-- Right Touch Actions: Zoom, Crouch, Prone, Dash, Ego & Switch -->
       <div class="mobile-action-buttons">
+        <button class="mobile-circle-btn btn-scope-mobile" id="mobile-btn-scope" title="تكبير المنظار / Zoom In">
+          <i class="fa-solid fa-magnifying-glass-plus"></i>
+          <span data-i18n="zoomShort">Zoom</span>
+        </button>
         <button class="mobile-circle-btn btn-crouch" id="mobile-btn-crouch" title="الجلوس (C)">
           <i class="fa-solid fa-person-arrow-down-to-line"></i>
           <span data-i18n="crouchShort">Crouch</span>
@@ -2497,18 +2505,18 @@
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/save.js?v=11"></script>
-  <script src="js/scopes.js?v=11"></script>
-  <script src="js/maps.js?v=11"></script>
-  <script src="js/online.js?v=11"></script>
-  <script src="js/audio.js?v=11"></script>
-  <script src="js/particles.js?v=11"></script>
-  <script src="js/weapons.js?v=11"></script>
-  <script src="js/enemies.js?v=11"></script>
-  <script src="js/player.js?v=11"></script>
-  <script src="js/game3d.js?v=11"></script>
-  <script src="js/game.js?v=11"></script>
-  <script src="js/i18n.js?v=11"></script>
-  <script src="js/ui.js?v=11"></script>
+  <script src="js/save.js?v=12"></script>
+  <script src="js/scopes.js?v=12"></script>
+  <script src="js/maps.js?v=12"></script>
+  <script src="js/online.js?v=12"></script>
+  <script src="js/audio.js?v=12"></script>
+  <script src="js/particles.js?v=12"></script>
+  <script src="js/weapons.js?v=12"></script>
+  <script src="js/enemies.js?v=12"></script>
+  <script src="js/player.js?v=12"></script>
+  <script src="js/game3d.js?v=12"></script>
+  <script src="js/game.js?v=12"></script>
+  <script src="js/i18n.js?v=12"></script>
+  <script src="js/ui.js?v=12"></script>
 </body>
 </html>

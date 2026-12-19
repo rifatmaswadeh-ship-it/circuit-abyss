@@ -335,11 +335,8 @@ class ParticleSystem {
     this.shakeIntensity = 0;
     this.shakeDuration = 0;
 
-    const isMobile = typeof window !== 'undefined' && (
-      ('ontouchstart' in window) ||
-      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
-      window.innerWidth <= 950
-    );
+    const isMobileUA = typeof navigator !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+    const isMobile = typeof window !== 'undefined' && (isMobileUA || window.innerWidth <= 950);
     this.isMobile = isMobile;
 
     // Hard Caps for zero lag & zero memory leaks (Tighter on mobile GPUs)

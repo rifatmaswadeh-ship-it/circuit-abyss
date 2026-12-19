@@ -1082,6 +1082,8 @@ class UIManager {
     // Settings Hub Modal Buttons
     const btnSettings = document.getElementById('btn-settings');
     if (btnSettings) btnSettings.addEventListener('click', () => this.openSettingsModal());
+    const btnHeaderSettings = document.getElementById('btn-header-settings');
+    if (btnHeaderSettings) btnHeaderSettings.addEventListener('click', () => this.openSettingsModal());
     const btnMenuSettings = document.getElementById('btn-menu-settings');
     if (btnMenuSettings) btnMenuSettings.addEventListener('click', () => this.openSettingsModal());
 
@@ -1193,8 +1195,9 @@ class UIManager {
     const dockDragHeader = document.getElementById('dock-drag-header') || (rightControlsDock ? rightControlsDock.querySelector('.dock-header') : null);
 
     if (btnToggleDock && rightControlsDock) {
-      // Collapse tactical dock by default on mobile screens so it never blocks controls
-      const isMobileScreen = window.innerWidth <= 950 || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      // Collapse tactical dock by default only on phone/tablet screens, never on laptops
+      const isMobileUA = typeof navigator !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+      const isMobileScreen = window.innerWidth <= 950 || isMobileUA;
       if (isMobileScreen) {
         rightControlsDock.classList.add('collapsed');
         btnToggleDock.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
@@ -1215,7 +1218,8 @@ class UIManager {
     if (rightControlsDock && dockDragHeader) {
       // Restore previously saved dock position on desktop only (mobile uses fixed safe CSS top-right corner)
       try {
-        const isMobileViewport = window.innerWidth <= 950 || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        const isMobileUA = typeof navigator !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+        const isMobileViewport = window.innerWidth <= 950 || isMobileUA;
         const savedPos = !isMobileViewport ? localStorage.getItem('circuit_abyss_dock_pos') : null;
         if (savedPos) {
           const { left, top } = JSON.parse(savedPos);
@@ -1813,19 +1817,13 @@ class UIManager {
       let mx = (e.clientX - rect.left) * scaleX;
       let my = (e.clientY - rect.top) * scaleY;
 
-      // Inverse coordinate transform for Sae Itoshi expanded view in 2D
-      if (window.game.player && window.game.player.skinId === 'sae_itoshi' && !window.game.is3DMode) {
-        const saeZoom = 0.78;
+      // Inverse coordinate transform for 2D zoom & world-space aim
+      if (!window.game.is3DMode && window.game.player) {
+        const effZoom = (typeof window.game.get2DEffectiveZoom === 'function') ? window.game.get2DEffectiveZoom() : 1.0;
         const cx = canvas.width / 2;
         const cy = canvas.height / 2;
-        mx = cx + (mx - cx) / saeZoom;
-        my = cy + (my - cy) / saeZoom;
-      }
-
-      // 2D Camera World-Space Aim Transform for 500% Arena
-      if (!window.game.is3DMode && window.game.player) {
-        mx = window.game.player.x + (mx - canvas.width / 2);
-        my = window.game.player.y + (my - canvas.height / 2);
+        mx = window.game.player.x + (mx - cx) / effZoom;
+        my = window.game.player.y + (my - cy) / effZoom;
       }
 
       const maxX = window.game.arenaWidth || canvas.width;
@@ -1981,7 +1979,23 @@ class UIManager {
       arenaBtnProne.addEventListener('click', safeToggleProne);
     }
 
-    // Mobile buttons (Dash, Ego, Gun Switch, Crouch, Prone)
+    // Mobile buttons (Zoom/Scope, Crouch, Prone, Dash, Ego, Gun Switch)
+    const mobileBtnScope = document.getElementById('mobile-btn-scope');
+    if (mobileBtnScope) {
+      let lastScopeTap = 0;
+      const handleScopeTap = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = Date.now();
+        if (now - lastScopeTap < 180) return;
+        lastScopeTap = now;
+        if (window.game && window.game.state === 'PLAYING' && typeof window.game.toggleScope === 'function') {
+          window.game.toggleScope();
+        }
+      };
+      mobileBtnScope.addEventListener('pointerdown', handleScopeTap);
+      mobileBtnScope.addEventListener('click', handleScopeTap);
+    }
+
     const mobileBtnCrouch = document.getElementById('mobile-btn-crouch');
     if (mobileBtnCrouch) {
       mobileBtnCrouch.addEventListener('pointerdown', safeToggleCrouch);
@@ -2094,10 +2108,14 @@ class UIManager {
       }, 150);
     });
 
-    // Direct Touch Aiming & Shooting on Canvas for Mobile Players (Multi-touch safe)
+    // Direct Touch Aiming, Shooting & Pinch-to-Zoom on Canvas for Mobile Players (Multi-touch safe)
     if (canvas) {
       let canvasTouchId = null;
       let lastTouchPos = null;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1.0;
+
+      const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 
       const applyCanvasTouch = (touch) => {
         if (!window.game || window.game.state !== 'PLAYING') return;
@@ -2126,12 +2144,24 @@ class UIManager {
         if (rect.width > 0 && rect.height > 0) {
           const scaleX = canvas.width / rect.width;
           const scaleY = canvas.height / rect.height;
-          const mx = (touch.clientX - rect.left) * scaleX;
-          const my = (touch.clientY - rect.top) * scaleY;
-          window.game.aimPos = {
-            x: Math.max(0, Math.min(canvas.width, mx)),
-            y: Math.max(0, Math.min(canvas.height, my))
-          };
+          let mx = (touch.clientX - rect.left) * scaleX;
+          let my = (touch.clientY - rect.top) * scaleY;
+          if (!window.game.is3DMode && window.game.player) {
+            const effZoom = (typeof window.game.get2DEffectiveZoom === 'function') ? window.game.get2DEffectiveZoom() : 1.0;
+            mx = window.game.player.x + (mx - canvas.width / 2) / effZoom;
+            my = window.game.player.y + (my - canvas.height / 2) / effZoom;
+            const maxX = window.game.arenaWidth || canvas.width;
+            const maxY = window.game.arenaHeight || canvas.height;
+            window.game.aimPos = {
+              x: Math.max(0, Math.min(maxX, mx)),
+              y: Math.max(0, Math.min(maxY, my))
+            };
+          } else {
+            window.game.aimPos = {
+              x: Math.max(0, Math.min(canvas.width, mx)),
+              y: Math.max(0, Math.min(canvas.height, my))
+            };
+          }
           window.game.isShooting = true;
         }
       };
@@ -2139,6 +2169,13 @@ class UIManager {
       canvas.addEventListener('touchstart', (e) => {
         if (!window.game || window.game.state !== 'PLAYING') return;
         e.preventDefault();
+        if (e.touches && e.touches.length === 2) {
+          canvasTouchId = null;
+          lastTouchPos = null;
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          pinchStartZoom = (typeof window.game.cameraZoom === 'number') ? window.game.cameraZoom : 1.0;
+          return;
+        }
         if (canvasTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
           const touch = e.changedTouches[0];
           canvasTouchId = touch.identifier;
@@ -2148,8 +2185,18 @@ class UIManager {
       }, { passive: false });
 
       canvas.addEventListener('touchmove', (e) => {
-        if (!window.game || window.game.state !== 'PLAYING' || canvasTouchId === null) return;
+        if (!window.game || window.game.state !== 'PLAYING') return;
         e.preventDefault();
+        if (e.touches && e.touches.length === 2 && pinchStartDist > 10) {
+          const dist = getTouchDist(e.touches[0], e.touches[1]);
+          const ratio = dist / pinchStartDist;
+          const nextZoom = Math.max(0.85, Math.min(2.4, pinchStartZoom * ratio));
+          window.game.cameraZoom = nextZoom;
+          const mobScopeBtn = document.getElementById('mobile-btn-scope');
+          if (mobScopeBtn) mobScopeBtn.classList.toggle('active', nextZoom > 1.15 || window.game.isScoped);
+          return;
+        }
+        if (canvasTouchId === null) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
           if (e.changedTouches[i].identifier === canvasTouchId) {
             applyCanvasTouch(e.changedTouches[i]);
@@ -2159,6 +2206,9 @@ class UIManager {
       }, { passive: false });
 
       const endCanvasTouch = (e) => {
+        if (e.touches && e.touches.length < 2) {
+          pinchStartDist = 0;
+        }
         if (canvasTouchId === null) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
           if (e.changedTouches[i].identifier === canvasTouchId) {
@@ -2241,7 +2291,8 @@ class UIManager {
 
   checkMobileOrientation() {
     if (!this.mobileRotateHint) return;
-    const isMobile = window.innerWidth <= 900 || ('ontouchstart' in window);
+    const isMobileUA = typeof navigator !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+    const isMobile = window.innerWidth <= 900 || isMobileUA;
     const isPortrait = window.innerHeight > window.innerWidth;
 
     if (isMobile && isPortrait && !this.rotateHintDismissed) {

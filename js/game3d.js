@@ -25,12 +25,9 @@ class Game3DEngine {
     this.arenaHeight = 3600;
     this.worldScale = 0.1; // Scale factor from 2D coordinates to 3D scene units
 
-    // Mobile GPU detection for fast rendering & zero freezes
-    this.isMobile = typeof window !== 'undefined' && (
-      ('ontouchstart' in window) ||
-      (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
-      window.innerWidth <= 950
-    );
+    // Mobile GPU detection for fast rendering & zero freezes (strictly phones/tablets, not touchscreen laptops)
+    const isMobileUA = typeof navigator !== 'undefined' && /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+    this.isMobile = typeof window !== 'undefined' && (isMobileUA || window.innerWidth <= 950);
     this.renderWidth = this.isMobile ? 854 : 1280;
     this.renderHeight = this.isMobile ? 480 : 720;
 
@@ -7252,8 +7249,10 @@ class Game3DEngine {
         const scopeCfg = (typeof getScopeConfig === 'function') ? getScopeConfig(equippedScopeId) : { zoom: 1 };
         const zoomMult = isScoped ? (scopeCfg.zoom || 1) : 1;
 
-        // Realistic optical sniper magnification (FOV never drops below 18°):
-        const targetFov = isScoped ? (zoomMult === 1 ? 68 : Math.max(18.0, 75 / (1 + (zoomMult - 1) * 0.22))) : 75;
+        // Realistic optical sniper magnification (FOV never drops below 14°):
+        const pinchScale = (gameEngine && typeof gameEngine.cameraZoom === 'number' && gameEngine.cameraZoom > 1) ? gameEngine.cameraZoom : 1;
+        const baseScopedFov = zoomMult === 1 ? 52 : Math.max(16.0, 75 / (1 + (zoomMult - 1) * 0.22));
+        const targetFov = isScoped ? Math.max(14.0, baseScopedFov / Math.max(1, pinchScale * 0.85)) : Math.max(24.0, 75 / pinchScale);
 
         if (typeof this.currentFov !== 'number') this.currentFov = 75;
         this.currentFov += (targetFov - this.currentFov) * Math.min(1.0, delta * 16);
@@ -7369,8 +7368,9 @@ class Game3DEngine {
           const scopeBlend = this.tpsScopeLerp;
 
           // Target FOV: in 3P non-scoped is 65; when scoped transitions to true realistic sniper optic FOV
-          const normal3PFov = 65;
-          const scopedOpticFov = (zoomMult === 1) ? 68 : Math.max(18.0, 75 / (1 + (zoomMult - 1) * 0.22));
+          const pinchScale = (gameEngine && typeof gameEngine.cameraZoom === 'number' && gameEngine.cameraZoom > 1) ? gameEngine.cameraZoom : 1;
+          const normal3PFov = Math.max(24.0, 65 / pinchScale);
+          const scopedOpticFov = Math.max(14.0, ((zoomMult === 1) ? 52 : Math.max(16.0, 75 / (1 + (zoomMult - 1) * 0.22))) / Math.max(1, pinchScale * 0.85));
           const targetFov = isScoped ? scopedOpticFov : normal3PFov;
 
           if (typeof this.currentFov !== 'number') this.currentFov = normal3PFov;
@@ -7438,9 +7438,13 @@ class Game3DEngine {
         this.camera.lookAt(this.cameraTarget);
 
         const isSae = player && player.skinId === 'sae_itoshi';
-        const expectedFov = isSae ? 56 : (this.viewMode === 'action' ? 50 : (this.viewMode === 'cinematic' ? 46 : 42));
-        if (this.camera.fov !== expectedFov) {
-          this.camera.fov = expectedFov;
+        const baseExpectedFov = isSae ? 56 : (this.viewMode === 'action' ? 50 : (this.viewMode === 'cinematic' ? 46 : 42));
+        const isScopedTD = !!(gameEngine && gameEngine.isScoped);
+        const manualZoomTD = (gameEngine && typeof gameEngine.cameraZoom === 'number') ? gameEngine.cameraZoom : 1;
+        const zoomDiv = isScopedTD ? Math.max(1.55, manualZoomTD) : Math.max(0.75, manualZoomTD);
+        const targetTDFov = Math.max(16, Math.min(72, baseExpectedFov / zoomDiv));
+        if (Math.abs(this.camera.fov - targetTDFov) > 0.05) {
+          this.camera.fov += (targetTDFov - this.camera.fov) * Math.min(1.0, delta * 14);
           this.camera.updateProjectionMatrix();
         }
       }
