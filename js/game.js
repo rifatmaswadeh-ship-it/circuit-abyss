@@ -128,6 +128,7 @@ class GameEngine {
     this.arenaWidth = initSizeCfg.width;
     this.arenaHeight = initSizeCfg.height;
     this.initPillars();
+    this.initSpawnZones();
 
     // 3D WebGL Engine Integration
     this.is3DMode = (typeof saveManager !== 'undefined' && typeof saveManager.data.is3DMode === 'boolean') ? saveManager.data.is3DMode : true;
@@ -428,16 +429,63 @@ class GameEngine {
   }
 
   resetPillarsForWave(waveNum, totalCount) {
+    // 10 invisible big squares across the map: strictly 1 robot every 10s, 5 robots per square per wave
+    this.resetSpawnZonesForWave(waveNum);
     if (!this.pillars || this.pillars.length === 0) return;
-    const robotsPerPillar = Math.max(1, waveNum);
-    const quotaPerTower = Math.max(robotsPerPillar, Math.ceil(totalCount / this.pillars.length) + 2);
     this.pillars.forEach(p => {
       p.spawnTimer = 10000;
       p.spawnInterval = 10000;
       p.chargeProgress = 0;
       p.spawnFlash = 0;
       p.waveProduced = 0;
-      p.waveQuota = quotaPerTower;
+      p.waveQuota = 5;
+    });
+  }
+
+  /**
+   * Divides the arena into 10 invisible big rectangular sectors (5 columns x 2 rows).
+   * Each square spawns 1 zombie-emerging robot every 10 seconds, max 5 robots per wave.
+   */
+  initSpawnZones() {
+    const cols = 5;
+    const rows = 2;
+    const aw = this.arenaWidth || 6400;
+    const ah = this.arenaHeight || 3600;
+    const cellW = aw / cols;
+    const cellH = ah / rows;
+    this.spawnZones = [];
+    let idx = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        idx++;
+        this.spawnZones.push({
+          id: 'zone_' + idx,
+          col: c,
+          row: r,
+          x: c * cellW,
+          y: r * cellH,
+          w: cellW,
+          h: cellH,
+          centerX: (c + 0.5) * cellW,
+          centerY: (r + 0.5) * cellH,
+          spawnTimer: 10000,
+          spawnInterval: 10000,
+          waveProduced: 0,
+          waveQuota: 5
+        });
+      }
+    }
+  }
+
+  resetSpawnZonesForWave(waveNum) {
+    if (!this.spawnZones || this.spawnZones.length !== 10) {
+      this.initSpawnZones();
+    }
+    this.spawnZones.forEach(z => {
+      z.spawnTimer = 10000;
+      z.spawnInterval = 10000;
+      z.waveProduced = 0;
+      z.waveQuota = 5;
     });
   }
 
@@ -451,30 +499,27 @@ class GameEngine {
     this.activeBoss = null;
     this.activeBossConfig = null;
 
-    // Reset all 15 Tower Spawners (10000ms base) with expanded quota to accommodate large robot battalions
-    const robotsPerPillar = Math.max(1, waveNum);
+    // 10 Invisible Big Map Squares x 5 Robots per Wave = 50 Max Wave Target (1 every 10 seconds per square)
     const diff = DIFFICULTY_CONFIG[this.difficulty] || DIFFICULTY_CONFIG.medium;
+    const zoneTotalTarget = 50; // 10 invisible big zones * 5 robots per wave
 
     // ================= 1. CAMPAIGN MODE (6 Structured Waves) =================
     if (this.gameMode === 'campaign') {
       const isBossWave = (waveNum === 3 || waveNum === 6);
-      const baseWaveTarget = 15 * robotsPerPillar;
-      const count = Math.max(baseWaveTarget, Math.round(baseWaveTarget * (diff ? diff.countMultiplier : 1)));
+      const count = zoneTotalTarget;
 
       this.resetPillarsForWave(waveNum, count);
 
       if (waveNum === 1) {
-        // Wave 1: 15 robots gentle start (Primarily Ground Assault, Arachnid Scuttlers & Shotguns, with few scout drones)
         for (let i = 0; i < count; i++) {
           const roll = Math.random();
-          if (roll < 0.07) this.waveRobotsToSpawn.push(ENEMY_TYPES.SCOUT);
-          else if (roll < 0.12) this.waveRobotsToSpawn.push(ENEMY_TYPES.NANO);
-          else if (roll < 0.55) this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
+          if (roll < 0.06) this.waveRobotsToSpawn.push(ENEMY_TYPES.SCOUT);
+          else if (roll < 0.10) this.waveRobotsToSpawn.push(ENEMY_TYPES.NANO);
+          else if (roll < 0.56) this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
           else if (roll < 0.80) this.waveRobotsToSpawn.push(ENEMY_TYPES.SPIDER);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
         }
       } else if (waveNum === 2) {
-        // Wave 2: 30 robots (Heavily weighted to Ground Infantry: Assault, Spiders, Shotguns, Teslas, Rockets; minimal flying)
         for (let i = 0; i < count; i++) {
           const roll = Math.random();
           if (roll < 0.05) this.waveRobotsToSpawn.push(ENEMY_TYPES.SCOUT);
@@ -486,29 +531,27 @@ class GameEngine {
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.ROCKET);
         }
       } else if (waveNum === 3) {
-        // Wave 3: 50 robots minimum (1 Mid-Boss Goliath + Snipers, Shotguns, Teslas & Homing)
         const bossConfig = BOSS_ARCHETYPES.goliath;
         this.activeBossConfig = bossConfig;
         if (window.audio) audio.playBossAlarm();
         particleSystem.createFloatingText(this.canvas.width / 2, 120, `⚠️ MID-BOSS: ${bossConfig.nameEn} ⚠️`, '#ffe600', 22);
         this.waveRobotsToSpawn.push(bossConfig);
-        
+
         const supportCount = count - 1;
         for (let i = 0; i < supportCount; i++) {
           const roll = Math.random();
-          if (roll < 0.22) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
-          else if (roll < 0.40) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
-          else if (roll < 0.58) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
+          if (roll < 0.12) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
+          else if (roll < 0.36) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
+          else if (roll < 0.56) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
           else if (roll < 0.74) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
           else if (roll < 0.88) this.waveRobotsToSpawn.push(ENEMY_TYPES.ROCKET);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
         }
       } else if (waveNum === 4) {
-        // Wave 4: 60 robots minimum (King Snipers, Homing Missiles, Vortex Mechs, and Shields)
         for (let i = 0; i < count; i++) {
           const roll = Math.random();
           if (roll < 0.20) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
-          else if (roll < 0.38) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
+          else if (roll < 0.34) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
           else if (roll < 0.54) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
           else if (roll < 0.70) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
           else if (roll < 0.84) this.waveRobotsToSpawn.push(ENEMY_TYPES.SPIDER);
@@ -516,7 +559,6 @@ class GameEngine {
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
         }
       } else if (waveNum === 5) {
-        // Wave 5: 70 robots minimum (Vortex Gravity Wells, King Snipers, Heavy Artillery & Titans)
         for (let i = 0; i < count; i++) {
           const roll = Math.random();
           if (roll < 0.18) this.waveRobotsToSpawn.push(ENEMY_TYPES.VORTEX);
@@ -528,7 +570,6 @@ class GameEngine {
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.TITAN);
         }
       } else if (waveNum >= 6) {
-        // Wave 6+: 80 robots minimum (1 Final Boss + Elite Army with all player weapon soldiers)
         const bossConfig = BOSS_ARCHETYPES.hydra;
         this.activeBossConfig = bossConfig;
         if (window.audio) audio.playBossAlarm();
@@ -562,17 +603,13 @@ class GameEngine {
     // ================= 2. ENDLESS SURVIVAL MODE =================
     else if (this.gameMode === 'endless') {
       const isBossWave = (waveNum % 3 === 0);
-      const robotsPerPillar = Math.max(1, waveNum);
-      const baseWaveTarget = 15 * robotsPerPillar;
-      const totalCount = Math.max(baseWaveTarget, Math.round(baseWaveTarget * diff.countMultiplier));
+      const totalCount = zoneTotalTarget;
       this.resetPillarsForWave(waveNum, totalCount);
 
       if (isBossWave) {
         const bossIndex = Math.floor((waveNum / 3) - 1) % 4;
         const bossKeys = ['goliath', 'hydra', 'apex', 'overlord'];
         const baseBoss = BOSS_ARCHETYPES[bossKeys[bossIndex]];
-        
-        // Scale boss HP with endless progression
         const endlessCycle = Math.floor(waveNum / 12);
         const cycleScale = 1.0 + endlessCycle * 0.4 + (waveNum * 0.05);
 
@@ -590,7 +627,6 @@ class GameEngine {
           this.waveRobotsToSpawn.push(types[Math.floor(Math.random() * types.length)]);
         }
       } else {
-        // Regular Endless Swarm (30, 40, 50, 60...) with abundant Ground Mechs, Snipers, Rockets & Player-Weapon Soldiers
         const pool = [ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.SCOUT];
         if (waveNum >= 2) pool.push(ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.SPIDER);
         if (waveNum >= 3) pool.push(ENEMY_TYPES.SHIELD, ENEMY_TYPES.MIRROR_SHIELD, ENEMY_TYPES.HOMING);
@@ -624,10 +660,7 @@ class GameEngine {
       particleSystem.createFloatingText(this.canvas.width / 2, 120, `👑 BOSS ${waveNum}/4: ${bossConfig.nameEn} 👑`, '#ffe600', 24);
       this.waveRobotsToSpawn.push(bossConfig);
 
-      // Support ground mechs: 15 pillars * wave quota
-      const robotsPerPillar = Math.max(1, waveNum);
-      const baseWaveTarget = 15 * robotsPerPillar;
-      const totalWaveCount = Math.max(baseWaveTarget, Math.round(baseWaveTarget * diff.countMultiplier));
+      const totalWaveCount = zoneTotalTarget;
       this.resetPillarsForWave(waveNum, totalWaveCount);
       const supportCount = totalWaveCount - 1;
       const groundSupportPool = [ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.ROCKET];
@@ -688,23 +721,16 @@ class GameEngine {
     }
   }
 
-  // Spawn robots at wave start: few at first (e.g. 3 in Wave 1), increasing in later waves
+  // Spawn 1 zombie-emerging robot inside each of the 10 invisible big map squares at wave start
   spawnInitialWaveBots() {
-    if (!this.pillars || this.pillars.length === 0) return;
+    if (!this.spawnZones || this.spawnZones.length !== 10) {
+      this.initSpawnZones();
+    }
     if (this.gameMode === 'online_ffa' || this.gameMode === 'online_1v1' || this.gameMode === 'pvp_duel') return;
 
-    // Enhanced initial presence: Wave 1 starts with 9 robots immediately across towers, Wave 2 with 11, Wave 3+ with 13-15
-    const initialCount = Math.min(this.pillars.length, Math.max(9, 7 + this.currentWave * 2));
-
-    // Choose outer pillars first so initial enemies spawn far away from the player
-    const spawnPillars = [];
-    for (let i = this.pillars.length - 1; i >= 0 && spawnPillars.length < initialCount; i--) {
-      spawnPillars.push(this.pillars[i]);
-    }
-
-    for (let i = 0; i < spawnPillars.length; i++) {
-      const tower = spawnPillars[i];
-      if (typeof tower.waveQuota === 'number' && tower.waveQuota > 0 && tower.waveProduced >= tower.waveQuota) continue;
+    for (let i = 0; i < this.spawnZones.length; i++) {
+      const zone = this.spawnZones[i];
+      if ((zone.waveProduced || 0) >= (zone.waveQuota || 5)) continue;
 
       let robotConfig = null;
       if (this.waveRobotsToSpawn && this.waveRobotsToSpawn.length > 0) {
@@ -714,21 +740,10 @@ class GameEngine {
       }
 
       if (robotConfig) {
-        this.spawnEnemyAtTower(tower, robotConfig);
-        tower.spawnFlash = 1.0;
-        tower.totalProduced = (tower.totalProduced || 0) + 1;
-        tower.waveProduced = (tower.waveProduced || 0) + 1;
+        this.spawnEnemyInZone(zone, robotConfig);
+        zone.waveProduced = (zone.waveProduced || 0) + 1;
       }
-      tower.spawnTimer = tower.spawnInterval || 10000;
-      tower.chargeProgress = 0;
-    }
-
-    // Reset remaining pillars
-    for (let i = 0; i < this.pillars.length; i++) {
-      if (!spawnPillars.includes(this.pillars[i])) {
-        this.pillars[i].spawnTimer = this.pillars[i].spawnInterval || 10000;
-        this.pillars[i].chargeProgress = 0;
-      }
+      zone.spawnTimer = zone.spawnInterval || 10000;
     }
   }
 
@@ -840,8 +855,9 @@ class GameEngine {
       particleSystem.decals = [];
     }
 
-    // Recalculate 24 spawn pillars
+    // Recalculate scenic pillars and 10 invisible big spawn zones
     this.initPillars();
+    this.initSpawnZones();
 
     // Re-clamp player inside new bounds
     if (this.player) {
@@ -1144,7 +1160,7 @@ class GameEngine {
     return picked;
   }
 
-  // Sci-Fi Towers Production Engine: 15 towers produce robots every 10 seconds according to wave quota
+  // 10 Invisible Big Map Squares Spawner Engine: 1 zombie-emerging robot every 10s per square, 5 per wave
   updateTowerSpawners(deltaTime, gameSpeed, currentTime) {
     // 1v1 and Online multiplayer modes are strictly human-only (NO ROBOTS)
     if (this.gameMode === 'online_ffa' || this.gameMode === 'online_1v1' || this.gameMode === 'pvp_duel') {
@@ -1154,89 +1170,63 @@ class GameEngine {
       return;
     }
 
-    if (!this.pillars || this.pillars.length === 0) return;
+    if (!this.spawnZones || this.spawnZones.length !== 10) {
+      this.initSpawnZones();
+    }
 
     const isIsagi = this.player && (this.player.skinId === 'isagi_yoichi' || this.player.skinId === 'isagi_puzzle');
     const activePredictions = [];
 
-    // Process every single tower independently (10 seconds per tower)
-    for (let i = 0; i < this.pillars.length; i++) {
-      const tower = this.pillars[i];
+    for (let i = 0; i < this.spawnZones.length; i++) {
+      const zone = this.spawnZones[i];
+      const quota = (typeof zone.waveQuota === 'number' && zone.waveQuota > 0) ? zone.waveQuota : 5;
+      const quotaReached = ((zone.waveProduced || 0) >= quota);
 
-      // Decay spawn flash FX
-      if (tower.spawnFlash > 0) {
-        tower.spawnFlash = Math.max(0, tower.spawnFlash - (deltaTime * 0.003));
-      }
-
-      // Check if tower has already reached its wave quota
-      const hasQuota = (typeof tower.waveQuota === 'number' && tower.waveQuota > 0);
-      const quotaReached = hasQuota && ((tower.waveProduced || 0) >= tower.waveQuota);
-
-      if (quotaReached && this.gameMode !== 'sandbox') {
-        tower.chargeProgress = 0;
+      if (quotaReached && this.gameMode !== 'sandbox' && this.gameMode !== 'time_attack') {
         continue;
       }
 
-      tower.spawnTimer -= (deltaTime * gameSpeed);
-      const interval = tower.spawnInterval || 10000;
-      tower.chargeProgress = Math.max(0, Math.min(1, 1 - (tower.spawnTimer / interval)));
+      zone.spawnTimer -= (deltaTime * gameSpeed);
+      const interval = zone.spawnInterval || 10000;
 
-      // Meta-Vision: If Isagi skin is selected, project tactical prediction radar to towers nearing spawn
-      if (isIsagi && tower.spawnTimer <= 3000 && activePredictions.length < 6) {
+      if (isIsagi && zone.spawnTimer <= 3000 && activePredictions.length < 5) {
         activePredictions.push({
-          id: 'pred_' + tower.id,
+          id: 'pred_' + zone.id,
           config: (this.waveRobotsToSpawn.length > 0 ? this.waveRobotsToSpawn[0] : this.getEnemyTypeForCurrentWave()),
           isBoss: false,
-          x: tower.x,
-          y: tower.y,
-          timer: Math.max(0, tower.spawnTimer),
+          x: zone.centerX,
+          y: zone.centerY,
+          timer: Math.max(0, zone.spawnTimer),
           maxTimer: interval,
           pulseAngle: (currentTime * 0.005) + i
         });
       }
 
-      // Exact 10-Second Tower Production Surge
-      if (tower.spawnTimer <= 0) {
+      // Exact 10-Second Spawn per Invisible Big Square (1 robot, NO mass overflow)
+      if (zone.spawnTimer <= 0) {
         let robotConfig = null;
 
         if (this.gameMode === 'sandbox') {
-          // Sandbox continuous production (capped at 80 alive enemies for dense warfare)
-          if (this.enemies.length < 80) {
+          if (this.enemies.length < 30) {
             robotConfig = this.getEnemyTypeForCurrentWave();
           }
         } else if (this.gameMode === 'time_attack') {
-          if (this.enemies.length < 80) {
+          if (this.enemies.length < 30) {
             if (this.waveRobotsToSpawn.length === 0) {
               this.refillTimeAttackWave();
             }
             robotConfig = this.waveRobotsToSpawn.shift() || this.getEnemyTypeForCurrentWave();
           }
         } else {
-          // Campaign, Endless, and Boss Rush modes
-          if (this.waveRobotsToSpawn.length > 0) {
-            robotConfig = this.waveRobotsToSpawn.shift();
-          }
+          robotConfig = (this.waveRobotsToSpawn.length > 0) ? this.waveRobotsToSpawn.shift() : this.getEnemyTypeForCurrentWave();
         }
 
         if (robotConfig) {
-          this.spawnEnemyAtTower(tower, robotConfig);
-          tower.spawnFlash = 1.0;
-          tower.totalProduced = (tower.totalProduced || 0) + 1;
-          tower.waveProduced = (tower.waveProduced || 0) + 1;
-
-          // Double deployment surge: If queue has high enemy backlog, deploy secondary robot
-          if (this.waveRobotsToSpawn.length > 8 && this.enemies.length < 60) {
-            const extraCfg = this.waveRobotsToSpawn.shift();
-            if (extraCfg) {
-              this.spawnEnemyAtTower(tower, extraCfg);
-              tower.totalProduced = (tower.totalProduced || 0) + 1;
-              tower.waveProduced = (tower.waveProduced || 0) + 1;
-            }
-          }
+          this.spawnEnemyInZone(zone, robotConfig);
+          zone.waveProduced = (zone.waveProduced || 0) + 1;
         }
 
-        // Reset this tower's production timer to exactly 10 seconds (10000ms)
-        tower.spawnTimer = tower.spawnInterval || 10000;
+        zone.spawnTimer = zone.spawnInterval || 10000;
       }
     }
 
@@ -1244,38 +1234,50 @@ class GameEngine {
       this.predictedSpawns = activePredictions;
       if (activePredictions.length > 0 && (!this.lastMetaVisionAlert || currentTime - this.lastMetaVisionAlert > 4500)) {
         this.lastMetaVisionAlert = currentTime;
-        particleSystem.createFloatingText(this.player.x, this.player.y - 38, '🧩 META VISION: PREDICTING TOWER SPAWNS! 👁️', '#00ff88', 16);
+        particleSystem.createFloatingText(this.player.x, this.player.y - 38, '🧩 META VISION: PREDICTING EMERGENCE! 👁️', '#00ff88', 16);
       }
     } else {
       this.predictedSpawns = [];
     }
   }
 
-  // Spawn robot directly at tower location with sci-fi energy shockwave
-  spawnEnemyAtTower(tower, config) {
+  // Spawn 1 zombie-emerging robot from underground at a walkable location inside one of the 10 invisible big zones
+  spawnEnemyInZone(zone, config) {
     if (config.type === 'sniper' && this.enemies.some(e => e.type === 'sniper' && !e.dead)) {
-      config = ENEMY_TYPES.ROCKET;
+      config = ENEMY_TYPES.ASSAULT;
     }
 
-    let sx = null, sy = null;
-    if (config.type !== 'sniper') {
-      const angle = Math.random() * Math.PI * 2;
-      const offset = 12 + Math.random() * 20;
-      sx = Math.max(80, Math.min(this.arenaWidth - 80, tower.x + Math.cos(angle) * offset));
-      sy = Math.max(80, Math.min(this.arenaHeight - 80, tower.y + Math.sin(angle) * offset));
+    const pad = 70;
+    const minX = Math.max(pad, zone.x + pad);
+    const maxX = Math.min((this.arenaWidth || 6400) - pad, zone.x + zone.w - pad);
+    const minY = Math.max(pad, zone.y + pad);
+    const maxY = Math.min((this.arenaHeight || 3600) - pad, zone.y + zone.h - pad);
+
+    let sx = minX + Math.random() * Math.max(10, maxX - minX);
+    let sy = minY + Math.random() * Math.max(10, maxY - minY);
+    if (this.player) {
+      for (let tries = 0; tries < 6; tries++) {
+        const candX = minX + Math.random() * Math.max(10, maxX - minX);
+        const candY = minY + Math.random() * Math.max(10, maxY - minY);
+        if (Math.hypot(candX - this.player.x, candY - this.player.y) >= 340) {
+          sx = candX;
+          sy = candY;
+          break;
+        }
+      }
     }
 
     this.spawnEnemy(config, sx, sy);
+  }
 
-    particleSystem.createShockwave(tower.x, tower.y, '#00f0ff', 48, 6);
-    particleSystem.createExplosion(tower.x, tower.y, config.color || '#00f0ff', 24, 6);
-
-    if (window.audio && typeof audio.playTowerSpawn === 'function') {
-      audio.playTowerSpawn();
+  // Legacy wrapper delegating tower spawns into underground emergence
+  spawnEnemyAtTower(tower, config) {
+    if (config.type === 'sniper' && this.enemies.some(e => e.type === 'sniper' && !e.dead)) {
+      config = ENEMY_TYPES.ASSAULT;
     }
-    if (window.ui) {
-      window.ui.updateWaveHUD();
-    }
+    const sx = Math.max(80, Math.min(this.arenaWidth - 80, tower.x + (Math.random() - 0.5) * 80));
+    const sy = Math.max(80, Math.min(this.arenaHeight - 80, tower.y + (Math.random() - 0.5) * 80));
+    this.spawnEnemy(config, sx, sy);
   }
 
   // Dedicated 30-Second Sniper Spawner (At most 1 sniper robot alive in the battlefield)
