@@ -1339,7 +1339,13 @@
       profileCooldownErr: '⏳ لا يمكن تغيير الاسم إلا كل 30 يوماً! المتبقي: {days} يوم.',
       profileFavSavedToast: '⭐ تم تحديث الشخصية المفضلة بنجاح!',
       transferSuccessToast: '🎉 تم استرداد الحساب وحفظه على هذا الجهاز بنجاح!',
-      transferFailToast: '⚠️ الاسم أو المعرف غير صحيح!'
+      transferFailToast: '⚠️ الاسم أو المعرف غير صحيح!',
+      createRoomBtn: 'إنشاء غرفة',
+      roomCodeLabel: 'الكود:',
+      waitingFriendRoom: 'بانتظار دخول صديقك بالكود للعب معاً...',
+      joinRoomBtn: 'دخول غرفة',
+      roomCreatedToast: '🏠 تم إنشاء الغرفة! الكود: {code}',
+      roomLaunchedToast: '🔥 دخلتما الغرفة [{code}] معاً! استمتعا بالقتال!'
     },
     en: {
       profileBtn: 'Profile',
@@ -1371,16 +1377,22 @@
       profileCooldownErr: '⏳ Name can only change every 30 days! {days} day(s) left.',
       profileFavSavedToast: '⭐ Favorite character updated!',
       transferSuccessToast: '🎉 Account recovered & saved to this device!',
-      transferFailToast: '⚠️ Invalid Name or Player ID!'
+      transferFailToast: '⚠️ Invalid Name or Player ID!',
+      createRoomBtn: 'Create Room',
+      roomCodeLabel: 'Code:',
+      waitingFriendRoom: 'Waiting for your friend to enter code to play together...',
+      joinRoomBtn: 'Join Room',
+      roomCreatedToast: '🏠 Room Created! Code: {code}',
+      roomLaunchedToast: '🔥 Entered Room [{code}] together!'
     },
-    es: { profileBtn: 'Perfil', profileModalTitle: 'Perfil', chooseNameTenPrompt: 'Elige un nombre de 10 caracteres o menos', haveAccountBtn: 'Ya tengo cuenta', enterNameLabel: 'Ingresa Nombre', enterIdLabel: 'Ingresa ID' },
-    fr: { profileBtn: 'Profil', profileModalTitle: 'Profil', chooseNameTenPrompt: 'Choisissez un nom de 10 caractères ou moins', haveAccountBtn: 'J\'ai déjà un compte', enterNameLabel: 'Entrez le nom', enterIdLabel: 'Entrez l\'ID' },
-    ja: { profileBtn: 'プロフィール', profileModalTitle: 'プレイヤー設定', chooseNameTenPrompt: '10文字以内の名前を入力してください', haveAccountBtn: 'アカウントをお持ちの方', enterNameLabel: '名前を入力', enterIdLabel: 'IDを入力' },
-    de: { profileBtn: 'Profil', profileModalTitle: 'Spielerprofil', chooseNameTenPrompt: 'Wähle einen Namen (max. 10 Zeichen)', haveAccountBtn: 'Ich habe ein Konto', enterNameLabel: 'Name eingeben', enterIdLabel: 'ID eingeben' },
-    tr: { profileBtn: 'Profil', profileModalTitle: 'Oyuncu Profili', chooseNameTenPrompt: '10 karakter veya daha kısa bir ad seç', haveAccountBtn: 'Hesabım Var', enterNameLabel: 'Adı Gir', enterIdLabel: 'Kimliği Gir' },
-    pt: { profileBtn: 'Perfil', profileModalTitle: 'Perfil do Jogador', chooseNameTenPrompt: 'Escolha um nome de até 10 caracteres', haveAccountBtn: 'Já Tenho Conta', enterNameLabel: 'Digite o Nome', enterIdLabel: 'Digite o ID' },
-    ru: { profileBtn: 'Профиль', profileModalTitle: 'Профиль игрока', chooseNameTenPrompt: 'Выберите имя до 10 символов', haveAccountBtn: 'У меня есть аккаунт', enterNameLabel: 'Введите имя', enterIdLabel: 'Введите ID' },
-    ko: { profileBtn: '프로필', profileModalTitle: '플레이어 프로필', chooseNameTenPrompt: '10자 이하의 이름을 선택하세요', haveAccountBtn: '계정이 있습니다', enterNameLabel: '이름 입력', enterIdLabel: 'ID 입력' }
+    es: { profileBtn: 'Perfil', profileModalTitle: 'Perfil', chooseNameTenPrompt: 'Elige un nombre de 10 caracteres o menos', haveAccountBtn: 'Ya tengo cuenta', enterNameLabel: 'Ingresa Nombre', enterIdLabel: 'Ingresa ID', createRoomBtn: 'Crear Sala', joinRoomBtn: 'Unirse a Sala' },
+    fr: { profileBtn: 'Profil', profileModalTitle: 'Profil', chooseNameTenPrompt: 'Choisissez un nom de 10 caractères ou moins', haveAccountBtn: 'J\'ai déjà un compte', enterNameLabel: 'Entrez le nom', enterIdLabel: 'Entrez l\'ID', createRoomBtn: 'Créer Salon', joinRoomBtn: 'Rejoindre Salon' },
+    ja: { profileBtn: 'プロフィール', profileModalTitle: 'プレイヤー設定', chooseNameTenPrompt: '10文字以内の名前を入力してください', haveAccountBtn: 'アカウントをお持ちの方', enterNameLabel: '名前を入力', enterIdLabel: 'IDを入力', createRoomBtn: 'ルーム作成', joinRoomBtn: 'ルーム参加' },
+    de: { profileBtn: 'Profil', profileModalTitle: 'Spielerprofil', chooseNameTenPrompt: 'Wähle einen Namen (max. 10 Zeichen)', haveAccountBtn: 'Ich habe ein Konto', enterNameLabel: 'Name eingeben', enterIdLabel: 'ID eingeben', createRoomBtn: 'Raum erstellen', joinRoomBtn: 'Beitreten' },
+    tr: { profileBtn: 'Profil', profileModalTitle: 'Oyuncu Profili', chooseNameTenPrompt: '10 karakter veya daha kısa bir ad seç', haveAccountBtn: 'Hesabım Var', enterNameLabel: 'Adı Gir', enterIdLabel: 'Kimliği Gir', createRoomBtn: 'Oda Oluştur', joinRoomBtn: 'Odaya Katıl' },
+    pt: { profileBtn: 'Perfil', profileModalTitle: 'Perfil do Jogador', chooseNameTenPrompt: 'Escolha um nome de até 10 caracteres', haveAccountBtn: 'Já Tenho Conta', enterNameLabel: 'Digite o Nome', enterIdLabel: 'Digite o ID', createRoomBtn: 'Criar Sala', joinRoomBtn: 'Entrar na Sala' },
+    ru: { profileBtn: 'Профиль', profileModalTitle: 'Профиль игрока', chooseNameTenPrompt: 'Выберите имя до 10 символов', haveAccountBtn: 'У меня есть аккаунт', enterNameLabel: 'Введите имя', enterIdLabel: 'Введите ID', createRoomBtn: 'Создать комнату', joinRoomBtn: 'Войти в комнату' },
+    ko: { profileBtn: '프로필', profileModalTitle: '플레이어 프로필', chooseNameTenPrompt: '10자 이하의 이름을 선택하세요', haveAccountBtn: '계정이 있습니다', enterNameLabel: '이름 입력', enterIdLabel: 'ID 입력', createRoomBtn: '방 만들기', joinRoomBtn: '방 입장' }
   };
 
   const TRANSLATIONS_BY_LANG = {

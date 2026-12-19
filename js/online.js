@@ -26,6 +26,8 @@ class NetworkManager {
     this.matchmakingInterval = null;
     this.lastSyncTime = 0;
     this.pendingInvite = null;
+    this.pendingRoomAction = null;
+    this.activePrivateRoomCode = null;
     this.isOfflineSimulation = false;
 
     this.initProfile();
@@ -58,6 +60,15 @@ class NetworkManager {
         this.isReconnecting = false;
         console.log("🌐 Connected to Cyber Vanguard Multiplayer Server!");
         this.auth();
+        if (this.pendingRoomAction) {
+          const act = this.pendingRoomAction;
+          this.pendingRoomAction = null;
+          if (act.type === 'CREATE_PRIVATE_ROOM') {
+            this.send('CREATE_PRIVATE_ROOM');
+          } else if (act.type === 'JOIN_PRIVATE_ROOM' && act.roomCode) {
+            this.send('JOIN_PRIVATE_ROOM', { roomCode: act.roomCode });
+          }
+        }
         if (window.ui && typeof window.ui.updateOnlineStatusBadge === 'function') {
           window.ui.updateOnlineStatusBadge(true);
         }
@@ -236,6 +247,31 @@ class NetworkManager {
     }
     this.send('JOIN_FFA_ARENA');
     if (window.ui) window.ui.showToast('🚀 جاري دخول ساحة الطور الجماعي (بشر فقط 👤)...', '#00ff88');
+  }
+
+  createPrivateRoom() {
+    if (!this.isConnected) {
+      this.pendingRoomAction = { type: 'CREATE_PRIVATE_ROOM' };
+      this.connect();
+      if (window.ui) window.ui.showToast('🔌 جاري الاتصال بالسيرفر لإنشاء الغرفة...', '#ffe600');
+      return;
+    }
+    this.send('CREATE_PRIVATE_ROOM');
+  }
+
+  joinPrivateRoom(rawCode) {
+    const cleanCode = String(rawCode || '').trim().toUpperCase();
+    if (!cleanCode) {
+      if (window.ui) window.ui.showToast('⚠️ أدخل كود الغرفة أولاً!', '#ff3366');
+      return;
+    }
+    if (!this.isConnected) {
+      this.pendingRoomAction = { type: 'JOIN_PRIVATE_ROOM', roomCode: cleanCode };
+      this.connect();
+      if (window.ui) window.ui.showToast('🔌 جاري الاتصال بالسيرفر لدخول الغرفة...', '#ffe600');
+      return;
+    }
+    this.send('JOIN_PRIVATE_ROOM', { roomCode: cleanCode });
   }
 
   startOfflineSimulatedArena(mode = 'online_ffa') {
@@ -482,6 +518,63 @@ class NetworkManager {
 
         if (window.game) {
           window.game.startOnline1v1Match(msg.spawn, msg.opponent, msg.role);
+        }
+        break;
+      }
+
+      // Private Room Created -> Display Generated Room Code for Host
+      case 'PRIVATE_ROOM_CREATED': {
+        this.currentRoomId = msg.roomId;
+        this.activePrivateRoomCode = msg.roomCode;
+        if (window.ui && typeof window.ui.onPrivateRoomCreated === 'function') {
+          window.ui.onPrivateRoomCreated(msg.roomCode);
+        }
+        break;
+      }
+
+      // Private Room Error (wrong or expired code)
+      case 'PRIVATE_ROOM_ERROR': {
+        if (window.ui) {
+          window.ui.showToast(`⚠️ ${msg.reason || 'كود الغرفة غير صحيح!'}`, '#ff3366');
+        }
+        break;
+      }
+
+      // Private Room Launch (Both Host & Friend enter match simultaneously!)
+      case 'PRIVATE_ROOM_LAUNCH': {
+        this.currentRoomId = msg.roomId;
+        this.activePrivateRoomCode = msg.roomCode;
+        this.currentRole = 'ffa';
+        this.remotePlayers.clear();
+
+        if (Array.isArray(msg.players)) {
+          msg.players.forEach(p => {
+            this.remotePlayers.set(p.id, {
+              id: p.id,
+              nickname: p.nickname,
+              skin: p.skin,
+              x: 400 + Math.random() * 500,
+              y: 300 + Math.random() * 400,
+              vx: 0,
+              vy: 0,
+              angle: 0,
+              hp: 250,
+              maxHp: 250,
+              shield: 100,
+              weaponId: 'blaster',
+              isShooting: false,
+              score: p.score || 0,
+              lastUpdate: performance.now()
+            });
+          });
+        }
+
+        if (window.audio) audio.playLevelUp();
+        if (window.ui && typeof window.ui.onPrivateRoomLaunch === 'function') {
+          window.ui.onPrivateRoomLaunch(msg.roomCode, this.remotePlayers.size + 1);
+        }
+        if (window.game) {
+          window.game.startOnlineFFAMatch(msg.scores);
         }
         break;
       }

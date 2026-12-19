@@ -198,8 +198,21 @@ const wss = new WebSocketServer({ server });
 // Memory Stores
 const clients = new Map(); // ws -> { id, nickname, skin, status, roomId, knownFriends: Set }
 const playersById = new Map(); // id -> ws
-const rooms = new Map(); // roomId -> { id, mode, players: Set(ws), p1Id, p2Id, scores: {}, state }
+const rooms = new Map(); // roomId -> { id, code?, mode, players: Set(ws), p1Id, p2Id, scores: {}, state }
+const privateRooms = new Map(); // CODE (6-char uppercase) -> roomId
 let matchmaking1v1Queue = []; // array of ws
+
+function generatePrivateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    if (!privateRooms.has(code)) return code;
+  }
+  return 'RM' + String(Date.now()).slice(-4);
+}
 
 function send(ws, type, data = {}) {
   if (ws && ws.readyState === WebSocket.OPEN) {
@@ -535,6 +548,140 @@ wss.on('connection', (ws) => {
           break;
         }
 
+        // 7B. Create Private Room with 6-Char Room Code
+        case 'CREATE_PRIVATE_ROOM': {
+          // Leave any prior room first cleanly
+          if (client.roomId && rooms.has(client.roomId)) {
+            const oldRoom = rooms.get(client.roomId);
+            oldRoom.players.delete(ws);
+            if (oldRoom.players.size === 0) {
+              if (oldRoom.code) privateRooms.delete(oldRoom.code);
+              rooms.delete(client.roomId);
+            }
+          }
+          if (!client.id) {
+            client.id = 'r10#rm' + String(Math.floor(1000 + Math.random() * 9000));
+            playersById.set(client.id, ws);
+          }
+
+          const code = generatePrivateRoomCode();
+          const roomId = 'priv_' + code;
+          const room = {
+            id: roomId,
+            code,
+            mode: 'online_ffa',
+            hostId: client.id,
+            players: new Set([ws]),
+            scores: { [client.id]: 0 },
+            state: 'WAITING'
+          };
+          rooms.set(roomId, room);
+          privateRooms.set(code, roomId);
+          client.roomId = roomId;
+          client.status = 'IN_PRIVATE_LOBBY';
+
+          send(ws, 'PRIVATE_ROOM_CREATED', {
+            roomCode: code,
+            roomId,
+            playerCount: 1
+          });
+          broadcastFriendStatusUpdate(client.id);
+          break;
+        }
+
+        // 7C. Join Private Room by Code -> Launch Host & Joiner Together!
+        case 'JOIN_PRIVATE_ROOM': {
+          const code = String(msg.roomCode || '').trim().toUpperCase();
+          const roomId = privateRooms.get(code);
+          const room = roomId ? rooms.get(roomId) : null;
+
+          if (!room) {
+            send(ws, 'PRIVATE_ROOM_ERROR', { reason: 'كود الغرفة غير صحيح أو الغرفة غير موجودة!' });
+            break;
+          }
+
+          // Clean stale closed sockets
+          for (const pWs of room.players) {
+            if (pWs.readyState !== WebSocket.OPEN) {
+              room.players.delete(pWs);
+            }
+          }
+
+          if (!client.id) {
+            client.id = 'j10#rm' + String(Math.floor(1000 + Math.random() * 9000));
+            playersById.set(client.id, ws);
+          }
+
+          const wasWaiting = (room.state === 'WAITING');
+          room.players.add(ws);
+          room.state = 'PLAYING';
+          client.roomId = roomId;
+          client.status = 'IN_FFA';
+          if (room.scores[client.id] === undefined) room.scores[client.id] = 0;
+
+          if (wasWaiting) {
+            // Launch ALL players in this room together at the exact same moment ("يفوتان مع بعض")!
+            for (const memberWs of room.players) {
+              if (memberWs.readyState !== WebSocket.OPEN) continue;
+              const mInfo = clients.get(memberWs);
+              if (mInfo) mInfo.status = 'IN_FFA';
+              const others = [];
+              for (const otherWs of room.players) {
+                if (otherWs !== memberWs && otherWs.readyState === WebSocket.OPEN) {
+                  const oInfo = clients.get(otherWs);
+                  if (oInfo && oInfo.id) {
+                    others.push({
+                      id: oInfo.id,
+                      nickname: oInfo.nickname,
+                      skin: oInfo.skin,
+                      score: room.scores[oInfo.id] || 0
+                    });
+                  }
+                }
+              }
+              send(memberWs, 'PRIVATE_ROOM_LAUNCH', {
+                roomId,
+                roomCode: code,
+                players: others,
+                scores: room.scores
+              });
+            }
+          } else {
+            // Room already active: send full snapshot to joiner, notify existing members
+            const existing = [];
+            for (const otherWs of room.players) {
+              if (otherWs !== ws && otherWs.readyState === WebSocket.OPEN) {
+                const oInfo = clients.get(otherWs);
+                if (oInfo && oInfo.id) {
+                  existing.push({
+                    id: oInfo.id,
+                    nickname: oInfo.nickname,
+                    skin: oInfo.skin,
+                    score: room.scores[oInfo.id] || 0
+                  });
+                }
+              }
+            }
+            send(ws, 'PRIVATE_ROOM_LAUNCH', {
+              roomId,
+              roomCode: code,
+              players: existing,
+              scores: room.scores
+            });
+            broadcastToRoom(roomId, 'FFA_PLAYER_JOINED', {
+              player: {
+                id: client.id,
+                nickname: client.nickname,
+                skin: client.skin,
+                score: 0
+              }
+            }, ws);
+          }
+
+          broadcastFriendStatusUpdate(client.id);
+          break;
+        }
+
         // 8. Real-time Movement & State Sync Packet
         case 'SYNC_STATE': {
           if (client.roomId) {
@@ -621,6 +768,7 @@ wss.on('connection', (ws) => {
                 playerId: client.id
               });
               if (room.players.size === 0) {
+                if (room.code) privateRooms.delete(room.code);
                 rooms.delete(client.roomId);
               }
             }
@@ -645,7 +793,10 @@ wss.on('connection', (ws) => {
         if (room) {
           room.players.delete(ws);
           broadcastToRoom(client.roomId, 'PLAYER_LEFT_MATCH', { playerId: client.id });
-          if (room.players.size === 0) rooms.delete(client.roomId);
+          if (room.players.size === 0) {
+            if (room.code) privateRooms.delete(room.code);
+            rooms.delete(client.roomId);
+          }
         }
       }
       if (client.id) {

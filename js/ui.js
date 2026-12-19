@@ -1089,6 +1089,7 @@ class UIManager {
     const btnHeaderProfile = document.getElementById('btn-header-profile');
     if (btnHeaderProfile) btnHeaderProfile.addEventListener('click', () => this.openProfileModal());
     this.bindProfileAndOnboardingEvents();
+    this.bindPrivateRoomEvents();
     const btnMenuSettings = document.getElementById('btn-menu-settings');
     if (btnMenuSettings) btnMenuSettings.addEventListener('click', () => this.openSettingsModal());
 
@@ -5016,6 +5017,70 @@ class UIManager {
         });
       }
     }
+  }
+
+  // ================= PRIVATE ROOMS (CREATE WITH CODE & JOIN TOGETHER) =================
+  bindPrivateRoomEvents() {
+    const btnCreate = document.getElementById('btn-create-private-room');
+    const btnCopy = document.getElementById('btn-copy-room-code');
+    const btnJoin = document.getElementById('btn-join-private-room');
+    const inputCode = document.getElementById('input-private-room-code');
+
+    if (btnCreate) {
+      btnCreate.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        if (typeof saveManager !== 'undefined' && typeof saveManager.hasProfileSetup === 'function' && !saveManager.hasProfileSetup()) {
+          this.openOnboardingModal();
+          return;
+        }
+        if (window.networkManager && typeof window.networkManager.createPrivateRoom === 'function') {
+          window.networkManager.createPrivateRoom();
+        }
+      });
+    }
+
+    if (btnCopy) {
+      btnCopy.addEventListener('click', () => {
+        const codeEl = document.getElementById('created-room-code-text');
+        const code = codeEl ? codeEl.textContent.trim() : '';
+        if (code && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => {
+            this.showToast('📋 ' + code, '#00ff88');
+          }).catch(() => this.showToast('🔑 ' + code, '#fde047'));
+        } else if (code) {
+          this.showToast('🔑 ' + code, '#fde047');
+        }
+      });
+    }
+
+    if (btnJoin && inputCode) {
+      btnJoin.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        if (typeof saveManager !== 'undefined' && typeof saveManager.hasProfileSetup === 'function' && !saveManager.hasProfileSetup()) {
+          this.openOnboardingModal();
+          return;
+        }
+        if (window.networkManager && typeof window.networkManager.joinPrivateRoom === 'function') {
+          window.networkManager.joinPrivateRoom(inputCode.value);
+        }
+      });
+    }
+  }
+
+  onPrivateRoomCreated(roomCode) {
+    const codeBox = document.getElementById('created-room-code-box');
+    const codeText = document.getElementById('created-room-code-text');
+    const waitStatus = document.getElementById('created-room-wait-status');
+    if (codeText) codeText.textContent = roomCode;
+    if (codeBox) codeBox.style.display = 'inline-flex';
+    if (waitStatus) waitStatus.style.display = 'block';
+    this.showToast(this.t('roomCreatedToast').replace('{code}', roomCode), '#00ff88');
+  }
+
+  onPrivateRoomLaunch(roomCode, playerCount) {
+    this.onOnlineMatchStart('online_ffa');
+    this.updateOnlineStatusBar(true, playerCount || 2, `غرفة ${roomCode}`);
+    this.showToast(this.t('roomLaunchedToast').replace('{code}', roomCode), '#00ff88');
   }
 }
 
