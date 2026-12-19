@@ -134,6 +134,7 @@ class GameEngine {
     try {
       this.engine3d = new Game3DEngine('arena-canvas-wrapper', canvasId);
       if (this.engine3d) {
+        this.engine3d.gameEngine = this;
         if (typeof this.engine3d.set3DMode === 'function') this.engine3d.set3DMode(this.is3DMode);
         if (typeof this.engine3d.applyMapConfig === 'function') this.engine3d.applyMapConfig(this.mapThemeId, this.mapSizeId);
       }
@@ -260,6 +261,14 @@ class GameEngine {
     this.gameMode = validModes.includes(savedMode) ? savedMode : 'campaign';
     const savedDiff = (typeof saveManager !== 'undefined' && saveManager.data.difficulty) ? saveManager.data.difficulty : 'medium';
     this.difficulty = DIFFICULTY_CONFIG[savedDiff] ? savedDiff : 'medium';
+
+    if (typeof saveManager !== 'undefined') {
+      const savedTheme = saveManager.getMapTheme();
+      const savedSize = saveManager.getMapSize();
+      if (savedTheme !== this.mapThemeId || savedSize !== this.mapSizeId) {
+        this.applyMapConfig(savedTheme, savedSize);
+      }
+    }
 
     // If online mode, directly join live online arena (works online and offline)
     if (this.gameMode === 'online_ffa' || this.gameMode === 'online_1v1') {
@@ -771,11 +780,17 @@ class GameEngine {
       sizeId = (typeof saveManager !== 'undefined' && saveManager.data.mapSize) ? saveManager.data.mapSize : 'giant';
     }
 
+    const themeChanged = (this.mapThemeId !== themeId);
     const sizeCfg = (typeof getMapSizeConfig === 'function') ? getMapSizeConfig(sizeId) : { width: 6400, height: 3600 };
     this.arenaWidth = sizeCfg.width;
     this.arenaHeight = sizeCfg.height;
     this.mapThemeId = themeId;
     this.mapSizeId = sizeId;
+    this._lastIdleDrawTime = 0;
+
+    if (themeChanged && typeof particleSystem !== 'undefined' && particleSystem.decals) {
+      particleSystem.decals = [];
+    }
 
     // Recalculate 24 spawn pillars
     this.initPillars();
@@ -797,6 +812,11 @@ class GameEngine {
     // Propagate to 3D Engine
     if (this.engine3d && typeof this.engine3d.applyMapConfig === 'function') {
       this.engine3d.applyMapConfig(themeId, sizeId);
+    }
+
+    // Force immediate visual redraw on canvas
+    if (this.state !== 'PLAYING' && typeof this.draw === 'function') {
+      this.draw();
     }
   }
 
@@ -836,7 +856,7 @@ class GameEngine {
   }
 
   getBridgeElevation(x, y) {
-    if (this.mapThemeId !== 'emerald_river_bridges' && this.mapThemeId !== 'nature_grass') return 0;
+    if (this.mapThemeId !== 'emerald_river_bridges') return 0;
     const bridges = this.getBridgesList();
     for (let i = 0; i < bridges.length; i++) {
       const b = bridges[i];
@@ -853,7 +873,7 @@ class GameEngine {
   }
 
   isPositionOnBridge(x, y, padding = 0) {
-    if (this.mapThemeId !== 'emerald_river_bridges' && this.mapThemeId !== 'nature_grass') return false;
+    if (this.mapThemeId !== 'emerald_river_bridges') return false;
     const bridges = this.getBridgesList();
     for (let i = 0; i < bridges.length; i++) {
       const b = bridges[i];
@@ -865,7 +885,7 @@ class GameEngine {
   }
 
   isPositionInRiver(x, y) {
-    if (this.mapThemeId !== 'emerald_river_bridges' && this.mapThemeId !== 'nature_grass') return false;
+    if (this.mapThemeId !== 'emerald_river_bridges') return false;
     const rcX = this.getRiverCenterX(y);
     const halfW = this.getRiverWidth() / 2;
     return Math.abs(x - rcX) <= halfW;
@@ -4022,7 +4042,7 @@ class GameEngine {
     ctx.fillStyle = bgFill;
     ctx.fillRect(visLeft, visTop, Math.max(1, visRight - visLeft), Math.max(1, visBottom - visTop));
 
-    if (this.mapThemeId === 'emerald_river_bridges' || this.mapThemeId === 'nature_grass') {
+    if (this.mapThemeId === 'emerald_river_bridges') {
       // ================= EMERALD RIVER & BRIDGES: 2D REALISTIC RIVER & BRIDGES =================
       const now = performance.now();
       const rW = this.getRiverWidth();
@@ -4286,30 +4306,151 @@ class GameEngine {
       });
 
     } else if (this.mapThemeId === 'nature_grass') {
-      // Realistic Nature Living Grassland Canvas
-      // Subtle grass meadow patches
-      ctx.fillStyle = 'rgba(46, 204, 113, 0.04)';
-      const patchSize = 320;
-      for (let px = 0; px < this.arenaWidth; px += patchSize) {
-        for (let py = 0; py < this.arenaHeight; py += patchSize) {
+      // ================= NATURE SANCTUARY DIORAMA (محمية الطبيعة) 2D =================
+      const now = performance.now();
+      const aw = this.arenaWidth;
+      const ah = this.arenaHeight;
+
+      // 1. Sunlit emerald meadow checkerboard patches (viewport-culled)
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.05)';
+      const patchSize = 300;
+      const startPX = Math.floor(visLeft / patchSize) * patchSize;
+      const startPY = Math.floor(visTop / patchSize) * patchSize;
+      for (let px = startPX; px < visRight; px += patchSize) {
+        for (let py = startPY; py < visBottom; py += patchSize) {
           if ((px + py) % (patchSize * 2) === 0) {
             ctx.fillRect(px, py, patchSize, patchSize);
           }
         }
       }
 
-      // Soft natural grid
+      // 2. Northern Snow-Capped Mountain Foothills & Rocky Rim
+      if (visTop < ah * 0.24) {
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(aw * 0.25, 0);
+        ctx.lineTo(aw * 0.38, ah * 0.14);
+        ctx.lineTo(aw * 0.50, ah * 0.17);
+        ctx.lineTo(aw * 0.65, ah * 0.12);
+        ctx.lineTo(aw, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(aw * 0.42, 0);
+        ctx.lineTo(aw * 0.50, ah * 0.09);
+        ctx.lineTo(aw * 0.58, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 3. Winding Dirt Trails Connecting Watchtower, Ruins, Bridge & Campfire
+      ctx.save();
+      ctx.strokeStyle = 'rgba(180, 138, 92, 0.42)';
+      ctx.lineWidth = Math.max(48, aw * 0.015);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(aw * 0.18, ah * 0.24); // Watchtower
+      ctx.quadraticCurveTo(aw * 0.35, ah * 0.38, aw * 0.50, ah * 0.50); // Central Suspension Bridge
+      ctx.quadraticCurveTo(aw * 0.66, ah * 0.56, aw * 0.78, ah * 0.54); // Campsite
+      ctx.moveTo(aw * 0.68, ah * 0.25); // Ruins
+      ctx.quadraticCurveTo(aw * 0.60, ah * 0.40, aw * 0.50, ah * 0.50);
+      ctx.moveTo(aw * 0.50, ah * 0.50);
+      ctx.quadraticCurveTo(aw * 0.60, ah * 0.72, aw * 0.70, ah * 0.80); // Lagoon docks
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. Crystal Mountain Stream, Central Gorge & Lower-Right Lagoon + Docks
+      ctx.save();
+      ctx.strokeStyle = 'rgba(14, 116, 144, 0.72)';
+      ctx.lineWidth = Math.max(95, aw * 0.028);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(aw * 0.46, ah * 0.10);
+      ctx.bezierCurveTo(aw * 0.34, ah * 0.32, aw * 0.56, ah * 0.48, aw * 0.49, ah * 0.62);
+      ctx.bezierCurveTo(aw * 0.45, ah * 0.74, aw * 0.66, ah * 0.80, aw * 0.78, ah * 0.82);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = Math.max(52, aw * 0.014);
+      ctx.stroke();
+
+      // Lagoon Pool
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(aw * 0.72, ah * 0.80, aw * 0.14, ah * 0.10, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Central Wooden Suspension Bridge (Over Gorge)
+      const brX = aw * 0.50;
+      const brY = ah * 0.50;
+      ctx.fillStyle = '#7c4a26';
+      ctx.fillRect(brX - 160, brY - 52, 320, 104);
+      ctx.strokeStyle = '#d9a468';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(brX - 160, brY - 52, 320, 104);
+      ctx.fillStyle = '#5a341a';
+      for (let px = brX - 145; px < brX + 145; px += 22) {
+        ctx.fillRect(px, brY - 48, 12, 96);
+      }
+
+      // Two Wooden Fishing Docks on Lagoon
+      ctx.fillStyle = '#85522d';
+      ctx.fillRect(aw * 0.63, ah * 0.77, 74, 24);
+      ctx.fillRect(aw * 0.74, ah * 0.71, 24, 68);
+      ctx.restore();
+
+      // 5. Watchtower (Upper-Left), Ancient Ruins (Upper-Right), Campfire & Tents (East)
+      // Watchtower
+      const wtX = aw * 0.18;
+      const wtY = ah * 0.22;
+      ctx.fillStyle = '#6b7280';
+      ctx.beginPath(); ctx.arc(wtX, wtY, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#b91c1c';
+      ctx.beginPath(); ctx.arc(wtX, wtY, 22, 0, Math.PI * 2); ctx.fill();
+
+      // Stone Ruins
+      const ruX = aw * 0.68;
+      const ruY = ah * 0.24;
+      ctx.fillStyle = '#78716c';
+      ctx.fillRect(ruX - 42, ruY - 18, 28, 36);
+      ctx.fillRect(ruX + 14, ruY - 22, 28, 40);
+
+      // Campfire + Tents
+      const cfX = aw * 0.78;
+      const cfY = ah * 0.54;
+      const firePulse = Math.sin(now * 0.01) * 4;
+      const cfGrad = ctx.createRadialGradient(cfX, cfY, 2, cfX, cfY, 44 + firePulse);
+      cfGrad.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
+      cfGrad.addColorStop(0.5, 'rgba(249, 115, 22, 0.45)');
+      cfGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = cfGrad;
+      ctx.beginPath(); ctx.arc(cfX, cfY, 44 + firePulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(cfX - 70, cfY - 28); ctx.lineTo(cfX - 44, cfY - 62); ctx.lineTo(cfX - 20, cfY - 28);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cfX + 26, cfY - 24); ctx.lineTo(cfX + 54, cfY - 58); ctx.lineTo(cfX + 78, cfY - 24);
+      ctx.closePath(); ctx.fill();
+
+      // Soft natural grid (viewport-culled)
       ctx.strokeStyle = gridStroke;
       ctx.lineWidth = 1;
       const gridSpacing = 200;
+      const startGX = Math.floor(visLeft / gridSpacing) * gridSpacing;
+      const startGY = Math.floor(visTop / gridSpacing) * gridSpacing;
       ctx.beginPath();
-      for (let gx = 0; gx <= this.arenaWidth; gx += gridSpacing) {
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, this.arenaHeight);
+      for (let gx = startGX; gx <= visRight; gx += gridSpacing) {
+        ctx.moveTo(gx, visTop);
+        ctx.lineTo(gx, visBottom);
       }
-      for (let gy = 0; gy <= this.arenaHeight; gy += gridSpacing) {
-        ctx.moveTo(0, gy);
-        ctx.lineTo(this.arenaWidth, gy);
+      for (let gy = startGY; gy <= visBottom; gy += gridSpacing) {
+        ctx.moveTo(visLeft, gy);
+        ctx.lineTo(visRight, gy);
       }
       ctx.stroke();
 

@@ -2700,11 +2700,14 @@ class UIManager {
       `;
 
       btn.addEventListener('click', () => {
+        const activeTheme = (typeof saveManager !== 'undefined') ? saveManager.getMapTheme() : 'emerald_river_bridges';
         if (typeof saveManager !== 'undefined') {
           saveManager.setMapSize(size.id);
         }
         if (window.game && typeof window.game.applyMapConfig === 'function') {
-          window.game.applyMapConfig(saveManager.getMapTheme(), size.id);
+          window.game.applyMapConfig(activeTheme, size.id);
+          window.game._lastIdleDrawTime = 0;
+          if (typeof window.game.draw === 'function') window.game.draw();
         }
         if (window.audio) audio.playClick();
         this.renderMapsModal();
@@ -2764,19 +2767,31 @@ class UIManager {
         </div>
       `;
 
+      const activateTheme = () => {
+        const activeSize = (typeof saveManager !== 'undefined') ? saveManager.getMapSize() : 'giant';
+        if (typeof saveManager !== 'undefined') {
+          saveManager.setMapTheme(theme.id);
+        }
+        if (window.game && typeof window.game.applyMapConfig === 'function') {
+          window.game.applyMapConfig(theme.id, activeSize);
+          window.game._lastIdleDrawTime = 0;
+          if (typeof window.game.draw === 'function') window.game.draw();
+        }
+        if (window.audio) audio.playClick();
+        this.renderMapsModal();
+        this.showToast(this.t('mapActivatedToast').replace('{name}', name));
+      };
+
       const selectBtn = card.querySelector(`[data-theme-select="${theme.id}"]`);
       if (selectBtn) {
-        selectBtn.addEventListener('click', () => {
-          if (typeof saveManager !== 'undefined') {
-            saveManager.setMapTheme(theme.id);
-          }
-          if (window.game && typeof window.game.applyMapConfig === 'function') {
-            window.game.applyMapConfig(theme.id, saveManager.getMapSize());
-          }
-          if (window.audio) audio.playClick();
-          this.renderMapsModal();
-          this.showToast(this.t('mapActivatedToast').replace('{name}', name));
+        selectBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          activateTheme();
         });
+      }
+      if (!isSelected) {
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', activateTheme);
       }
 
       this.mapThemesGrid.appendChild(card);
