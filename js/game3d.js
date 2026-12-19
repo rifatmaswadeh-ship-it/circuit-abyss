@@ -1824,7 +1824,12 @@ class Game3DEngine {
       let tx = cx;
       let tz = cz;
       if (themeId === 'nature_grass' || themeId === 'ruined_city') {
-        tz = Math.max(-halfH * 0.50, cz);
+        if (typeof resolveSanctuaryCollision2D === 'function') {
+          const wScale = this.worldScale || 0.1;
+          const fixedS = resolveSanctuaryCollision2D((tx + halfW) / wScale, (tz + halfH) / wScale, 25, this.arenaWidth, this.arenaHeight, wScale);
+          tx = fixedS.x * wScale - halfW;
+          tz = fixedS.y * wScale - halfH;
+        }
         ly = (typeof getSanctuaryTerrainHeight3D === 'function') ? Math.max(-0.2, getSanctuaryTerrainHeight3D(tx, tz, halfW, halfH) - 0.35) : 0;
       } else if (themeId === 'orbital_station') {
         if (typeof resolveOrbitalCollision2D === 'function') {
@@ -2319,8 +2324,8 @@ class Game3DEngine {
       const gY = (wx, wz) => (typeof getSanctuaryTerrainHeight3D === 'function') ? getSanctuaryTerrainHeight3D(wx, wz, halfW, halfH) : 0;
       for (let i = 0; i < barrierCount; i++) {
         const barrier = new THREE.Mesh(barrierGeo, this.matCache.concreteRuined);
-        const bx = (Math.random() - 0.5) * (halfW * 1.8);
-        const bz = -halfH * 0.50 + Math.random() * (halfH * 1.4);
+        const bx = (Math.random() - 0.5) * (halfW * 1.75);
+        const bz = (Math.random() - 0.5) * (halfH * 1.75);
         barrier.position.set(bx, gY(bx, bz) + 0.45, bz);
         barrier.rotation.y = (Math.random() - 0.5) * 0.6;
         this.envDecorGroup.add(barrier);
@@ -2340,7 +2345,7 @@ class Game3DEngine {
         bGroup.add(fire);
 
         const bx = (Math.random() - 0.5) * (halfW * 1.7);
-        const bz = -halfH * 0.48 + Math.random() * (halfH * 1.35);
+        const bz = (Math.random() - 0.5) * (halfH * 1.7);
         bGroup.position.set(bx, gY(bx, bz), bz);
         this.envDecorGroup.add(bGroup);
       }
@@ -2382,12 +2387,20 @@ class Game3DEngine {
     const magma = this.matCache.volcanicMagmaCore;
     const lavaGlow = this.matCache.volcanicLava;
 
-    // 1. Open Glowing Molten Craters inside the 3 Erupting Volcanoes
-    const volcanoes = [
-      { nx: -0.34, nz: -0.48, craterR: 12.5, smokeSize: 11.0 },
-      { nx: 0.16, nz: -0.62, craterR: 9.0, smokeSize: 7.0 },
-      { nx: 0.50, nz: -0.22, craterR: 8.8, smokeSize: 6.5 }
-    ];
+    // 1. Open Glowing Molten Craters inside Every Stratified Procedural Volcano
+    const vLayout = (typeof getVolcanicMountainLayout === 'function') ? getVolcanicMountainLayout() : null;
+    const volcanoes = (vLayout && vLayout.mountains && vLayout.mountains.length > 0)
+      ? vLayout.mountains.map((m, idx) => ({
+          nx: m.nx,
+          nz: m.nz,
+          craterR: Math.max(6.2, m.craterR * Math.min(halfW, halfH) * 0.85),
+          smokeSize: m.smokeSize || (7.0 + (idx % 3) * 1.8)
+        }))
+      : [
+          { nx: -0.34, nz: -0.48, craterR: 11.0, smokeSize: 10.0 },
+          { nx: 0.16, nz: -0.62, craterR: 8.5, smokeSize: 7.0 },
+          { nx: 0.50, nz: -0.22, craterR: 8.5, smokeSize: 6.5 }
+        ];
     volcanoes.forEach((v, idx) => {
       const vx = v.nx * halfW;
       const vz = v.nz * halfH;
@@ -2547,10 +2560,10 @@ class Game3DEngine {
     const boulderCount = this.isMobile ? 12 : 28;
     for (let i = 0; i < boulderCount; i++) {
       const rSize = 1.0 + Math.random() * 1.5;
-      const rx = (Math.random() - 0.5) * (halfW * 1.80);
-      const rz = -halfH * 0.48 + Math.random() * (halfH * 1.38);
+      const rx = (Math.random() - 0.5) * (halfW * 1.75);
+      const rz = (Math.random() - 0.5) * (halfH * 1.75);
       const ry = gY(rx, rz);
-      if (ry > 12.0) continue;
+      if (ry < 0.8 || ry > 24.0) continue;
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rSize, 0), basalt);
       rock.position.set(rx, ry + rSize * 0.35, rz);
       rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
@@ -2916,12 +2929,12 @@ class Game3DEngine {
         if (isVolcanic) {
           if (h < 0.35) {
             r = 1.0; g = 0.48; b = 0.08;
-          } else if (h > 22.0) {
+          } else if (h > 18.0) {
             const seam = Math.max(0, Math.sin(vx * 0.25 + wz * 0.22));
             r = 0.32 + seam * 0.65;
             g = 0.22 + seam * 0.28;
             b = 0.22 + seam * 0.04;
-          } else if (h > 10.0) {
+          } else if (h > 9.0) {
             r = 0.36; g = 0.28; b = 0.26;
           } else {
             r = 0.50; g = 0.42; b = 0.40;
@@ -2937,31 +2950,31 @@ class Game3DEngine {
           r = 0.72; g = 0.76; b = 0.85;
           if (h < 0.15) {
             r = 0.18; g = 0.78; b = 0.95; // Flooded cyan plasma basin
-          } else if (h > 25.0) {
+          } else if (h > 19.5) {
             const pulse = 0.5 + 0.5 * Math.sin(vx * 0.25 + wz * 0.2);
-            const neonMix = Math.min(1, (h - 25.0) / 14.0);
+            const neonMix = Math.min(1, (h - 19.5) / 11.0);
             r = 0.35 + neonMix * (pulse > 0.5 ? 0.65 : 0.10);
             g = 0.38 + neonMix * (pulse > 0.5 ? 0.08 : 0.58);
             b = 0.52 + neonMix * 0.48;
-          } else if (h > 13.8) {
+          } else if (h > 11.5) {
             r = 0.40; g = 0.42; b = 0.52;
-          } else if (h > 7.0) {
+          } else if (h > 6.0) {
             r = 0.58; g = 0.62; b = 0.76;
           }
         } else {
           r = 0.88; g = 0.98; b = 0.88;
           if (h < 0.15) {
             r = 0.52; g = 0.72; b = 0.68;
-          } else if (h > 25.0) {
+          } else if (h > 19.5) {
             const streak = 0.5 + 0.5 * Math.sin(vx * 0.25 + wz * 0.2);
-            const snowBlend = Math.min(1, (h - 25.0) / 14.0) * (0.65 + streak * 0.35);
+            const snowBlend = Math.min(1, (h - 19.5) / 11.0) * (0.65 + streak * 0.35);
             r = 0.56 + snowBlend * 0.44;
             g = 0.58 + snowBlend * 0.42;
             b = 0.63 + snowBlend * 0.37;
-          } else if (h > 13.8) {
+          } else if (h > 11.5) {
             r = 0.54; g = 0.53; b = 0.50;
-          } else if (h > 7.0) {
-            const t = (h - 7.0) / 6.8;
+          } else if (h > 6.0) {
+            const t = (h - 6.0) / 5.5;
             r = 0.84 - t * 0.18;
             g = 0.95 - t * 0.26;
             b = 0.84 - t * 0.22;
@@ -2999,26 +3012,32 @@ class Game3DEngine {
     const earthTopMat = isNeonRuined ? this.matCache.concreteDark : this.matCache.sanctuaryEarthTop;
     const earthDeepMat = isNeonRuined ? this.matCache.steelBeam : this.matCache.sanctuaryEarthDeep;
 
-    // 1. Realistic Craggy Foothill Cliffs & Neon-Lit Rock Ridges (no pointy triangle cones!)
-    const cragCount = this.isMobile ? 10 : 22;
-    for (let i = 0; i < cragCount; i++) {
-      const nx = -0.82 + (i / Math.max(1, cragCount - 1)) * 1.64;
-      const nz = -0.64 - (i % 3) * 0.08;
-      const cx = nx * halfW;
-      const cz = nz * halfH;
-      const cy = groundY(cx, cz);
-      const cragScale = 4.5 + (i % 4) * 2.2;
-      const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(cragScale, 0), cliffMat);
-      crag.scale.set(1.4, 0.9, 1.1);
-      crag.rotation.set((i % 5) * 0.4, (i % 7) * 0.6, 0.2);
-      crag.position.set(cx, cy + cragScale * 0.3, cz);
-      this.envDecorGroup.add(crag);
-      if (isNeonRuined && i % 2 === 0) {
-        const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.5, 0.45), (i % 4 === 0) ? this.matCache.neonCyanGlow : this.matCache.neonPinkGlow);
-        beacon.position.set(cx, cy + cragScale * 0.9 + 3.2, cz);
-        this.envDecorGroup.add(beacon);
+    // 1. Realistic Craggy Foothill Cliffs Distributed Around Actual Stratified Mountains
+    const sLayout = (typeof getSanctuaryMountainLayout === 'function') ? getSanctuaryMountainLayout() : null;
+    const mtList = (sLayout && sLayout.mountains && sLayout.mountains.length > 0) ? sLayout.mountains : [{ nx: 0, nz: -0.7 }];
+    const perMtn = this.isMobile ? 2 : 3;
+    let cragIdx = 0;
+    mtList.forEach((m) => {
+      for (let k = 0; k < perMtn; k++) {
+        const ang = (k / perMtn) * Math.PI * 2 + (m.angle || 0);
+        const rad = 0.08 + (k % 2) * 0.04;
+        const cx = Math.max(-halfW * 0.88, Math.min(halfW * 0.88, (m.nx + Math.cos(ang) * rad) * halfW));
+        const cz = Math.max(-halfH * 0.86, Math.min(halfH * 0.86, (m.nz + Math.sin(ang) * rad) * halfH));
+        const cy = groundY(cx, cz);
+        const cragScale = 3.2 + (cragIdx % 4) * 1.4;
+        const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(cragScale, 0), cliffMat);
+        crag.scale.set(1.3, 0.8, 1.1);
+        crag.rotation.set((cragIdx % 5) * 0.4, (cragIdx % 7) * 0.6, 0.2);
+        crag.position.set(cx, cy + cragScale * 0.25, cz);
+        this.envDecorGroup.add(crag);
+        if (isNeonRuined && cragIdx % 2 === 0) {
+          const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 6.8, 0.42), (cragIdx % 4 === 0) ? this.matCache.neonCyanGlow : this.matCache.neonPinkGlow);
+          beacon.position.set(cx, cy + cragScale * 0.8 + 3.0, cz);
+          this.envDecorGroup.add(beacon);
+        }
+        cragIdx++;
       }
-    }
+    });
 
     // 2. Drifting Stylized Clouds / Neon Smog Clouds
     const cloudCount = this.isMobile ? 3 : 6;
@@ -3255,10 +3274,14 @@ class Game3DEngine {
       tuftGeo2.rotateY(Math.PI / 2);
       const natTuftCount = this.isMobile ? 22 : 70;
       for (let i = 0; i < natTuftCount; i++) {
-        const gx = (Math.random() - 0.5) * (halfW * 1.8);
-        const gz = -halfH * 0.48 + Math.random() * (halfH * 1.38);
-        const gy = groundY(gx, gz);
-        if (gy > 13.5) continue;
+        let gx = 0, gz = 0, gy = 0;
+        for (let tries = 0; tries < 6; tries++) {
+          gx = (Math.random() - 0.5) * (halfW * 1.78);
+          gz = (Math.random() - 0.5) * (halfH * 1.78);
+          gy = groundY(gx, gz);
+          if (gy >= 0.2 && gy <= 16.5) break;
+        }
+        if (gy > 18.0) continue;
         const tuftGroup = new THREE.Group();
         const p1 = new THREE.Mesh(tuftGeo1, this.matCache.grassTuft);
         p1.position.y = 0.65;
@@ -3319,7 +3342,11 @@ class Game3DEngine {
     const themeChanged = (this.currentThemeId !== currentTheme);
     this.currentThemeId = currentTheme;
 
-    if (!themeChanged && !sizeChanged && this.arenaFloor && this.pillarGroups && this.pillarGroups.length > 0) {
+    const curTerrainSeed = (typeof getTerrainSeed === 'function') ? getTerrainSeed() : 0;
+    const seedChanged = (this.lastTerrainSeed !== curTerrainSeed);
+    this.lastTerrainSeed = curTerrainSeed;
+
+    if (!themeChanged && !sizeChanged && !seedChanged && this.arenaFloor && this.pillarGroups && this.pillarGroups.length > 0) {
       // Only refresh lighting & atmosphere colors without rebuilding all meshes
       if (themeCfg) {
         const fogHex = themeCfg.fogColor3D !== undefined ? themeCfg.fogColor3D : themeCfg.fogColor;
@@ -8540,7 +8567,7 @@ class Game3DEngine {
           const p3D = this.to3D(player.x, player.y);
           const jumpY = (player.jumpHeight || 0);
           const bridgeElev = this.getBridgeElevationAt(player.x, player.y);
-          this.cameraTarget.lerp(new THREE.Vector3(p3D.x, (jumpY + bridgeElev) * 0.5, p3D.z), lerpFactor);
+          this.cameraTarget.lerp(new THREE.Vector3(p3D.x, bridgeElev + jumpY * 0.65, p3D.z), lerpFactor);
         }
 
         this.camera.position.copy(this.cameraTarget).add(this.cameraOffset).add(this.shakeOffset);

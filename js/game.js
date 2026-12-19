@@ -262,12 +262,16 @@ class GameEngine {
     const savedDiff = (typeof saveManager !== 'undefined' && saveManager.data.difficulty) ? saveManager.data.difficulty : 'medium';
     this.difficulty = DIFFICULTY_CONFIG[savedDiff] ? savedDiff : 'medium';
 
+    if (typeof reseedMapTerrain === 'function') {
+      reseedMapTerrain();
+    }
+
     if (typeof saveManager !== 'undefined') {
       const savedTheme = saveManager.getMapTheme();
       const savedSize = saveManager.getMapSize();
-      if (savedTheme !== this.mapThemeId || savedSize !== this.mapSizeId) {
-        this.applyMapConfig(savedTheme, savedSize);
-      }
+      this.applyMapConfig(savedTheme, savedSize);
+    } else {
+      this.applyMapConfig(this.mapThemeId, this.mapSizeId);
     }
 
     // If online mode, directly join live online arena (works online and offline)
@@ -758,17 +762,20 @@ class GameEngine {
     const isSanctuary = (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city');
     const isOrbital = (this.mapThemeId === 'orbital_station');
     const isVolcanic = (this.mapThemeId === 'volcanic_foundry');
-    const minSanctuaryY = this.arenaHeight * 0.25;
 
     this.pillars = rawPillars.map((p, idx) => {
       let px = p.x;
-      let py = isSanctuary ? Math.max(minSanctuaryY, p.y) : p.y;
-      if (isOrbital && typeof resolveOrbitalCollision2D === 'function') {
-        const safeOrb = resolveOrbitalCollision2D(px, py, 45, this.arenaWidth, this.arenaHeight, 0.1);
+      let py = p.y;
+      if (isSanctuary && typeof resolveSanctuaryCollision2D === 'function') {
+        const safeSanc = resolveSanctuaryCollision2D(px, py, 25, this.arenaWidth, this.arenaHeight, 0.1);
+        px = safeSanc.x;
+        py = safeSanc.y;
+      } else if (isOrbital && typeof resolveOrbitalCollision2D === 'function') {
+        const safeOrb = resolveOrbitalCollision2D(px, py, 30, this.arenaWidth, this.arenaHeight, 0.1);
         px = safeOrb.x;
         py = safeOrb.y;
       } else if (isVolcanic && typeof resolveVolcanicCollision2D === 'function') {
-        const safeVol = resolveVolcanicCollision2D(px, py, 45, this.arenaWidth, this.arenaHeight, 0.1);
+        const safeVol = resolveVolcanicCollision2D(px, py, 30, this.arenaWidth, this.arenaHeight, 0.1);
         px = safeVol.x;
         py = safeVol.y;
       }
@@ -4383,31 +4390,39 @@ class GameEngine {
         }
       }
 
-      // 2. Northern Alpine Mountain Ridges & Elevated Hill Terraces (Realistic Contour Shading)
-      if (visTop < ah * 0.28) {
-        ctx.fillStyle = isNeonRuined ? 'rgba(71, 85, 105, 0.50)' : 'rgba(92, 99, 104, 0.58)';
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        for (let mx = 0; mx <= aw; mx += aw / 24) {
-          const normM = mx / aw;
-          const ridgeY = ah * (0.13 + Math.sin(normM * Math.PI * 5) * 0.03 + Math.cos(normM * Math.PI * 11) * 0.015);
-          ctx.lineTo(mx, ridgeY);
-        }
-        ctx.lineTo(aw, 0);
-        ctx.closePath();
-        ctx.fill();
+      // 2. Stratified Organized-Random Mountain Peaks & Sloped Hills Across All Quadrants (Topographic Contours)
+      const sLayout = (typeof getSanctuaryMountainLayout === 'function') ? getSanctuaryMountainLayout() : null;
+      if (sLayout && sLayout.mountains) {
+        sLayout.hills.forEach((hl) => {
+          const hx = (hl.nx * 0.5 + 0.5) * aw;
+          const hy = (hl.nz * 0.5 + 0.5) * ah;
+          const hr = Math.sqrt(hl.radSq) * aw * 0.65;
+          if (hx + hr < visLeft || hx - hr > visRight || hy + hr < visTop || hy - hr > visBottom) return;
+          const hGrad = ctx.createRadialGradient(hx, hy, hr * 0.15, hx, hy, hr);
+          hGrad.addColorStop(0, isNeonRuined ? 'rgba(0, 240, 255, 0.16)' : 'rgba(134, 239, 172, 0.18)');
+          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = hGrad;
+          ctx.beginPath(); ctx.ellipse(hx, hy, hr, hr * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+        });
 
-        ctx.fillStyle = isNeonRuined ? 'rgba(255, 0, 127, 0.68)' : 'rgba(241, 245, 249, 0.72)';
-        ctx.beginPath();
-        ctx.moveTo(aw * 0.14, 0);
-        for (let mx = aw * 0.14; mx <= aw * 0.86; mx += aw / 28) {
-          const normM = mx / aw;
-          const snowY = ah * (0.055 + Math.sin(normM * Math.PI * 7) * 0.02 + Math.cos(normM * Math.PI * 15) * 0.01);
-          ctx.lineTo(mx, snowY);
-        }
-        ctx.lineTo(aw * 0.86, 0);
-        ctx.closePath();
-        ctx.fill();
+        sLayout.mountains.forEach((m) => {
+          const mx = (m.nx * 0.5 + 0.5) * aw;
+          const my = (m.nz * 0.5 + 0.5) * ah;
+          const baseR = Math.sqrt(m.radSq) * aw * 0.78;
+          if (mx + baseR < visLeft || mx - baseR > visRight || my + baseR < visTop || my - baseR > visBottom) return;
+
+          // Foothill rocky contour ring
+          ctx.fillStyle = isNeonRuined ? 'rgba(71, 85, 105, 0.42)' : 'rgba(92, 99, 104, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(mx, my, baseR, baseR * 0.68 / (m.aspect || 1), m.angle || 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Snow or neon summit crown
+          ctx.fillStyle = isNeonRuined ? 'rgba(255, 0, 127, 0.52)' : 'rgba(241, 245, 249, 0.65)';
+          ctx.beginPath();
+          ctx.ellipse(mx, my, baseR * 0.46, (baseR * 0.32) / (m.aspect || 1), m.angle || 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
       }
 
       // Elevated Hill Contour Rings (Watchtower Hill & Ruins Terrace)
@@ -4560,16 +4575,26 @@ class GameEngine {
       ctx.lineWidth = Math.max(26, aw * 0.007);
       ctx.stroke();
 
-      // Three Erupting Calderas & Three Molten Magma Lakes
+      // Stratified Erupting Calderas & Three Molten Magma Lakes
       const pulse = Math.sin(now * 0.008) * 8;
-      [
-        { x: aw * 0.33, y: ah * 0.26, r: 165, hot: true },
-        { x: aw * 0.58, y: ah * 0.19, r: 130, hot: true },
-        { x: aw * 0.75, y: ah * 0.39, r: 125, hot: true },
-        { x: aw * 0.48, y: ah * 0.52, r: aw * 0.075, hot: false },
-        { x: aw * 0.67, y: ah * 0.71, r: aw * 0.105, hot: false },
-        { x: aw * 0.24, y: ah * 0.67, r: aw * 0.07, hot: false }
-      ].forEach((c) => {
+      const vLayout = (typeof getVolcanicMountainLayout === 'function') ? getVolcanicMountainLayout() : null;
+      const vCalderas = (vLayout && vLayout.mountains)
+        ? vLayout.mountains.map((m) => ({ x: (m.nx * 0.5 + 0.5) * aw, y: (m.nz * 0.5 + 0.5) * ah, r: 135, isMtn: true }))
+        : [
+            { x: aw * 0.33, y: ah * 0.26, r: 155, isMtn: true },
+            { x: aw * 0.58, y: ah * 0.19, r: 130, isMtn: true },
+            { x: aw * 0.75, y: ah * 0.39, r: 125, isMtn: true }
+          ];
+      vCalderas.concat([
+        { x: aw * 0.48, y: ah * 0.52, r: aw * 0.07, isMtn: false },
+        { x: aw * 0.67, y: ah * 0.71, r: aw * 0.105, isMtn: false },
+        { x: aw * 0.24, y: ah * 0.67, r: aw * 0.07, isMtn: false }
+      ]).forEach((c) => {
+        if (c.isMtn) {
+          // Basalt outer mountain contour ring (walkable slope!)
+          ctx.fillStyle = 'rgba(41, 34, 36, 0.55)';
+          ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 2.1, 0, Math.PI * 2); ctx.fill();
+        }
         const g = ctx.createRadialGradient(c.x, c.y, 12, c.x, c.y, c.r + pulse);
         g.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
         g.addColorStop(0.55, 'rgba(234, 88, 12, 0.62)');

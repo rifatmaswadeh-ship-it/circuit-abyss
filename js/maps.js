@@ -270,10 +270,177 @@ function _sancSmooth(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+// Deterministic seeded PRNG (Mulberry32) for organized-random mountain & slope distributions
+function _createMapRng(seed) {
+  let s = (seed >>> 0) || 1337;
+  return function() {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let _currentTerrainSeed = 20261219;
+let _sanctuaryLayoutCache = null;
+let _volcanicLayoutCache = null;
+
+function getTerrainSeed() {
+  return _currentTerrainSeed;
+}
+
+function setTerrainSeed(seed) {
+  const next = (typeof seed === 'number' && Number.isFinite(seed)) ? (seed >>> 0) : 20261219;
+  if (next !== _currentTerrainSeed) {
+    _currentTerrainSeed = next;
+    _sanctuaryLayoutCache = null;
+    _volcanicLayoutCache = null;
+  }
+  return _currentTerrainSeed;
+}
+
+function reseedMapTerrain(customSeed) {
+  const next = (typeof customSeed === 'number' && Number.isFinite(customSeed))
+    ? (customSeed >>> 0)
+    : (((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 987654);
+  return setTerrainSeed(next);
+}
+
 /**
- * Shared 3D Heightmap for Nature Sanctuary ('nature_grass').
- * Produces rolling hills, Watchtower & Ruins terraces, gorge, lagoon basin,
- * and sculpted jagged Alpine mountains along the northern ridge.
+ * Generates a stratified, non-overlapping grid of well-spaced climbable Mountains and
+ * rolling Hill Slopes across the entire arena (randomized per seed, yet neatly ordered
+ * with wide navigable valleys and passes so players can freely climb and pass between all peaks).
+ */
+function _buildStratifiedTerrainLayout(seed, options) {
+  const rng = _createMapRng(seed);
+  const cols = options.cols || 4;
+  const rows = options.rows || 3;
+  const exclusions = options.exclusions || [];
+  const sectors = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      // Normalized sector center inside [-0.78, 0.78] x [-0.74, 0.74]
+      const cx = -0.66 + (c / Math.max(1, cols - 1)) * 1.32;
+      const cz = -0.62 + (r / Math.max(1, rows - 1)) * 1.24;
+      sectors.push({ c, r, cx, cz });
+    }
+  }
+
+  // Fisher-Yates shuffle on sectors for varied placement while preserving sector spacing
+  for (let i = sectors.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = sectors[i];
+    sectors[i] = sectors[j];
+    sectors[j] = tmp;
+  }
+
+  const mountains = [];
+  const hills = [];
+  const targetMountains = options.mountainCount || 6;
+  const targetHills = options.hillCount || 6;
+  const minMountainDist = options.minMountainDist || 0.38;
+
+  const isExcluded = (nx, nz, extraPad = 0) => {
+    for (let i = 0; i < exclusions.length; i++) {
+      const ex = exclusions[i];
+      if (Math.hypot(nx - ex.nx, nz - ex.nz) < (ex.r + extraPad)) return true;
+    }
+    return false;
+  };
+
+  for (let i = 0; i < sectors.length; i++) {
+    const sec = sectors[i];
+    const jx = (rng() - 0.5) * 0.16;
+    const jz = (rng() - 0.5) * 0.14;
+    const nx = Math.max(-0.84, Math.min(0.84, sec.cx + jx));
+    const nz = Math.max(-0.80, Math.min(0.80, sec.cz + jz));
+
+    if (isExcluded(nx, nz, 0.04)) continue;
+
+    // Enforce minimum valley distance between mountains so wide passes stay open
+    let tooCloseMtn = false;
+    for (let m = 0; m < mountains.length; m++) {
+      if (Math.hypot(nx - mountains[m].nx, nz - mountains[m].nz) < minMountainDist) {
+        tooCloseMtn = true;
+        break;
+      }
+    }
+
+    if (mountains.length < targetMountains && !tooCloseMtn) {
+      mountains.push({
+        nx,
+        nz,
+        radSq: 0.024 + rng() * 0.014,
+        peakH: (options.minPeakH || 24) + rng() * (options.peakRange || 12),
+        craterR: (options.craterBase || 0.042) + rng() * 0.015,
+        angle: rng() * Math.PI * 2,
+        aspect: 0.72 + rng() * 0.56,
+        smokeSize: 6.5 + rng() * 4.5
+      });
+    } else if (hills.length < targetHills) {
+      hills.push({
+        nx,
+        nz,
+        radSq: 0.028 + rng() * 0.018,
+        hillH: (options.minHillH || 5.5) + rng() * (options.hillRange || 6.5)
+      });
+    }
+  }
+
+  return { seed, mountains, hills };
+}
+
+function getSanctuaryMountainLayout() {
+  if (!_sanctuaryLayoutCache || _sanctuaryLayoutCache.seed !== _currentTerrainSeed) {
+    _sanctuaryLayoutCache = _buildStratifiedTerrainLayout(_currentTerrainSeed ^ 0x51a7b3, {
+      cols: 4,
+      rows: 3,
+      mountainCount: 6,
+      hillCount: 6,
+      minMountainDist: 0.36,
+      minPeakH: 23,
+      peakRange: 13,
+      minHillH: 5.5,
+      hillRange: 6.5,
+      exclusions: [
+        { nx: 0, nz: 0, r: 0.25 },        // Central spawn courtyard & suspension bridge
+        { nx: -0.58, nz: -0.52, r: 0.16 }, // Watchtower terrace
+        { nx: 0.36, nz: -0.48, r: 0.16 },  // Ancient ruins terrace
+        { nx: 0.44, nz: 0.58, r: 0.22 }    // Lagoon basin
+      ]
+    });
+  }
+  return _sanctuaryLayoutCache;
+}
+
+function getVolcanicMountainLayout() {
+  if (!_volcanicLayoutCache || _volcanicLayoutCache.seed !== _currentTerrainSeed) {
+    _volcanicLayoutCache = _buildStratifiedTerrainLayout(_currentTerrainSeed ^ 0x9e3779b9, {
+      cols: 4,
+      rows: 3,
+      mountainCount: 5,
+      hillCount: 6,
+      minMountainDist: 0.38,
+      minPeakH: 26,
+      peakRange: 14,
+      craterBase: 0.045,
+      minHillH: 4.5,
+      hillRange: 6.0,
+      exclusions: [
+        { nx: 0, nz: 0, r: 0.24 },         // Central spawn plaza
+        { nx: 0.34, nz: 0.42, r: 0.22 },   // East magma lake & basalt arch bridge
+        { nx: -0.52, nz: 0.34, r: 0.18 }   // West magma cove
+      ]
+    });
+  }
+  return _volcanicLayoutCache;
+}
+
+/**
+ * Shared 3D Heightmap for Nature Sanctuary ('nature_grass') and Ruined City ('ruined_city').
+ * Distributes organized-random climbable Alpine/warzone mountains & rolling sloped hills across
+ * the whole arena with open navigable valleys, Watchtower & Ruins terraces, gorge, and lagoon.
  */
 function getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH) {
   const hw = Math.max(1, halfW || 320);
@@ -281,45 +448,54 @@ function getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH) {
   const nx = Math.max(-1, Math.min(1, x3D / hw));
   const nz = Math.max(-1, Math.min(1, z3D / hh));
 
-  // 1. Gentle rolling walkable hills across the entire sanctuary
-  const hills = (Math.sin(nx * 3.1) * Math.cos(nz * 2.6) + Math.sin((nx + nz) * 4.2) * 0.45) * 2.0 + 2.2;
+  // 1. Gentle rolling walkable hills & natural terrain undulations
+  const hills = (Math.sin(nx * 2.8) * Math.cos(nz * 2.4) + Math.sin((nx + nz) * 3.8) * 0.4) * 1.6 + 1.8;
 
-  // 2. High Watchtower hill plateau (upper-left) with wide walkable slope
+  // 2. Watchtower hill terrace (upper-left) & Ruins terrace (upper-right) with smooth climbable ramps
   const dWT = Math.hypot(nx + 0.58, nz + 0.52);
-  const watchtowerHill = (1 - _sancSmooth(0.11, 0.34, dWT)) * 10.2;
+  const watchtowerHill = (1 - _sancSmooth(0.11, 0.32, dWT)) * 8.4;
 
-  // 3. Elevated Ancient Ruins hill terrace (upper-right) with walkable slope
   const dRU = Math.hypot(nx - 0.36, nz + 0.48);
-  const ruinsHill = (1 - _sancSmooth(0.10, 0.32, dRU)) * 7.4;
+  const ruinsHill = (1 - _sancSmooth(0.10, 0.30, dRU)) * 6.8;
 
-  // 4. Central gorge valley under the suspension bridge + lower-right lagoon basin
+  // 3. Central gorge under the suspension bridge + lower-right lagoon basin
   const dGorge = Math.hypot(nx * 1.4, nz * 1.1);
-  const gorgeDip = (1 - _sancSmooth(0.06, 0.22, dGorge)) * 3.8;
+  const gorgeDip = (1 - _sancSmooth(0.06, 0.21, dGorge)) * 3.4;
 
   const dLagoon = Math.hypot(nx - 0.44, nz - 0.58);
   const lagoonDip = (1 - _sancSmooth(0.12, 0.24, dLagoon)) * 2.8;
 
-  // 5. Realistic jagged Northern Alpine Mountain Range (nz < -0.55)
-  const northMask = _sancSmooth(-0.54, -0.97, nz);
+  // 4. Stratified Climbable Mountains & Sloped Hills Distributed Across All Quadrants
+  const layout = getSanctuaryMountainLayout();
   let mountainElev = 0;
-  if (northMask > 0.001) {
-    const r1 = 1 - Math.abs(Math.sin(nx * 6.2 + Math.cos(nz * 7.4) * 0.78));
-    const r2 = 1 - Math.abs(Math.sin(nx * 13.5 - Math.sin(nz * 11.2) * 0.85));
-    const r3 = 1 - Math.abs(Math.cos((nx + nz) * 20.5));
-    const ridgeNoise = r1 * 0.60 + r2 * 0.28 + r3 * 0.12;
 
-    const pCenter = Math.exp(-((nx * nx) / 0.085 + Math.pow(nz + 0.90, 2) / 0.045));
-    const pWest = Math.exp(-(Math.pow(nx + 0.50, 2) / 0.075 + Math.pow(nz + 0.88, 2) / 0.045));
-    const pEast = Math.exp(-(Math.pow(nx - 0.46, 2) / 0.075 + Math.pow(nz + 0.89, 2) / 0.045));
+  // Multi-octave rocky ridge modulation (smooth enough to climb effortlessly in 3D!)
+  const r1 = 1 - Math.abs(Math.sin(nx * 7.2 + Math.cos(nz * 6.4) * 0.65));
+  const r2 = 1 - Math.abs(Math.cos(nx * 12.5 - nz * 10.2));
+  const ridgeMod = 0.72 + (r1 * 0.62 + r2 * 0.38) * 0.34;
 
-    const massif = 24 + pCenter * 52 + pWest * 36 + pEast * 34;
-    mountainElev = northMask * massif * (0.42 + ridgeNoise * 0.78);
+  for (let i = 0; i < layout.mountains.length; i++) {
+    const m = layout.mountains[i];
+    const dx = nx - m.nx;
+    const dz = nz - m.nz;
+    const cosA = Math.cos(m.angle);
+    const sinA = Math.sin(m.angle);
+    const rx = dx * cosA - dz * sinA;
+    const rz = (dx * sinA + dz * cosA) * m.aspect;
+    const dSq = rx * rx + rz * rz;
+    // Gradual foothill shoulder + climbable alpine peak
+    const peak = Math.exp(-dSq / m.radSq) * m.peakH * ridgeMod;
+    mountainElev = Math.max(mountainElev, peak);
   }
 
-  // Slight western & eastern foothill cliffs framing the sanctuary rim
-  const rimSlope = (_sancSmooth(0.84, 1.0, Math.abs(nx)) * _sancSmooth(-0.1, -0.85, nz)) * 18.0;
+  let slopeHills = 0;
+  for (let i = 0; i < layout.hills.length; i++) {
+    const h = layout.hills[i];
+    const dSq = Math.pow(nx - h.nx, 2) + Math.pow(nz - h.nz, 2);
+    slopeHills += Math.exp(-dSq / h.radSq) * h.hillH;
+  }
 
-  return Math.max(-1.6, hills + watchtowerHill + ruinsHill - gorgeDip - lagoonDip + mountainElev + rimSlope);
+  return Math.max(-1.4, hills + watchtowerHill + ruinsHill - gorgeDip - lagoonDip + mountainElev + slopeHills * 0.75);
 }
 
 /**
@@ -342,7 +518,10 @@ function getSanctuaryWalkableHeight3D(x3D, z3D, halfW, halfH) {
 }
 
 /**
- * Smooth sliding collision against steep Alpine mountain walls and solid Watchtower base.
+ * Free Mountain Climbing & Open Passage Collision for Sanctuary / Ruined City:
+ * NO invisible walls on mountain slopes or northern ridges! Players and ground bots can
+ * climb up any slope or mountain peak freely and pass cleanly between trees, pillars, and ruins.
+ * Only pushes gently around the exact solid masonry wall of the Watchtower tower itself.
  */
 function resolveSanctuaryCollision2D(x, y, radius, arenaWidth, arenaHeight, worldScale = 0.1) {
   const aw = arenaWidth || 6400;
@@ -354,34 +533,10 @@ function resolveSanctuaryCollision2D(x, y, radius, arenaWidth, arenaHeight, worl
   let x3D = (x * worldScale) - halfW;
   let z3D = (y * worldScale) - halfH;
 
-  // 1. Solid Mountain Steep Wall Limit (heights above 13.8 are impassable steep cliffs)
-  const maxClimbHeight = 13.8;
-  for (let iter = 0; iter < 5; iter++) {
-    const h = getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH);
-    if (h <= maxClimbHeight) break;
-    const eps = 1.6;
-    const gx = getSanctuaryTerrainHeight3D(x3D + eps, z3D, halfW, halfH) - getSanctuaryTerrainHeight3D(x3D - eps, z3D, halfW, halfH);
-    const gz = getSanctuaryTerrainHeight3D(x3D, z3D + eps, halfW, halfH) - getSanctuaryTerrainHeight3D(x3D, z3D - eps, halfW, halfH);
-    const gLen = Math.hypot(gx, gz);
-    const step = Math.min(4.5, Math.max(0.8, (h - maxClimbHeight) * 0.45));
-    if (gLen > 0.001) {
-      x3D -= (gx / gLen) * step;
-      z3D -= (gz / gLen) * step;
-    } else {
-      z3D += step;
-    }
-  }
-
-  // Clamp outside far northern mountain massif safety line
-  const safeNorthZ = -halfH * 0.56 + pad * 0.35;
-  if (z3D < safeNorthZ && getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH) > maxClimbHeight) {
-    z3D = safeNorthZ;
-  }
-
-  // 2. Solid Watchtower masonry cylinder base
+  // Tight physical Watchtower stone masonry core only (r = 4.3 matches exact tower wall)
   const wtX = -halfW * 0.58;
   const wtZ = -halfH * 0.52;
-  const wtMinDist = 5.4 + pad * 0.4;
+  const wtMinDist = 4.3 + pad * 0.2;
   const dxW = x3D - wtX;
   const dzW = z3D - wtZ;
   const dW = Math.hypot(dxW, dzW);
@@ -431,8 +586,8 @@ function getOrbitalTerrainHeight3D(x3D, z3D, halfW, halfH) {
 }
 
 /**
- * Smooth sliding collision against solid Reactor Spire cores, Central Vortex emitter,
- * Front Armored Generator Vault box, and outer Solar Array pylons.
+ * Tight physical-edge collision against solid Reactor Spire steel shafts & Generator Vault,
+ * with open passageways between every tower, pylon, and walkway.
  */
 function resolveOrbitalCollision2D(x, y, radius, arenaWidth, arenaHeight, worldScale = 0.1) {
   const aw = arenaWidth || 6400;
@@ -444,14 +599,14 @@ function resolveOrbitalCollision2D(x, y, radius, arenaWidth, arenaHeight, worldS
   let x3D = (x * worldScale) - halfW;
   let z3D = (y * worldScale) - halfH;
 
-  // Circular solid cores: Rear Spire, Left Tower, Right Tower, Central Vortex Column, Left/Right Solar Pylons
+  // Tight physical tower shafts only (no wide invisible buffer blocking pathways)
   const circleCores = [
-    { cx: 0, cz: -halfH * 0.46, r: 9.2 + pad * 0.5 },
-    { cx: -halfW * 0.38, cz: halfH * 0.06, r: 9.2 + pad * 0.5 },
-    { cx: halfW * 0.40, cz: halfH * 0.08, r: 9.2 + pad * 0.5 },
-    { cx: 0, cz: 0, r: 5.5 + pad * 0.4 },
-    { cx: -halfW * 0.72, cz: halfH * 0.05, r: 4.0 + pad * 0.3 },
-    { cx: halfW * 0.72, cz: halfH * 0.05, r: 4.0 + pad * 0.3 }
+    { cx: 0, cz: -halfH * 0.46, r: 6.5 + pad * 0.25 },
+    { cx: -halfW * 0.38, cz: halfH * 0.06, r: 6.5 + pad * 0.25 },
+    { cx: halfW * 0.40, cz: halfH * 0.08, r: 6.5 + pad * 0.25 },
+    { cx: 0, cz: 0, r: 3.8 + pad * 0.2 },
+    { cx: -halfW * 0.72, cz: halfH * 0.05, r: 2.0 + pad * 0.15 },
+    { cx: halfW * 0.72, cz: halfH * 0.05, r: 2.0 + pad * 0.15 }
   ];
   for (let i = 0; i < circleCores.length; i++) {
     const c = circleCores[i];
@@ -465,12 +620,12 @@ function resolveOrbitalCollision2D(x, y, radius, arenaWidth, arenaHeight, worldS
     }
   }
 
-  // Front Armored Generator Vault Box (x in [-16, 16], z around 0.58 * halfH +/- 8.5)
-  const gxMin = -16.5 - pad * 0.4;
-  const gxMax = 16.5 + pad * 0.4;
+  // Front Armored Generator Vault Box exact outer steel wall
+  const gxMin = -15.5 - pad * 0.2;
+  const gxMax = 15.5 + pad * 0.2;
   const gzCenter = halfH * 0.58;
-  const gzMin = gzCenter - 8.5 - pad * 0.4;
-  const gzMax = gzCenter + 8.5 + pad * 0.4;
+  const gzMin = gzCenter - 7.8 - pad * 0.2;
+  const gzMax = gzCenter + 7.8 + pad * 0.2;
   if (x3D > gxMin && x3D < gxMax && z3D > gzMin && z3D < gzMax) {
     const penL = Math.abs(x3D - gxMin);
     const penR = Math.abs(gxMax - x3D);
@@ -490,8 +645,8 @@ function resolveOrbitalCollision2D(x, y, radius, arenaWidth, arenaHeight, worldS
 
 /**
  * Shared 3D Heightmap for Volcanic Magma Foundry ('volcanic_foundry').
- * Builds 3 rugged volcanic mountains with open molten craters (no smooth cones!),
- * cracked scorched basalt plateaus & slopes, sunken magma pools, and lava channels.
+ * Uses stratified organized-random volcano peaks & rugged basalt hills spread neatly across
+ * the whole island, leaving wide navigable obsidian valleys, sunken magma lakes, and climbable slopes.
  */
 function getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH) {
   const hw = Math.max(1, halfW || 320);
@@ -499,29 +654,37 @@ function getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH) {
   const nx = Math.max(-1, Math.min(1, x3D / hw));
   const nz = Math.max(-1, Math.min(1, z3D / hh));
 
-  // 1. Rugged walkable fractured basalt terrain plates & ridges
-  const basePlate = 2.6 + (Math.sin(nx * 4.2 + nz * 1.4) * Math.cos(nz * 3.8) + Math.sin(nx * 9.0 - nz * 7.5) * 0.35) * 1.8;
+  // 1. Rugged walkable basalt plates & natural slopes
+  const basePlate = 2.0 + (Math.sin(nx * 3.6 + nz * 1.4) * Math.cos(nz * 3.2) + Math.sin(nx * 7.5 - nz * 6.5) * 0.3) * 1.4;
 
-  // 2. Three Realistic Volcanic Peaks with Open Sunken Caldera Craters
-  const ridge = (1 - Math.abs(Math.sin(nx * 11.5 + nz * 8.5))) * 0.28 + (1 - Math.abs(Math.cos(nx * 18.0 - nz * 15.0))) * 0.14;
-  const volcanoPeak = (vx, vz, radSq, peakH, craterR) => {
-    const d = Math.hypot(nx - vx, nz - vz);
-    const body = Math.exp(-(d * d) / radSq) * peakH * (0.78 + ridge);
-    const crater = (1 - _sancSmooth(craterR * 0.35, craterR, d)) * (peakH * 0.34);
-    return Math.max(0, body - crater);
-  };
+  // 2. Stratified Climbable Volcano Massifs & Basalt Foothills Across All Quadrants
+  const layout = getVolcanicMountainLayout();
+  const ridge = 0.78 + (1 - Math.abs(Math.sin(nx * 9.5 + nz * 7.5))) * 0.22 + (1 - Math.abs(Math.cos(nx * 14.0 - nz * 12.0))) * 0.12;
 
-  // Grand Erupting Volcano (Upper-Left-Center), Tall Rear Spire (Upper-Center-Right), East Volcano
-  const vGrand = volcanoPeak(-0.34, -0.48, 0.055, 62, 0.075);
-  const vRear = volcanoPeak(0.16, -0.62, 0.036, 56, 0.055);
-  const vEast = volcanoPeak(0.50, -0.22, 0.034, 42, 0.055);
+  let vMax = 0;
+  for (let i = 0; i < layout.mountains.length; i++) {
+    const m = layout.mountains[i];
+    const dx = nx - m.nx;
+    const dz = nz - m.nz;
+    const d = Math.hypot(dx, dz);
+    const body = Math.exp(-(d * d) / m.radSq) * m.peakH * ridge;
+    const crater = (1 - _sancSmooth(m.craterR * 0.35, m.craterR, d)) * (m.peakH * 0.32);
+    vMax = Math.max(vMax, Math.max(0, body - crater));
+  }
+
+  let hills = 0;
+  for (let i = 0; i < layout.hills.length; i++) {
+    const h = layout.hills[i];
+    const dSq = Math.pow(nx - h.nx, 2) + Math.pow(nz - h.nz, 2);
+    hills += Math.exp(-dSq / h.radSq) * h.hillH;
+  }
 
   // 3. Sunken Glowing Magma Lakes & Lava Channel Basins
-  const centerPoolDip = (1 - _sancSmooth(0.08, 0.20, Math.hypot(nx + 0.04, nz - 0.04))) * 4.0;
-  const eastLakeDip = (1 - _sancSmooth(0.12, 0.25, Math.hypot(nx - 0.34, nz - 0.42))) * 4.2;
-  const westCoveDip = (1 - _sancSmooth(0.08, 0.19, Math.hypot(nx + 0.52, nz - 0.34))) * 3.6;
+  const centerPoolDip = (1 - _sancSmooth(0.06, 0.16, Math.hypot(nx + 0.02, nz - 0.02))) * 3.2;
+  const eastLakeDip = (1 - _sancSmooth(0.11, 0.23, Math.hypot(nx - 0.34, nz - 0.42))) * 4.0;
+  const westCoveDip = (1 - _sancSmooth(0.08, 0.18, Math.hypot(nx + 0.52, nz - 0.34))) * 3.4;
 
-  return Math.max(-1.6, basePlate + vGrand + vRear + vEast - centerPoolDip - eastLakeDip - westCoveDip);
+  return Math.max(-1.6, basePlate + vMax + hills * 0.65 - centerPoolDip - eastLakeDip - westCoveDip);
 }
 
 /**
@@ -545,7 +708,10 @@ function getVolcanicWalkableHeight3D(x3D, z3D, halfW, halfH) {
 }
 
 /**
- * Smooth sliding collision preventing players and ground bots from entering steep volcano slopes/craters.
+ * Free Volcano Slope Climbing & Open Valley Collision for Volcanic Foundry:
+ * Players can freely climb up volcanic slopes to the rim and walk between every volcano,
+ * boulder, and basalt column. Only steers cleanly out of the tiny boiling magma core
+ * directly inside the caldera pit so players aren't trapped in boiling lava.
  */
 function resolveVolcanicCollision2D(x, y, radius, arenaWidth, arenaHeight, worldScale = 0.1) {
   const aw = arenaWidth || 6400;
@@ -557,51 +723,20 @@ function resolveVolcanicCollision2D(x, y, radius, arenaWidth, arenaHeight, world
   let x3D = (x * worldScale) - halfW;
   let z3D = (y * worldScale) - halfH;
 
-  // 1. Keep players/bots outside the 3 volcano caldera craters (prevents inner-crater gradient traps)
-  const craters = [
-    { cx: -halfW * 0.34, cz: -halfH * 0.48, r: 34.0 + pad * 0.5 },
-    { cx: halfW * 0.16, cz: -halfH * 0.62, r: 28.0 + pad * 0.5 },
-    { cx: halfW * 0.50, cz: -halfH * 0.22, r: 26.0 + pad * 0.5 }
-  ];
-  for (let i = 0; i < craters.length; i++) {
-    const c = craters[i];
-    const dx = x3D - c.cx;
-    const dz = z3D - c.cz;
+  // Keep players right outside only the inner boiling lava pool at the caldera bottom
+  const layout = getVolcanicMountainLayout();
+  for (let i = 0; i < layout.mountains.length; i++) {
+    const m = layout.mountains[i];
+    const cx = m.nx * halfW;
+    const cz = m.nz * halfH;
+    const pitR = Math.max(4.5, m.craterR * Math.min(halfW, halfH) * 0.65) + pad * 0.25;
+    const dx = x3D - cx;
+    const dz = z3D - cz;
     const dist = Math.hypot(dx, dz);
-    if (dist < c.r) {
+    if (dist < pitR) {
       const ang = dist > 0.001 ? Math.atan2(dz, dx) : Math.PI / 2;
-      x3D = c.cx + Math.cos(ang) * c.r;
-      z3D = c.cz + Math.sin(ang) * c.r;
-    }
-  }
-
-  // 2. Smooth downhill push along outer steep volcanic slopes above maxWalkHeight
-  const maxWalkHeight = 12.2;
-  for (let iter = 0; iter < 28; iter++) {
-    const h = getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH);
-    if (h <= maxWalkHeight) break;
-    const eps = 3.2;
-    const gx = getVolcanicTerrainHeight3D(x3D + eps, z3D, halfW, halfH) - getVolcanicTerrainHeight3D(x3D - eps, z3D, halfW, halfH);
-    const gz = getVolcanicTerrainHeight3D(x3D, z3D + eps, halfW, halfH) - getVolcanicTerrainHeight3D(x3D, z3D - eps, halfW, halfH);
-    const gLen = Math.hypot(gx, gz);
-    const step = Math.min(8.0, Math.max(1.0, (h - maxWalkHeight) * 0.5));
-    if (gLen > 0.001) {
-      x3D -= (gx / gLen) * step;
-      z3D -= (gz / gLen) * step;
-    } else {
-      // Fallback: push radially away from nearest volcano center if caught on a ridge flat
-      let nearest = craters[0];
-      let bestDist = Infinity;
-      for (let i = 0; i < craters.length; i++) {
-        const d = Math.hypot(x3D - craters[i].cx, z3D - craters[i].cz);
-        if (d < bestDist) {
-          bestDist = d;
-          nearest = craters[i];
-        }
-      }
-      const ang = bestDist > 0.001 ? Math.atan2(z3D - nearest.cz, x3D - nearest.cx) : Math.PI / 2;
-      x3D += Math.cos(ang) * step;
-      z3D += Math.sin(ang) * step;
+      x3D = cx + Math.cos(ang) * pitR;
+      z3D = cz + Math.sin(ang) * pitR;
     }
   }
 
@@ -624,6 +759,11 @@ if (typeof module !== 'undefined' && module.exports) {
     MAP_SIZES,
     getMapThemeConfig,
     getMapSizeConfig,
+    getTerrainSeed,
+    setTerrainSeed,
+    reseedMapTerrain,
+    getSanctuaryMountainLayout,
+    getVolcanicMountainLayout,
     getSanctuaryTerrainHeight3D,
     getSanctuaryWalkableHeight3D,
     resolveSanctuaryCollision2D,
