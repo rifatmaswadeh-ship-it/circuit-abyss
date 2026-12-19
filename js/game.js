@@ -1077,13 +1077,20 @@ class GameEngine {
     const multiplier = isBoss ? diff.bossHpMultiplier : diff.hpMultiplier;
     const enemy = new Enemy(sx, sy, config, multiplier, isBoss, this.difficulty);
     this.enemies.push(enemy);
+    if (typeof particleSystem !== 'undefined' && typeof particleSystem.createEmergeBurst === 'function') {
+      particleSystem.createEmergeBurst(sx, sy, config.color || '#00f0ff', isBoss);
+    }
 
     if (isBoss) {
       this.activeBoss = enemy;
     }
 
-    particleSystem.createExplosion(sx, sy, config.color || '#00f0ff', 30, 7);
-    particleSystem.createShockwave(sx, sy, '#ffe600', 50);
+    if (particleSystem && typeof particleSystem.createEmergeBurst === 'function') {
+      particleSystem.createEmergeBurst(sx, sy, config.color || '#00f0ff', isBoss);
+    } else {
+      particleSystem.createExplosion(sx, sy, config.color || '#00f0ff', 30, 7);
+      particleSystem.createShockwave(sx, sy, '#ffe600', 50);
+    }
   }
 
   // Dynamic enemy picker according to wave progression and mode
@@ -1427,6 +1434,9 @@ class GameEngine {
 
     const enemy = new Enemy(sx, sy, config, multiplier, isBoss, this.difficulty);
     this.enemies.push(enemy);
+    if (typeof particleSystem !== 'undefined' && typeof particleSystem.createEmergeBurst === 'function') {
+      particleSystem.createEmergeBurst(sx, sy, config.color || '#00f0ff', isBoss);
+    }
 
     if (isBoss) {
       this.activeBoss = enemy;

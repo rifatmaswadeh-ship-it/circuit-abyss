@@ -494,6 +494,63 @@ class ParticleSystem {
     }
   }
 
+  /**
+   * Dramatic initial earth-crack rupture burst when a robot begins clawing out of the ground.
+   */
+  createEmergeBurst(x, y, accentColor = '#ff5500', isBoss = false) {
+    const clodColors = ['#3b2f2f', '#574133', '#292524', accentColor || '#ff5500'];
+    const count = isBoss ? 26 : 14;
+    for (let i = 0; i < count; i++) {
+      if (this.particles.length >= this.MAX_PARTICLES) this.particles.shift();
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const spd = (isBoss ? 5.2 : 3.4) * (0.55 + Math.random() * 0.85);
+      const col = clodColors[i % clodColors.length];
+      const p = new Particle(x, y, col, spd, isBoss ? 5.2 : 3.4, 0.65 + Math.random() * 0.35, i % 4 === 3);
+      p.vx = Math.cos(ang) * spd;
+      p.vy = Math.sin(ang) * spd - (0.6 + Math.random() * 1.4);
+      this.particles.push(p);
+    }
+    if (this.decals.length >= this.MAX_DECALS) this.decals.shift();
+    this.decals.push(new GroundDecal(x, y, isBoss ? 48 : 26));
+    if (isBoss) {
+      this.createShockwave(x, y, 120, 6, 0, accentColor || '#ff0055');
+      this.triggerScreenShake(10, 320);
+    } else {
+      this.triggerScreenShake(3.5, 130);
+    }
+  }
+
+  /**
+   * Continuous rising dirt clods, dust puffs, and sparks as a robot tears its way out of the grave.
+   */
+  createEmergeStepDebris(x, y, progress = 0.5, accentColor = '#ff5500') {
+    const dustCount = 2;
+    for (let i = 0; i < dustCount; i++) {
+      if (this.smokePuffs.length >= this.MAX_SMOKE) this.smokePuffs.shift();
+      const sm = new SmokePuff(
+        x + (Math.random() - 0.5) * 18,
+        y + (Math.random() - 0.5) * 12,
+        -Math.PI / 2 + (Math.random() - 0.5) * 1.2,
+        1.4,
+        5 + Math.random() * 4
+      );
+      sm.color = 'rgba(110, 92, 78, ';
+      this.smokePuffs.push(sm);
+    }
+    const clodCount = progress > 0.7 ? 3 : 2;
+    for (let j = 0; j < clodCount; j++) {
+      if (this.particles.length >= this.MAX_PARTICLES) this.particles.shift();
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 2.8;
+      const isSpark = (j === 0 && Math.random() < 0.45);
+      const col = isSpark ? (accentColor || '#ffaa00') : ((j % 2 === 0) ? '#44352c' : '#6b5344');
+      const p = new Particle(x + Math.cos(ang) * 8, y + Math.sin(ang) * 6, col, spd, isSpark ? 2.4 : 3.6, 0.45, isSpark);
+      p.vx = Math.cos(ang) * spd;
+      p.vy = Math.sin(ang) * spd - 0.9;
+      this.particles.push(p);
+    }
+  }
+
   update(deltaTime) {
     if (this.shakeDuration > 0) {
       this.shakeDuration -= deltaTime;

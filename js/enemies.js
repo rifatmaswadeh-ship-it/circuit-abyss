@@ -333,6 +333,14 @@ class Enemy {
     this.hitFlash = 0;
     this.animPhase = Math.random() * 10;
 
+    // Dramatic Zombie-Style Underground Emergence Timeline
+    this.emergeDuration = isBoss ? 2100 : (this.isFlying ? 1050 : 1450);
+    this.emergeTimer = this.emergeDuration;
+    this.isEmerging = true;
+    this.emergeProgress = 0;
+    this.emergeMoundAlpha = 1.0;
+    this._emergeParticleTick = 0;
+
     // Sniper lock-on targeting
     this.isSniperAiming = false;
     this.sniperAimStart = 0;
@@ -476,6 +484,46 @@ class Enemy {
 
     if (this.hitFlash > 0) this.hitFlash--;
     this.animPhase += 0.1;
+
+    // Fade residual grave crack mound smoothly once emerged
+    if (!this.isEmerging && this.emergeMoundAlpha > 0) {
+      this.emergeMoundAlpha = Math.max(0, this.emergeMoundAlpha - 0.025);
+    }
+
+    // Dramatic Zombie-Style Underground Emergence Sequence (crawling/bursting up through broken soil)
+    if (this.isEmerging) {
+      const emergeStep = (player && player.skinId === 'time_emperor') ? 10 : 16.67;
+      this.emergeTimer = Math.max(0, this.emergeTimer - emergeStep);
+      this.emergeProgress = Math.max(0, Math.min(1, 1 - (this.emergeTimer / Math.max(1, this.emergeDuration))));
+
+      // Slowly turn head/body toward player as it claws out of the grave
+      if (player) {
+        const aimAng = Math.atan2(player.y - this.y, player.x - this.x);
+        let diff = aimAng - this.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.angle += Math.max(-0.08, Math.min(0.08, diff * 0.25));
+      }
+
+      this._emergeParticleTick = (this._emergeParticleTick || 0) + 1;
+      if (typeof particleSystem !== 'undefined' && typeof particleSystem.createEmergeStepDebris === 'function') {
+        if (this._emergeParticleTick % 4 === 0) {
+          particleSystem.createEmergeStepDebris(this.x, this.y, this.emergeProgress, this.color);
+        }
+      }
+
+      // Delay first shot cleanly until fully standing above ground
+      this.lastShotTime = performance.now() + 350;
+
+      if (this.emergeTimer <= 0) {
+        this.isEmerging = false;
+        this.emergeProgress = 1.0;
+        if (typeof particleSystem !== 'undefined' && typeof particleSystem.createEmergeBurst === 'function') {
+          particleSystem.createEmergeBurst(this.x, this.y, this.color, this.isBoss);
+        }
+      }
+      return;
+    }
 
     const prevX = this.x;
     const prevY = this.y;
@@ -1234,10 +1282,59 @@ class Enemy {
   draw(ctx, mapThemeId) {
     if (this.dead) return;
 
+    const r = this.radius;
+    const emerging = !!this.isEmerging;
+    const emP = emerging ? Math.max(0, Math.min(1, this.emergeProgress || 0)) : 1.0;
+    const moundAlpha = emerging ? 1.0 : Math.max(0, this.emergeMoundAlpha || 0);
+
+    // 0. Cracked Earth Grave Mound & Glowing Underground Fissures (2D Emergence)
+    if (moundAlpha > 0.02) {
+      ctx.save();
+      ctx.translate(this.x, this.y + (this.isBoss ? 14 : 6));
+      ctx.globalAlpha = moundAlpha;
+      const crackR = r * (1.25 + Math.sin(emP * Math.PI * 0.5) * 0.45);
+
+      // Dark overturned earth pit
+      const pitGrad = ctx.createRadialGradient(0, 0, crackR * 0.15, 0, 0, crackR * 1.15);
+      pitGrad.addColorStop(0, '#0c0807');
+      pitGrad.addColorStop(0.6, '#2b2019');
+      pitGrad.addColorStop(1, 'rgba(20, 14, 10, 0)');
+      ctx.fillStyle = pitGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, crackR * 1.15, crackR * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing subterranean fissures cracking open
+      ctx.strokeStyle = this.color || '#ff5500';
+      ctx.lineWidth = emerging ? 2.4 : 1.4;
+      ctx.shadowColor = this.color || '#ff5500';
+      ctx.shadowBlur = emerging ? 12 : 4;
+      ctx.beginPath();
+      for (let c = 0; c < 6; c++) {
+        const ang = (c / 6) * Math.PI * 2 + 0.3;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * crackR * 0.92, Math.sin(ang) * crackR * 0.5);
+      }
+      ctx.stroke();
+
+      // Uplifted soil clods around rim
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#423228';
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2 + 0.5;
+        const cx = Math.cos(ang) * crackR * 0.78;
+        const cy = Math.sin(ang) * crackR * 0.42;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // 1. Floor Shadow (Elevated offset for aerial flying drones)
     ctx.save();
     const shadowOffsetY = this.isFlying ? 14 : 3;
-    const shadowScale = this.isFlying ? 0.85 : 1.0;
+    const shadowScale = (this.isFlying ? 0.85 : 1.0) * (0.4 + emP * 0.6);
     ctx.translate(this.x, this.y + shadowOffsetY);
     ctx.beginPath();
     ctx.ellipse(0, 0, this.radius * 1.1 * shadowScale, this.radius * 0.7 * shadowScale, 0, 0, Math.PI * 2);
@@ -1247,7 +1344,7 @@ class Enemy {
     ctx.restore();
 
     // 2. Sniper Aim Line across entire battlefield (Railgun & King Sniper)
-    if ((this.type === 'sniper' || this.type === 'king_sniper') && this.isSniperAiming) {
+    if (!emerging && (this.type === 'sniper' || this.type === 'king_sniper') && this.isSniperAiming) {
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(this.x, this.y);
@@ -1266,9 +1363,22 @@ class Enemy {
       ctx.restore();
     }
 
-    // 3. Robot Body & Geometry
+    // 3. Robot Body & Geometry (Dramatic Grave-Rise Clip & Lurching Tremor While Emerging)
     ctx.save();
-    ctx.translate(this.x, this.y);
+    if (emerging) {
+      // Clip cleanly at horizontal soil tear-line so torso rises literally out of the earth
+      ctx.beginPath();
+      ctx.rect(this.x - r * 3.2, this.y - r * 3.6, r * 6.4, r * 4.3);
+      ctx.clip();
+      const lurchJitter = Math.sin(emP * Math.PI * 14) * (1 - emP) * 3.2;
+      const easeRise = 1 - Math.pow(1 - emP, 2.2);
+      const buryDepthY = (1 - easeRise) * (r * 2.2);
+      ctx.translate(this.x + lurchJitter, this.y + buryDepthY);
+      const riseScale = 0.72 + easeRise * 0.28;
+      ctx.scale(riseScale, riseScale);
+    } else {
+      ctx.translate(this.x, this.y);
+    }
     ctx.rotate(this.angle);
 
     // Hit Flash or Detonation Glow
@@ -1283,8 +1393,6 @@ class Enemy {
     } else {
       ctx.fillStyle = this.color;
     }
-
-    const r = this.radius;
 
     // Determine active map theme
     const activeTheme = mapThemeId || (typeof window !== 'undefined' && window.game ? window.game.mapThemeId : 'nature_grass');

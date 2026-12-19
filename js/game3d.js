@@ -47,6 +47,7 @@ class Game3DEngine {
     this.playerModel = null;
     this.player2Group = null;
     this.enemyMeshMap = new Map(); // Enemy ID -> 3D Mesh Group
+    this.emergeGraveMap = new Map(); // Enemy ID -> 3D Breaking-Earth Crater Mound
     this.pickupMeshMap = new Map(); // Pickup ID -> 3D Mesh Group
     this.pillarBeacons = []; // Animated Pillar Top Crystals
 
@@ -6660,13 +6661,51 @@ class Game3DEngine {
 
     soldierGroup.add(rightLegGroup);
 
-    // Store references for natural walking animations
+    // Store references for natural walking & zombie emergence animations
     soldierGroup.userData.leftLeg = leftLegGroup;
     soldierGroup.userData.rightLeg = rightLegGroup;
     soldierGroup.userData.leftArm = leftArmGroup;
+    soldierGroup.userData.rightArm = rightArmGroup;
+    soldierGroup.userData.head = headGroup;
     soldierGroup.userData.torso = torsoGroup;
 
     group.add(soldierGroup);
+    return group;
+  }
+
+  createEmergeGraveMesh(colorHex, isBoss) {
+    const group = new THREE.Group();
+    const soilMat = this.matCache.sanctuaryEarthDeep || this.matCache.volcanicBasalt;
+    const clodMat = this.matCache.sanctuaryEarthTop || this.matCache.sanctuaryCliff;
+    const glowMat = this.getGlowMaterial(colorHex || '#ff5500');
+
+    // 1. Dark upturned soil pit rim
+    const craterRing = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 0.55, 10), soilMat);
+    craterRing.position.y = 0.25;
+    group.add(craterRing);
+
+    // 2. Glowing subterranean fissure core tearing open
+    const core = new THREE.Mesh(new THREE.CircleGeometry(2.2, 10), glowMat);
+    core.rotation.x = -Math.PI / 2;
+    core.position.y = 0.56;
+    group.add(core);
+
+    // 3. Uplifted jagged earth clods bursting around the grave edge
+    const clods = [];
+    const clodGeo = new THREE.DodecahedronGeometry(0.9, 0);
+    for (let k = 0; k < 7; k++) {
+      const ang = (k / 7) * Math.PI * 2;
+      const clod = new THREE.Mesh(clodGeo, clodMat);
+      clod.position.set(Math.cos(ang) * 2.5, 0.65, Math.sin(ang) * 2.5);
+      clod.rotation.set(k * 0.7, ang, k * 0.5);
+      clod.userData = { baseAng: ang, baseDist: 2.3 + (k % 2) * 0.5 };
+      group.add(clod);
+      clods.push(clod);
+    }
+
+    const baseScale = isBoss ? 2.15 : 1.05;
+    group.scale.set(baseScale, baseScale, baseScale);
+    group.userData = { core, clods, baseScale };
     return group;
   }
 
@@ -8607,8 +8646,73 @@ class Game3DEngine {
         const eElev = this.getBridgeElevationAt(enemy.x, enemy.y);
         const isFlyingEnemy = enemy.isFlying || (enemy.type === 'scout' || enemy.type === 'nano' || enemy.type === 'kamikaze');
         const flightHover = isFlyingEnemy ? (2.8 + Math.sin(performance.now() * 0.004 + i) * 0.35) : 0;
-        eMeshGroup.position.set(e3D.x, eElev + flightHover + (enemy.hitFlash > 0 ? 0.3 : 0), e3D.z);
+
+        // Dramatic Zombie-Style Underground Emergence Offset & Earth Tremor
+        let emergeRiseY = 0;
+        let emergeJitterX = 0;
+        let emergeJitterZ = 0;
+        let emergeTiltX = 0;
+        const emP = enemy.isEmerging ? Math.max(0, Math.min(1, enemy.emergeProgress || 0)) : 1.0;
+        if (enemy.isEmerging) {
+          const depthMult = enemy.isBoss ? 1.7 : 1.0;
+          if (emP < 0.28) {
+            // Phase 1: Seismic dirt bulge & head/arms breaking through soil
+            const t1 = emP / 0.28;
+            emergeRiseY = (-6.4 + t1 * 2.5) * depthMult - flightHover * (1 - emP);
+          } else if (emP < 0.78) {
+            // Phase 2: Straining lurching pulls tearing out of the grave
+            const t2 = (emP - 0.28) / 0.50;
+            const heave = Math.sin(t2 * Math.PI * 3.0) * 0.24;
+            emergeRiseY = (-3.9 + t2 * 3.4 + heave) * depthMult - flightHover * (1 - emP);
+          } else {
+            // Phase 3: Explosive heave onto boots + impact slam
+            const t3 = (emP - 0.78) / 0.22;
+            emergeRiseY = (-0.5 * (1 - t3)) * depthMult + Math.sin(t3 * Math.PI) * 0.48 - flightHover * (1 - emP);
+          }
+          const vibAmp = (1 - emP) * 0.28;
+          emergeJitterX = Math.sin(emP * 42.0 + i) * vibAmp;
+          emergeJitterZ = Math.cos(emP * 38.0 + i) * vibAmp;
+          emergeTiltX = (1 - emP) * 0.32;
+        }
+
+        eMeshGroup.position.set(
+          e3D.x + emergeJitterX,
+          eElev + flightHover + emergeRiseY + (enemy.hitFlash > 0 ? 0.3 : 0),
+          e3D.z + emergeJitterZ
+        );
         eMeshGroup.rotation.y = -enemy.angle + Math.PI / 2;
+        eMeshGroup.rotation.x = isFlyingEnemy ? 0 : emergeTiltX;
+
+        // 3D Breaking-Earth Grave Crater Mound synchronization
+        let graveMesh = this.emergeGraveMap.get(enemyId);
+        const moundAlpha = enemy.isEmerging ? 1.0 : Math.max(0, enemy.emergeMoundAlpha || 0);
+        if (moundAlpha > 0.02) {
+          if (!graveMesh && typeof this.createEmergeGraveMesh === 'function') {
+            graveMesh = this.createEmergeGraveMesh(enemy.color, enemy.isBoss);
+            this.scene.add(graveMesh);
+            this.emergeGraveMap.set(enemyId, graveMesh);
+          }
+          if (graveMesh) {
+            graveMesh.position.set(e3D.x, eElev + 0.05, e3D.z);
+            const gData = graveMesh.userData || {};
+            const bs = gData.baseScale || 1.0;
+            const pulse = enemy.isEmerging ? (0.75 + Math.sin(emP * Math.PI * 0.5) * 0.35) : moundAlpha;
+            graveMesh.scale.set(bs * pulse, bs * Math.max(0.15, moundAlpha), bs * pulse);
+            if (gData.clods) {
+              for (let c = 0; c < gData.clods.length; c++) {
+                const cl = gData.clods[c];
+                const eruptLift = enemy.isEmerging ? (0.4 + Math.sin(emP * Math.PI) * 1.15) : (0.3 * moundAlpha);
+                const pushOut = cl.userData.baseDist * (0.85 + emP * 0.35);
+                cl.position.set(Math.cos(cl.userData.baseAng) * pushOut, eruptLift, Math.sin(cl.userData.baseAng) * pushOut);
+                cl.rotation.x += 0.04;
+              }
+            }
+            graveMesh.visible = true;
+          }
+        } else if (graveMesh) {
+          this.scene.remove(graveMesh);
+          this.emergeGraveMap.delete(enemyId);
+        }
 
         // 1. Aerodynamic Supersonic Jet Banking & Afterburner Flame Pulse
         if (isFlyingEnemy) {
@@ -8617,7 +8721,7 @@ class Game3DEngine {
           // Roll into turn (rotation.z aligns with 3D coordinate system where heading is Y)
           eMeshGroup.rotation.z = -bankRoll * 1.2 + idleWobble;
           // High-G turn pitch pull (nose tilts up slightly during sharp aerodynamic banks)
-          eMeshGroup.rotation.x = Math.abs(bankRoll) * 0.28;
+          eMeshGroup.rotation.x = enemy.isEmerging ? (-0.65 * (1 - emP)) : (Math.abs(bankRoll) * 0.28);
 
           const planeChild = eMeshGroup.children[0];
           if (planeChild && planeChild.userData && planeChild.userData.afterburners) {
@@ -8628,16 +8732,35 @@ class Game3DEngine {
           }
         }
 
-        // 2. Realistic Tactical Human Soldier Walking Stride Animation
+        // 2. Realistic Human Soldier Walking Stride & Dramatic Zombie Grave Claw-Out Animation
         const soldierChild = eMeshGroup.children[0];
         const sData = (soldierChild && soldierChild.userData) ? soldierChild.userData : eMeshGroup.userData;
         if (sData && sData.leftLeg && sData.rightLeg) {
-          const walkPhase = performance.now() * 0.007 * (enemy.speed || 1.2) + i * 1.5;
-          const legSwing = Math.sin(walkPhase) * 0.55;
-          sData.leftLeg.rotation.x = legSwing;
-          sData.rightLeg.rotation.x = -legSwing;
-          if (sData.leftArm) sData.leftArm.rotation.x = -legSwing * 0.35;
-          if (sData.torso) sData.torso.rotation.y = Math.sin(walkPhase) * 0.06;
+          if (enemy.isEmerging) {
+            // Arms reach skyward & claw unevenly out of soil while torso pitches & head thrusts upward
+            const clawWave = Math.sin(emP * Math.PI * 4.5 + i);
+            if (sData.leftArm) sData.leftArm.rotation.x = -1.65 + clawWave * 0.45;
+            if (sData.rightArm) sData.rightArm.rotation.x = -1.45 - clawWave * 0.45;
+            if (sData.torso) {
+              sData.torso.rotation.x = 0.40 * (1 - emP);
+              sData.torso.rotation.y = Math.sin(emP * Math.PI * 3.0) * 0.22;
+            }
+            if (sData.head) sData.head.rotation.x = -0.35 + Math.sin(emP * Math.PI * 2.5) * 0.22;
+            sData.leftLeg.rotation.x = -0.45 * (1 - emP);
+            sData.rightLeg.rotation.x = 0.35 * (1 - emP);
+          } else {
+            const walkPhase = performance.now() * 0.007 * (enemy.speed || 1.2) + i * 1.5;
+            const legSwing = Math.sin(walkPhase) * 0.55;
+            sData.leftLeg.rotation.x = legSwing;
+            sData.rightLeg.rotation.x = -legSwing;
+            if (sData.leftArm) sData.leftArm.rotation.x = -legSwing * 0.35;
+            if (sData.rightArm) sData.rightArm.rotation.x = legSwing * 0.25;
+            if (sData.torso) {
+              sData.torso.rotation.x = 0;
+              sData.torso.rotation.y = Math.sin(walkPhase) * 0.06;
+            }
+            if (sData.head) sData.head.rotation.x = 0;
+          }
         }
 
         const rotors = eMeshGroup.getObjectByName('rotors');
@@ -8662,7 +8785,7 @@ class Game3DEngine {
 
         // 3D Sniper Targeting Laser Sight Telegraph (Red cross-map beam while charging)
         let sniperAimLaser = eMeshGroup.getObjectByName('sniperAimLaser');
-        if (enemy.type === 'sniper' && enemy.isSniperAiming) {
+        if (!enemy.isEmerging && enemy.type === 'sniper' && enemy.isSniperAiming) {
           if (!sniperAimLaser) {
             const laserGeo = new THREE.CylinderGeometry(0.08, 0.08, 280, 6);
             laserGeo.rotateX(Math.PI / 2);
@@ -8684,11 +8807,19 @@ class Game3DEngine {
         }
       }
 
-      // Clean up dead/removed enemy meshes
+      // Clean up dead/removed enemy meshes & grave crater mounds
       for (const [id, mesh] of this.enemyMeshMap.entries()) {
         if (!activeEnemyIds.has(id)) {
           this.scene.remove(mesh);
           this.enemyMeshMap.delete(id);
+        }
+      }
+      if (this.emergeGraveMap && this.emergeGraveMap.size > 0) {
+        for (const [id, grave] of this.emergeGraveMap.entries()) {
+          if (!activeEnemyIds.has(id)) {
+            this.scene.remove(grave);
+            this.emergeGraveMap.delete(id);
+          }
         }
       }
 
