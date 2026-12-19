@@ -609,7 +609,7 @@ class Game3DEngine {
       roughness: 0.8,
       emissive: 0x0a140d,
       emissiveIntensity: 0.2,
-      vertexColors: (this.currentThemeId === 'nature_grass')
+      vertexColors: (this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city')
     });
 
     this.arenaFloor = new THREE.Mesh(floorGeo, floorMat);
@@ -1799,9 +1799,11 @@ class Game3DEngine {
       let ly = 0;
       let tx = cx;
       let tz = cz;
-      if (themeId === 'nature_grass') {
+      if (themeId === 'nature_grass' || themeId === 'ruined_city') {
         tz = Math.max(-halfH * 0.50, cz);
         ly = (typeof getSanctuaryTerrainHeight3D === 'function') ? Math.max(-0.2, getSanctuaryTerrainHeight3D(tx, tz, halfW, halfH) - 0.35) : 0;
+      }
+      if (themeId === 'nature_grass') {
         landmarkGroup = this.createTreeMesh(idx % 3, idx);
         if (idx % 4 === 2 && !this.isMobile) {
           const autCanopy = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 0), this.matCache.sanctuaryAutumn);
@@ -2265,14 +2267,15 @@ class Game3DEngine {
     } else if (themeId === 'ruined_city') {
       this.buildDioramaScene(true, halfW, halfH);
 
-      // Additional Warzone Props (Concrete Jersey Barriers, Rubble, Burn Barrels & Smoke/Embers)
+      // Additional Warzone Props seated accurately on 3D slopes & hills
       const barrierGeo = new THREE.BoxGeometry(2.6, 0.95, 0.65);
       const barrierCount = this.isMobile ? 12 : 24;
+      const gY = (wx, wz) => (typeof getSanctuaryTerrainHeight3D === 'function') ? getSanctuaryTerrainHeight3D(wx, wz, halfW, halfH) : 0;
       for (let i = 0; i < barrierCount; i++) {
         const barrier = new THREE.Mesh(barrierGeo, this.matCache.concreteRuined);
         const bx = (Math.random() - 0.5) * (halfW * 1.8);
-        const bz = (Math.random() - 0.5) * (halfH * 1.8);
-        barrier.position.set(bx, 0.47, bz);
+        const bz = -halfH * 0.50 + Math.random() * (halfH * 1.4);
+        barrier.position.set(bx, gY(bx, bz) + 0.45, bz);
         barrier.rotation.y = (Math.random() - 0.5) * 0.6;
         this.envDecorGroup.add(barrier);
       }
@@ -2291,8 +2294,8 @@ class Game3DEngine {
         bGroup.add(fire);
 
         const bx = (Math.random() - 0.5) * (halfW * 1.7);
-        const bz = (Math.random() - 0.5) * (halfH * 1.7);
-        bGroup.position.set(bx, 0, bz);
+        const bz = -halfH * 0.48 + Math.random() * (halfH * 1.35);
+        bGroup.position.set(bx, gY(bx, bz), bz);
         this.envDecorGroup.add(bGroup);
       }
 
@@ -2321,10 +2324,12 @@ class Game3DEngine {
   }
 
   buildFloorGeometryForTheme(themeId, halfW, halfH) {
-    if (themeId !== 'nature_grass' || typeof getSanctuaryTerrainHeight3D !== 'function') {
+    const isDioramaTerrain = (themeId === 'nature_grass' || themeId === 'ruined_city');
+    if (!isDioramaTerrain || typeof getSanctuaryTerrainHeight3D !== 'function') {
       return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
     }
 
+    const isNeonRuined = (themeId === 'ruined_city');
     const segX = this.isMobile ? 48 : 96;
     const segY = this.isMobile ? 28 : 56;
     const geo = new THREE.PlaneGeometry(halfW * 2, halfH * 2, segX, segY);
@@ -2335,30 +2340,45 @@ class Game3DEngine {
       for (let i = 0; i < count; i++) {
         const vx = pos.getX(i);
         const vy = pos.getY(i);
-        const wz = -vy; // After rotation.x = -PI/2, worldZ = -localY and worldY = +localZ
+        const wz = -vy;
         const h = getSanctuaryTerrainHeight3D(vx, wz, halfW, halfH);
         pos.setZ(i, h);
 
-        // Compute realistic vertex tint: snow peaks, slate granite cliffs, emerald hills, lagoon bed
-        let r = 0.88, g = 0.98, b = 0.88;
-        if (h < 0.15) {
-          r = 0.52; g = 0.72; b = 0.68;
-        } else if (h > 25.0) {
-          // Alpine snow with exposed rock streaks
-          const streak = 0.5 + 0.5 * Math.sin(vx * 0.25 + wz * 0.2);
-          const snowBlend = Math.min(1, (h - 25.0) / 14.0) * (0.65 + streak * 0.35);
-          r = 0.56 + snowBlend * 0.44;
-          g = 0.58 + snowBlend * 0.42;
-          b = 0.63 + snowBlend * 0.37;
-        } else if (h > 13.8) {
-          // Steep granite rocky cliff zone
-          r = 0.54; g = 0.53; b = 0.50;
-        } else if (h > 7.0) {
-          // High meadow / stony ridge transition
-          const t = (h - 7.0) / 6.8;
-          r = 0.84 - t * 0.18;
-          g = 0.95 - t * 0.26;
-          b = 0.84 - t * 0.22;
+        let r, g, b;
+        if (isNeonRuined) {
+          // Ruined Cyber City: dark asphalt hills, concrete cliffs, glowing cyan/magenta neon peak veins!
+          r = 0.72; g = 0.76; b = 0.85;
+          if (h < 0.15) {
+            r = 0.18; g = 0.78; b = 0.95; // Flooded cyan plasma basin
+          } else if (h > 25.0) {
+            const pulse = 0.5 + 0.5 * Math.sin(vx * 0.25 + wz * 0.2);
+            const neonMix = Math.min(1, (h - 25.0) / 14.0);
+            r = 0.35 + neonMix * (pulse > 0.5 ? 0.65 : 0.10);
+            g = 0.38 + neonMix * (pulse > 0.5 ? 0.08 : 0.58);
+            b = 0.52 + neonMix * 0.48;
+          } else if (h > 13.8) {
+            r = 0.40; g = 0.42; b = 0.52;
+          } else if (h > 7.0) {
+            r = 0.58; g = 0.62; b = 0.76;
+          }
+        } else {
+          r = 0.88; g = 0.98; b = 0.88;
+          if (h < 0.15) {
+            r = 0.52; g = 0.72; b = 0.68;
+          } else if (h > 25.0) {
+            const streak = 0.5 + 0.5 * Math.sin(vx * 0.25 + wz * 0.2);
+            const snowBlend = Math.min(1, (h - 25.0) / 14.0) * (0.65 + streak * 0.35);
+            r = 0.56 + snowBlend * 0.44;
+            g = 0.58 + snowBlend * 0.42;
+            b = 0.63 + snowBlend * 0.37;
+          } else if (h > 13.8) {
+            r = 0.54; g = 0.53; b = 0.50;
+          } else if (h > 7.0) {
+            const t = (h - 7.0) / 6.8;
+            r = 0.84 - t * 0.18;
+            g = 0.95 - t * 0.26;
+            b = 0.84 - t * 0.22;
+          }
         }
         colors[i * 3] = r;
         colors[i * 3 + 1] = g;
@@ -2372,16 +2392,13 @@ class Game3DEngine {
 
   /**
    * Builds the multi-tiered 3D Diorama Island for both Nature Sanctuary and Neon Ruined City.
-   * Nature Sanctuary sits directly on the sculpted heightmap terrain with real hills, slopes, and rock crags (no cone triangles!).
-   * @param {boolean} isNeonRuined True for neon-lit cyber ruined city, false for natural sanctuary.
+   * Both sit on sculpted 3D heightmap hills, slopes, terraces, and realistic craggy mountains (zero cone triangles!).
    */
   buildDioramaScene(isNeonRuined, halfW, halfH) {
-    const groundY = (wx, wz) => (!isNeonRuined && typeof getSanctuaryTerrainHeight3D === 'function')
+    const groundY = (wx, wz) => (typeof getSanctuaryTerrainHeight3D === 'function')
       ? getSanctuaryTerrainHeight3D(wx, wz, halfW, halfH)
       : 0;
-    const peakSegs = this.isMobile ? 4 : 6;
     const cliffMat = isNeonRuined ? this.matCache.concreteRuined : this.matCache.sanctuaryCliff;
-    const peakCapMat = isNeonRuined ? this.matCache.neonPinkGlow : this.matCache.sanctuarySnow;
     const cloudMat = isNeonRuined ? this.matCache.neonSmogCloud : this.matCache.sanctuaryCloud;
     const masonryMat = isNeonRuined ? this.matCache.concreteDark : this.matCache.viaductStone;
     const trimMat = isNeonRuined ? this.matCache.steelBeam : this.matCache.sanctuaryWood;
@@ -2395,46 +2412,24 @@ class Game3DEngine {
     const earthTopMat = isNeonRuined ? this.matCache.concreteDark : this.matCache.sanctuaryEarthTop;
     const earthDeepMat = isNeonRuined ? this.matCache.steelBeam : this.matCache.sanctuaryEarthDeep;
 
-    // 1. Mountains & Cliff Formations:
-    // For Nature Sanctuary, realistic jagged Alpine mountains are sculpted directly into the terrain heightmap,
-    // reinforced by weathered organic granite rock crags along cliff shoulders (zero pointy triangles!).
-    if (isNeonRuined) {
-      [
-        { x: -halfW * 0.56, z: -halfH * 0.90, r: 28, h: 48 },
-        { x: -halfW * 0.22, z: -halfH * 0.93, r: 34, h: 66 },
-        { x: 0, z: -halfH * 0.95, r: 44, h: 86 },
-        { x: halfW * 0.24, z: -halfH * 0.92, r: 32, h: 62 },
-        { x: halfW * 0.54, z: -halfH * 0.89, r: 26, h: 46 }
-      ].forEach((m, idx) => {
-        const mGrp = new THREE.Group();
-        const rockCone = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, peakSegs), cliffMat);
-        rockCone.position.y = m.h * 0.5;
-        mGrp.add(rockCone);
-        const capMat = (idx % 2 === 0) ? this.matCache.neonCyanGlow : peakCapMat;
-        const snowCap = new THREE.Mesh(new THREE.ConeGeometry(m.r * 0.42, m.h * 0.40, peakSegs), capMat);
-        snowCap.position.y = m.h * 0.79;
-        mGrp.add(snowCap);
-        const neonRing = new THREE.Mesh(new THREE.TorusGeometry(m.r * 0.55, 0.45, 5, 12), (idx % 2 === 0) ? this.matCache.neonPinkGlow : this.matCache.neonCyanGlow);
-        neonRing.rotation.x = Math.PI / 2;
-        neonRing.position.y = m.h * 0.48;
-        mGrp.add(neonRing);
-        mGrp.position.set(m.x, -1, m.z);
-        this.envDecorGroup.add(mGrp);
-      });
-    } else {
-      const cragCount = this.isMobile ? 10 : 22;
-      for (let i = 0; i < cragCount; i++) {
-        const nx = -0.82 + (i / Math.max(1, cragCount - 1)) * 1.64;
-        const nz = -0.64 - (i % 3) * 0.08;
-        const cx = nx * halfW;
-        const cz = nz * halfH;
-        const cy = groundY(cx, cz);
-        const cragScale = 4.5 + (i % 4) * 2.2;
-        const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(cragScale, 0), cliffMat);
-        crag.scale.set(1.4, 0.9, 1.1);
-        crag.rotation.set((i % 5) * 0.4, (i % 7) * 0.6, 0.2);
-        crag.position.set(cx, cy + cragScale * 0.3, cz);
-        this.envDecorGroup.add(crag);
+    // 1. Realistic Craggy Foothill Cliffs & Neon-Lit Rock Ridges (no pointy triangle cones!)
+    const cragCount = this.isMobile ? 10 : 22;
+    for (let i = 0; i < cragCount; i++) {
+      const nx = -0.82 + (i / Math.max(1, cragCount - 1)) * 1.64;
+      const nz = -0.64 - (i % 3) * 0.08;
+      const cx = nx * halfW;
+      const cz = nz * halfH;
+      const cy = groundY(cx, cz);
+      const cragScale = 4.5 + (i % 4) * 2.2;
+      const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(cragScale, 0), cliffMat);
+      crag.scale.set(1.4, 0.9, 1.1);
+      crag.rotation.set((i % 5) * 0.4, (i % 7) * 0.6, 0.2);
+      crag.position.set(cx, cy + cragScale * 0.3, cz);
+      this.envDecorGroup.add(crag);
+      if (isNeonRuined && i % 2 === 0) {
+        const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.5, 0.45), (i % 4 === 0) ? this.matCache.neonCyanGlow : this.matCache.neonPinkGlow);
+        beacon.position.set(cx, cy + cragScale * 0.9 + 3.2, cz);
+        this.envDecorGroup.add(beacon);
       }
     }
 
@@ -2524,7 +2519,7 @@ class Game3DEngine {
       const segLen = Math.hypot(x2 - x1, z2 - z1) + 2.5;
       const midX = (x1 + x2) / 2;
       const midZ = (z1 + z2) / 2;
-      const segY = isNeonRuined ? 0.12 : Math.max(0.12, groundY(midX, midZ) + 0.16);
+      const segY = Math.max(0.12, groundY(midX, midZ) + 0.16);
       const segGeo = new THREE.PlaneGeometry(14.5, segLen);
       segGeo.rotateX(-Math.PI / 2);
       const segMesh = new THREE.Mesh(segGeo, waterMat);
@@ -2535,7 +2530,7 @@ class Game3DEngine {
     }
 
     [{ x: -halfW * 0.08, z: -halfH * 0.60, w: 12, h: 18 }, { x: halfW * 0.28, z: halfH * 0.22, w: 11, h: 12 }].forEach((wf) => {
-      const wfBaseY = isNeonRuined ? 0 : Math.max(-0.5, groundY(wf.x, wf.z) - 0.5);
+      const wfBaseY = Math.max(-0.5, groundY(wf.x, wf.z) - 0.5);
       const wfGrp = new THREE.Group();
       const cliffBack = new THREE.Mesh(new THREE.BoxGeometry(wf.w + 8, wf.h, 8), cliffMat);
       cliffBack.position.set(0, wf.h * 0.5, -3.5);
@@ -2553,7 +2548,7 @@ class Game3DEngine {
 
     const lagoonX = halfW * 0.44;
     const lagoonZ = halfH * 0.58;
-    const lagoonY = isNeonRuined ? 0.11 : 0.35;
+    const lagoonY = 0.35;
     const lagoonMesh = new THREE.Mesh(new THREE.CircleGeometry(halfW * 0.19, this.isMobile ? 16 : 28), waterMat);
     lagoonMesh.rotation.x = -Math.PI / 2;
     lagoonMesh.position.set(lagoonX, lagoonY, lagoonZ);
@@ -2591,7 +2586,7 @@ class Game3DEngine {
       const t = (i + 0.5) / sbSegs;
       const px = -sbSpan / 2 + t * sbSpan;
       const sag = -Math.sin(t * Math.PI) * 0.7;
-      const deckY = isNeonRuined ? (2.6 + sag) : (4.35 + sag);
+      const deckY = 4.35 + sag;
       const plank = new THREE.Mesh(new THREE.BoxGeometry((sbSpan / sbSegs) - 0.25, 0.45, sbDepth), bridgeDeckMat);
       plank.position.set(px, deckY, 0);
       suspBridge.add(plank);
@@ -2610,7 +2605,7 @@ class Game3DEngine {
     });
     [-sbDepth / 2, sbDepth / 2].forEach((pz) => {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(sbSpan, 0.24, 0.24), railMat);
-      rail.position.set(0, isNeonRuined ? 4.4 : 6.1, pz);
+      rail.position.set(0, 6.1, pz);
       suspBridge.add(rail);
     });
     this.envDecorGroup.add(suspBridge);
@@ -2622,7 +2617,7 @@ class Game3DEngine {
     const campGrp = new THREE.Group();
     [{ x: -9, z: -6, ry: 0.4 }, { x: 9, z: -5, ry: -0.5 }, { x: 1, z: -12, ry: 0.1 }].forEach((tn, idx) => {
       const tent = new THREE.Mesh(new THREE.ConeGeometry(4.4, 5.0, 4), tentMat);
-      const ty = isNeonRuined ? 0 : (groundY(campX + tn.x, campZ + tn.z) - campY);
+      const ty = groundY(campX + tn.x, campZ + tn.z) - campY;
       tent.position.set(tn.x, ty + 2.4, tn.z);
       tent.rotation.y = Math.PI / 4 + tn.ry;
       campGrp.add(tent);
@@ -2781,7 +2776,7 @@ class Game3DEngine {
       const floorTex = this.getOrCreateFloorTexture(currentTheme);
       if (this.arenaFloor.material) {
         this.arenaFloor.material.map = floorTex;
-        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass');
+        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass' || currentTheme === 'ruined_city');
         if (themeCfg) {
           const fColor = themeCfg.floorColor3D !== undefined ? themeCfg.floorColor3D : (themeCfg.floorColor || 0xffffff);
           this.arenaFloor.material.color.set(this.getColor(fColor));
@@ -2902,7 +2897,7 @@ class Game3DEngine {
   }
 
   getBridgeElevationAt(x, y) {
-    if (this.currentThemeId === 'nature_grass' && typeof getSanctuaryWalkableHeight3D === 'function') {
+    if ((this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city') && typeof getSanctuaryWalkableHeight3D === 'function') {
       const wScale = this.worldScale || 0.1;
       const halfW = ((this.arenaWidth || 6400) * wScale) / 2;
       const halfH = ((this.arenaHeight || 3600) * wScale) / 2;

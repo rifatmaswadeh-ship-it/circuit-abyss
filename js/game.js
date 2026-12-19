@@ -755,7 +755,7 @@ class GameEngine {
       { x: halfW + halfW * 0.86, y: halfH + halfH * 0.86 }
     ];
 
-    const isSanctuary = (this.mapThemeId === 'nature_grass');
+    const isSanctuary = (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city');
     const minSanctuaryY = this.arenaHeight * 0.25;
 
     this.pillars = rawPillars.map((p, idx) => ({
@@ -780,7 +780,7 @@ class GameEngine {
    * when playing in Nature Sanctuary ('nature_grass'), sliding smoothly along rocky foothills.
    */
   resolveTerrainCollision(entity) {
-    if (!entity || this.mapThemeId !== 'nature_grass') return;
+    if (!entity || (this.mapThemeId !== 'nature_grass' && this.mapThemeId !== 'ruined_city')) return;
     if (typeof resolveSanctuaryCollision2D !== 'function') return;
     const isFlying = entity.isFlying || entity.type === 'scout' || entity.type === 'nano' || entity.type === 'kamikaze';
     if (isFlying) return;
@@ -1019,7 +1019,7 @@ class GameEngine {
 
     // Ensure ground robots never spawn inside river water OR inside steep mountain cliffs
     const isFlying = (config.type === 'scout' || config.type === 'nano' || config.type === 'kamikaze');
-    if (!isFlying && this.mapThemeId === 'nature_grass' && typeof resolveSanctuaryCollision2D === 'function') {
+    if (!isFlying && (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city') && typeof resolveSanctuaryCollision2D === 'function') {
       const safePos = resolveSanctuaryCollision2D(sx, sy, config.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
       sx = safePos.x;
       sy = safePos.y;
@@ -4379,19 +4379,17 @@ class GameEngine {
       }
 
       // Elevated Hill Contour Rings (Watchtower Hill & Ruins Terrace)
-      if (!isNeonRuined) {
-        const hillSpots = [{ x: aw * 0.21, y: ah * 0.24, rx: aw * 0.11, ry: ah * 0.11 }, { x: aw * 0.68, y: ah * 0.26, rx: aw * 0.10, ry: ah * 0.10 }];
-        hillSpots.forEach((hl) => {
-          const hGrad = ctx.createRadialGradient(hl.x, hl.y, hl.rx * 0.2, hl.x, hl.y, hl.rx * 1.3);
-          hGrad.addColorStop(0, 'rgba(134, 239, 172, 0.18)');
-          hGrad.addColorStop(0.65, 'rgba(34, 197, 94, 0.08)');
-          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = hGrad;
-          ctx.beginPath();
-          ctx.ellipse(hl.x, hl.y, hl.rx * 1.3, hl.ry * 1.3, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
+      const hillSpots = [{ x: aw * 0.21, y: ah * 0.24, rx: aw * 0.11, ry: ah * 0.11 }, { x: aw * 0.68, y: ah * 0.26, rx: aw * 0.10, ry: ah * 0.10 }];
+      hillSpots.forEach((hl) => {
+        const hGrad = ctx.createRadialGradient(hl.x, hl.y, hl.rx * 0.2, hl.x, hl.y, hl.rx * 1.3);
+        hGrad.addColorStop(0, isNeonRuined ? 'rgba(0, 240, 255, 0.18)' : 'rgba(134, 239, 172, 0.18)');
+        hGrad.addColorStop(0.65, isNeonRuined ? 'rgba(255, 0, 127, 0.08)' : 'rgba(34, 197, 94, 0.08)');
+        hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = hGrad;
+        ctx.beginPath();
+        ctx.ellipse(hl.x, hl.y, hl.rx * 1.3, hl.ry * 1.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
 
       // 3. Winding Dirt Trails / Neon Cyber Roads
       ctx.save();
