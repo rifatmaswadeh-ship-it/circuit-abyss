@@ -34,13 +34,14 @@ class NetworkManager {
 
   initProfile() {
     if (typeof saveManager !== 'undefined') {
-      this.playerId = saveManager.data.playerId || ('#CYBER-' + Math.floor(1000 + Math.random() * 9000));
-      this.playerName = saveManager.data.playerName || 'CyberHero';
+      this.playerId = (typeof saveManager.getProfileId === 'function')
+        ? saveManager.getProfileId()
+        : (saveManager.data.playerId || 'c10#ab00xy');
+      this.playerName = saveManager.data.playerName || '';
       saveManager.data.playerId = this.playerId;
-      saveManager.data.playerName = this.playerName;
       saveManager.save();
     } else {
-      this.playerId = '#CYBER-' + Math.floor(1000 + Math.random() * 9000);
+      this.playerId = 'c10#ab00xy';
     }
   }
 
@@ -117,17 +118,27 @@ class NetworkManager {
   }
 
   setNickname(newName) {
-    const trimmed = String(newName || '').trim().substring(0, 18);
+    const trimmed = String(newName || '').trim().substring(0, 10);
     if (!trimmed) return;
-    this.playerName = trimmed;
-    if (typeof saveManager !== 'undefined') {
-      saveManager.data.playerName = this.playerName;
-      saveManager.save();
+    if (typeof saveManager !== 'undefined' && typeof saveManager.setProfileName === 'function') {
+      const res = saveManager.setProfileName(trimmed);
+      if (!res.success) return res;
+      this.playerName = res.playerName;
+    } else {
+      this.playerName = trimmed;
+      if (typeof saveManager !== 'undefined') {
+        saveManager.data.playerName = this.playerName;
+        saveManager.save();
+      }
     }
     this.auth();
     if (window.ui && typeof window.ui.renderPlayerProfileCard === 'function') {
       window.ui.renderPlayerProfileCard();
     }
+    if (window.ui && typeof window.ui.updateHeaderProfileButton === 'function') {
+      window.ui.updateHeaderProfileButton();
+    }
+    return { success: true };
   }
 
   addFriend(targetId) {

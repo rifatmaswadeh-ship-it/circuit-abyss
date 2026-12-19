@@ -516,6 +516,8 @@ class UIManager {
     this.checkMobileOrientation();
     this.updateWeaponQuickbar();
     this.updateStanceHUD();
+    this.updateHeaderProfileButton();
+    this.openOnboardingModalIfNeeded();
   }
 
   t(key) {
@@ -1084,6 +1086,9 @@ class UIManager {
     if (btnSettings) btnSettings.addEventListener('click', () => this.openSettingsModal());
     const btnHeaderSettings = document.getElementById('btn-header-settings');
     if (btnHeaderSettings) btnHeaderSettings.addEventListener('click', () => this.openSettingsModal());
+    const btnHeaderProfile = document.getElementById('btn-header-profile');
+    if (btnHeaderProfile) btnHeaderProfile.addEventListener('click', () => this.openProfileModal());
+    this.bindProfileAndOnboardingEvents();
     const btnMenuSettings = document.getElementById('btn-menu-settings');
     if (btnMenuSettings) btnMenuSettings.addEventListener('click', () => this.openSettingsModal());
 
@@ -1531,6 +1536,10 @@ class UIManager {
     // Main Buttons
     document.getElementById('btn-start-game').addEventListener('click', () => {
       if (window.audio) audio.playClick();
+      if (typeof saveManager !== 'undefined' && typeof saveManager.hasProfileSetup === 'function' && !saveManager.hasProfileSetup()) {
+        this.openOnboardingModal();
+        return;
+      }
       window.game.startNewGame();
     });
 
@@ -4277,7 +4286,23 @@ class UIManager {
     const inputNick = document.getElementById('input-player-nickname');
     if (btnSaveNick && inputNick) {
       btnSaveNick.addEventListener('click', () => {
-        if (window.networkManager) {
+        if (typeof saveManager !== 'undefined' && typeof saveManager.setProfileName === 'function') {
+          const res = saveManager.setProfileName(inputNick.value);
+          if (!res.success) {
+            const msg = res.reason === 'cooldown'
+              ? this.t('profileCooldownErr').replace('{days}', res.remainingDays)
+              : this.t('profileNameLengthErr');
+            this.showToast(msg, '#ff3366');
+            return;
+          }
+          if (window.networkManager) {
+            window.networkManager.playerName = res.playerName;
+            window.networkManager.auth();
+          }
+          this.updateHeaderProfileButton();
+          this.renderPlayerProfileCard();
+          this.showToast(this.t('profileSavedToast'), '#00ff88');
+        } else if (window.networkManager) {
           window.networkManager.setNickname(inputNick.value);
           this.showToast('✅ تم حفظ وتحديث اسمك بنجاح!', '#00ff88');
         }
@@ -4730,6 +4755,267 @@ class UIManager {
   hideOnlineStatusBar() {
     if (this.onlineStatusBar) this.onlineStatusBar.style.display = 'none';
     if (this.onlineClashBanner) this.onlineClashBanner.classList.remove('show');
+  }
+
+  // ================= PLAYER PROFILE, FAVORITE CHARACTER & ACCOUNT TRANSFER =================
+  bindProfileAndOnboardingEvents() {
+    const btnCopyProfId = document.getElementById('btn-copy-profile-id');
+    if (btnCopyProfId) {
+      btnCopyProfId.addEventListener('click', () => {
+        const pid = (typeof saveManager !== 'undefined' && typeof saveManager.getProfileId === 'function')
+          ? saveManager.getProfileId()
+          : (saveManager && saveManager.data ? saveManager.data.playerId : '');
+        if (pid && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(pid).then(() => {
+            this.showToast('📋 ' + pid, '#00ff88');
+          }).catch(() => this.showToast('🆔 ' + pid, '#ffe600'));
+        } else if (pid) {
+          this.showToast('🆔 ' + pid, '#ffe600');
+        }
+      });
+    }
+
+    const btnSaveProfName = document.getElementById('btn-save-profile-name');
+    const inputProfName = document.getElementById('profile-rename-input');
+    if (btnSaveProfName && inputProfName) {
+      btnSaveProfName.addEventListener('click', () => {
+        if (typeof saveManager === 'undefined' || typeof saveManager.setProfileName !== 'function') return;
+        const res = saveManager.setProfileName(inputProfName.value);
+        if (!res.success) {
+          const msg = res.reason === 'cooldown'
+            ? this.t('profileCooldownErr').replace('{days}', res.remainingDays)
+            : this.t('profileNameLengthErr');
+          this.showToast(msg, '#ff3366');
+          return;
+        }
+        this.showToast(this.t('profileSavedToast'), '#00ff88');
+        this.renderProfileModal();
+        this.updateHeaderProfileButton();
+        this.renderPlayerProfileCard();
+      });
+    }
+
+    const btnTogglePicker = document.getElementById('btn-toggle-fav-picker');
+    const favPicker = document.getElementById('profile-fav-picker');
+    if (btnTogglePicker && favPicker) {
+      btnTogglePicker.addEventListener('click', () => {
+        const isHidden = (favPicker.style.display === 'none');
+        favPicker.style.display = isHidden ? 'grid' : 'none';
+      });
+    }
+
+    const btnToggleTrans = document.getElementById('btn-toggle-profile-transfer');
+    const transPanel = document.getElementById('profile-transfer-panel');
+    if (btnToggleTrans && transPanel) {
+      btnToggleTrans.addEventListener('click', () => {
+        transPanel.style.display = (transPanel.style.display === 'none' || !transPanel.style.display) ? 'flex' : 'none';
+      });
+    }
+
+    const btnSubTrans = document.getElementById('btn-submit-profile-transfer');
+    if (btnSubTrans) {
+      btnSubTrans.addEventListener('click', () => {
+        const nameEl = document.getElementById('profile-transfer-name');
+        const idEl = document.getElementById('profile-transfer-id');
+        this.performAccountTransfer(nameEl ? nameEl.value : '', idEl ? idEl.value : '');
+      });
+    }
+
+    // Onboarding Gate Modal Listeners
+    const tabNew = document.getElementById('btn-onboarding-tab-new');
+    const tabTrans = document.getElementById('btn-onboarding-tab-transfer');
+    const panelNew = document.getElementById('onboarding-panel-new');
+    const panelTrans = document.getElementById('onboarding-panel-transfer');
+    if (tabNew && tabTrans && panelNew && panelTrans) {
+      tabNew.addEventListener('click', () => {
+        tabNew.classList.add('active');
+        tabTrans.classList.remove('active');
+        panelNew.style.display = 'flex';
+        panelTrans.style.display = 'none';
+      });
+      tabTrans.addEventListener('click', () => {
+        tabTrans.classList.add('active');
+        tabNew.classList.remove('active');
+        panelTrans.style.display = 'flex';
+        panelNew.style.display = 'none';
+      });
+    }
+
+    const onbNameIn = document.getElementById('onboarding-name-input');
+    const onbCounter = document.getElementById('onboarding-name-counter');
+    if (onbNameIn && onbCounter) {
+      onbNameIn.addEventListener('input', () => {
+        onbCounter.textContent = `${onbNameIn.value.length} / 10`;
+      });
+    }
+
+    const btnOnbConfirm = document.getElementById('btn-confirm-onboarding-name');
+    if (btnOnbConfirm && onbNameIn) {
+      btnOnbConfirm.addEventListener('click', () => {
+        if (typeof saveManager === 'undefined' || typeof saveManager.setProfileName !== 'function') return;
+        const res = saveManager.setProfileName(onbNameIn.value);
+        if (!res.success) {
+          this.showToast(this.t('profileNameLengthErr'), '#ff3366');
+          return;
+        }
+        this.closeOnboardingModal();
+        this.updateHeaderProfileButton();
+        this.renderPlayerProfileCard();
+        this.showToast(this.t('profileSavedToast'), '#00ff88');
+      });
+    }
+
+    const btnOnbTrans = document.getElementById('btn-confirm-onboarding-transfer');
+    if (btnOnbTrans) {
+      btnOnbTrans.addEventListener('click', () => {
+        const tName = document.getElementById('onboarding-transfer-name');
+        const tId = document.getElementById('onboarding-transfer-id');
+        this.performAccountTransfer(tName ? tName.value : '', tId ? tId.value : '');
+      });
+    }
+  }
+
+  async performAccountTransfer(rawName, rawId) {
+    if (typeof saveManager === 'undefined' || typeof saveManager.transferAccountByCredentials !== 'function') return;
+    const res = await saveManager.transferAccountByCredentials(rawName, rawId);
+    if (res && res.success) {
+      this.closeOnboardingModal();
+      this.updateHeaderProfileButton();
+      this.renderProfileModal();
+      this.renderPlayerProfileCard();
+      this.renderSkinsCards();
+      this.updateCareerStatsDisplay();
+      this.showToast(this.t('transferSuccessToast'), '#00ff88');
+    } else {
+      this.showToast(this.t('transferFailToast'), '#ff3366');
+    }
+  }
+
+  updateHeaderProfileButton() {
+    if (typeof saveManager === 'undefined') return;
+    const nameEl = document.getElementById('header-profile-name');
+    const avatarEl = document.getElementById('header-profile-avatar');
+    const pName = (saveManager.data && saveManager.data.playerName) ? String(saveManager.data.playerName).trim() : '';
+    if (nameEl) {
+      nameEl.textContent = pName || this.t('profileBtn');
+    }
+    if (avatarEl && typeof PLAYER_SKINS !== 'undefined') {
+      const favId = (typeof saveManager.getFavoriteCharacter === 'function') ? saveManager.getFavoriteCharacter() : 'commando';
+      const sk = PLAYER_SKINS[favId] || PLAYER_SKINS.commando || Object.values(PLAYER_SKINS)[0];
+      if (sk && sk.avatarImg) {
+        avatarEl.innerHTML = `<img src="${sk.avatarImg}" alt="">`;
+      } else if (sk) {
+        avatarEl.innerHTML = `<span>${sk.previewIcon || '👤'}</span>`;
+      }
+    }
+  }
+
+  openOnboardingModalIfNeeded() {
+    if (typeof saveManager === 'undefined' || typeof saveManager.hasProfileSetup !== 'function') return;
+    if (!saveManager.hasProfileSetup()) {
+      this.openOnboardingModal();
+    }
+  }
+
+  openOnboardingModal() {
+    const modal = document.getElementById('modal-profile-onboarding');
+    if (modal) modal.classList.add('active');
+  }
+
+  closeOnboardingModal() {
+    const modal = document.getElementById('modal-profile-onboarding');
+    if (modal) modal.classList.remove('active');
+  }
+
+  openProfileModal() {
+    const modal = document.getElementById('modal-profile');
+    if (!modal) return;
+    this.renderProfileModal();
+    modal.classList.add('active');
+    if (window.audio) audio.playClick();
+  }
+
+  renderProfileModal() {
+    if (typeof saveManager === 'undefined') return;
+    const data = saveManager.data || {};
+    const pId = (typeof saveManager.getProfileId === 'function') ? saveManager.getProfileId() : (data.playerId || '');
+    const favId = (typeof saveManager.getFavoriteCharacter === 'function') ? saveManager.getFavoriteCharacter() : 'commando';
+    const isAdmin = (typeof saveManager.isHostOrAdmin === 'function') && saveManager.isHostOrAdmin();
+
+    const dispName = document.getElementById('profile-display-name');
+    const dispId = document.getElementById('profile-display-id');
+    const roleBadge = document.getElementById('profile-role-badge');
+    const renameIn = document.getElementById('profile-rename-input');
+    const renameStatus = document.getElementById('profile-rename-status');
+
+    if (dispName) dispName.textContent = data.playerName || this.t('profileBtn');
+    if (dispId) dispId.textContent = pId;
+    if (roleBadge) roleBadge.style.display = isAdmin ? 'inline-block' : 'none';
+    if (renameIn) renameIn.value = data.playerName || '';
+
+    const statScore = document.getElementById('profile-stat-score');
+    const statKills = document.getElementById('profile-stat-kills');
+    const statWave = document.getElementById('profile-stat-wave');
+    if (statScore) statScore.textContent = (data.highScore || 0).toLocaleString();
+    if (statKills) statKills.textContent = (data.totalKills || 0).toLocaleString();
+    if (statWave) statWave.textContent = data.highestWave || 1;
+
+    if (renameStatus && typeof saveManager.canChangeProfileName === 'function') {
+      const perm = saveManager.canChangeProfileName();
+      if (perm.isAdminBypass) {
+        renameStatus.textContent = this.t('profileAdminAnytime');
+        renameStatus.style.color = '#fde047';
+      } else if (perm.allowed) {
+        renameStatus.textContent = this.t('profileReadyToChange');
+        renameStatus.style.color = '#00ff88';
+      } else {
+        renameStatus.textContent = this.t('profileCooldownRemaining').replace('{days}', perm.remainingDays);
+        renameStatus.style.color = '#fb7185';
+      }
+    }
+
+    // Favorite Character Showcase Portrait
+    const favBox = document.getElementById('profile-fav-avatar-box');
+    const favLabel = document.getElementById('profile-fav-char-label');
+    if (typeof PLAYER_SKINS !== 'undefined') {
+      const sk = PLAYER_SKINS[favId] || PLAYER_SKINS.commando || Object.values(PLAYER_SKINS)[0];
+      if (favBox && sk) {
+        favBox.style.background = sk.previewBg || '#0f172a';
+        favBox.style.borderColor = sk.color || '#00f0ff';
+        favBox.innerHTML = sk.avatarImg
+          ? `<img src="${sk.avatarImg}" alt="">`
+          : `<span>${sk.previewIcon || '🤖'}</span>`;
+      }
+      if (favLabel && sk) {
+        const skTxt = this.getSkinTxt(sk);
+        favLabel.textContent = skTxt.name || sk.nameEn || sk.id;
+      }
+
+      // Render Favorite Character Gallery Picker (clickable anytime!)
+      const picker = document.getElementById('profile-fav-picker');
+      if (picker) {
+        picker.innerHTML = '';
+        Object.values(PLAYER_SKINS).forEach((skin) => {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'profile-char-option' + (skin.id === favId ? ' active' : '');
+          const sTxt = this.getSkinTxt(skin);
+          const thumbHtml = skin.avatarImg
+            ? `<img src="${skin.avatarImg}" alt="">`
+            : `<span>${skin.previewIcon || '🤖'}</span>`;
+          opt.innerHTML = `<div class="profile-char-thumb" style="background:${skin.previewBg || '#0f172a'}">${thumbHtml}</div><span>${sTxt.name || skin.nameEn}</span>`;
+          opt.addEventListener('click', () => {
+            if (typeof saveManager.setFavoriteCharacter === 'function') {
+              saveManager.setFavoriteCharacter(skin.id);
+              this.renderProfileModal();
+              this.updateHeaderProfileButton();
+              this.showToast(this.t('profileFavSavedToast'), '#00ff88');
+            }
+          });
+          picker.appendChild(opt);
+        });
+      }
+    }
   }
 }
 

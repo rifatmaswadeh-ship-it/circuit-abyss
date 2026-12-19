@@ -19,8 +19,133 @@ const mimeMap = {
   '.wav': 'audio/wav'
 };
 
+// =========================================================================
+// PERSISTENT PLAYER ACCOUNTS STORE (بروفايلات اللاعبين ونقل الحسابات بين الأجهزة)
+// =========================================================================
+const ACCOUNTS_DATA_DIR = path.join(__dirname, 'data');
+const ACCOUNTS_FILE_PATH = path.join(ACCOUNTS_DATA_DIR, 'accounts.json');
+const savedAccountsStore = new Map();
+
+function loadSavedAccountsFromDisk() {
+  try {
+    if (!fs.existsSync(ACCOUNTS_FILE_PATH)) return;
+    const raw = fs.readFileSync(ACCOUNTS_FILE_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      Object.entries(parsed).forEach(([k, v]) => {
+        if (v && v.playerId && v.playerName) {
+          savedAccountsStore.set(k.toLowerCase(), v);
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('Could not load saved accounts store:', e.message);
+  }
+}
+
+function flushSavedAccountsToDisk() {
+  try {
+    if (!fs.existsSync(ACCOUNTS_DATA_DIR)) {
+      fs.mkdirSync(ACCOUNTS_DATA_DIR, { recursive: true });
+    }
+    const obj = {};
+    for (const [k, v] of savedAccountsStore.entries()) {
+      obj[k] = v;
+    }
+    fs.writeFileSync(ACCOUNTS_FILE_PATH, JSON.stringify(obj, null, 2), 'utf8');
+  } catch (e) {
+    console.warn('Could not write saved accounts store:', e.message);
+  }
+}
+
+loadSavedAccountsFromDisk();
+
+function readJsonBody(req, callback) {
+  let body = '';
+  req.on('data', chunk => {
+    body += chunk;
+    if (body.length > 256 * 1024) {
+      req.destroy();
+    }
+  });
+  req.on('end', () => {
+    try {
+      callback(null, JSON.parse(body || '{}'));
+    } catch (err) {
+      callback(err);
+    }
+  });
+}
+
 const server = http.createServer((req, res) => {
-  let reqPath = '.' + decodeURIComponent(req.url.split('?')[0]);
+  const cleanUrl = (req.url || '/').split('?')[0];
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
+    res.end();
+    return;
+  }
+
+  // Sync / Save Player Account Profile across devices
+  if (req.method === 'POST' && cleanUrl === '/api/profile/sync') {
+    readJsonBody(req, (err, payload) => {
+      if (err || !payload || !payload.playerId || !payload.playerName) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ success: false, reason: 'invalid_payload' }));
+        return;
+      }
+      const pId = String(payload.playerId).trim().toLowerCase();
+      const pName = String(payload.playerName).trim().slice(0, 10);
+      if (pId.length !== 10 || !pName) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ success: false, reason: 'invalid_credentials' }));
+        return;
+      }
+      const accountData = Object.assign({}, payload.accountData || {}, {
+        playerId: payload.playerId,
+        playerName: pName,
+        hasCompletedProfileSetup: true
+      });
+      savedAccountsStore.set(pId, {
+        playerId: payload.playerId,
+        playerName: pName,
+        updatedAt: Date.now(),
+        accountData
+      });
+      flushSavedAccountsToDisk();
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ success: true }));
+    });
+    return;
+  }
+
+  // Transfer / Recover Player Account using Exact Name + 10-Char ID
+  if (req.method === 'POST' && cleanUrl === '/api/profile/transfer') {
+    readJsonBody(req, (err, payload) => {
+      if (err || !payload) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ success: false, reason: 'invalid_payload' }));
+        return;
+      }
+      const pName = String(payload.playerName || '').trim().toLowerCase();
+      const pId = String(payload.playerId || '').trim().toLowerCase();
+      const record = savedAccountsStore.get(pId);
+      if (!record || String(record.playerName || '').trim().toLowerCase() !== pName) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ success: false, reason: 'not_found' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ success: true, accountData: record.accountData }));
+    });
+    return;
+  }
+
+  let reqPath = '.' + decodeURIComponent(cleanUrl);
   if (reqPath === './') reqPath = './index.html';
 
   fs.stat(reqPath, (err, stats) => {

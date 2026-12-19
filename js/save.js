@@ -24,6 +24,23 @@ const ALL_GAME_SKINS = [
 const ALL_GAME_WEAPONS = ['shotgun', 'railgun', 'rocket', 'tesla', 'homing', 'vortex', 'nuke', 'ego_cannon', 'king_sniper'];
 
 const ADMIN_ACCESS_CODES = new Set(['6789562', '2018963', '8080906', '3791528']);
+const ACCOUNT_REGISTRY_STORAGE_KEY = 'cyber_account_registry_v1';
+const PROFILE_NAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+
+function generateTenCharProfileId() {
+  const letters = 'abcdefghjkmnpqrstuvwxyz';
+  const digits = '0123456789';
+  const mixed = letters + digits;
+  const pick = (pool) => pool[Math.floor(Math.random() * pool.length)];
+  // Pattern matching e.g. n12#l007hq (10 chars with letters, numbers and '#')
+  return pick(letters) + pick(digits) + pick(digits) + '#' +
+    pick(letters) + pick(digits) + pick(digits) + pick(digits) + pick(mixed) + pick(letters);
+}
+
+function isValidTenCharProfileId(rawId) {
+  const s = String(rawId || '').trim().toLowerCase();
+  return s.length === 10 && s.includes('#') && /^[a-z0-9#]{10}$/.test(s);
+}
 
 const DEFAULT_FREE_SKINS = ['commando'];
 
@@ -60,8 +77,11 @@ class SaveManager {
     const isAdmin = this.isHostOrAdmin();
     return {
       isAdminUnlocked: isAdmin,
-      playerId: '#CYBER-' + Math.floor(1000 + Math.random() * 9000),
-      playerName: isAdmin ? '👑 Admin (Owner)' : 'CyberHero',
+      playerId: generateTenCharProfileId(),
+      playerName: isAdmin ? 'Admin' : '',
+      hasCompletedProfileSetup: false,
+      lastNameChangeAt: 0,
+      favoriteCharacterSkin: isAdmin ? 'bachira_monster' : 'commando',
       friendsList: [],
       totalScrap: isAdmin ? 9999999 : 0, // Admins start with unlimited scrap; others start from 0
       highScore: 0,
@@ -130,11 +150,25 @@ class SaveManager {
         if (Array.isArray(this.data.unlockedSkins)) {
           this.data.unlockedSkins = [...new Set(this.data.unlockedSkins.map(id => skinLegacyMap[id] || id))];
         }
-        if (!this.data.playerId) {
-          this.data.playerId = '#CYBER-' + Math.floor(1000 + Math.random() * 9000);
+        if (!this.data.playerId || !isValidTenCharProfileId(this.data.playerId)) {
+          this.data.playerId = generateTenCharProfileId();
         }
-        if (!this.data.playerName) {
-          this.data.playerName = isAdmin ? '👑 Admin (Owner)' : 'CyberHero';
+        if (typeof this.data.playerName !== 'string') {
+          this.data.playerName = isAdmin ? 'Admin' : '';
+        }
+        if (typeof this.data.hasCompletedProfileSetup !== 'boolean') {
+          const cleanPrevName = String(this.data.playerName || '').trim();
+          const hasPlayedBefore = (this.data.highScore > 0 || this.data.totalKills > 0 || (cleanPrevName && cleanPrevName !== 'CyberHero'));
+          this.data.hasCompletedProfileSetup = !!hasPlayedBefore;
+          if (hasPlayedBefore && cleanPrevName.length > 10) {
+            this.data.playerName = cleanPrevName.slice(0, 10);
+          }
+        }
+        if (typeof this.data.lastNameChangeAt !== 'number') {
+          this.data.lastNameChangeAt = this.data.hasCompletedProfileSetup ? Date.now() : 0;
+        }
+        if (!this.data.favoriteCharacterSkin) {
+          this.data.favoriteCharacterSkin = this.data.selectedSkin || (isAdmin ? 'bachira_monster' : 'commando');
         }
         if (!Array.isArray(this.data.friendsList)) {
           this.data.friendsList = [];
@@ -339,9 +373,10 @@ class SaveManager {
     this.data.completedDifficulties = ['easy', 'medium', 'hard', 'impossible', 'insane'];
     this.data.persistentUpgrades = { hp: 10, shield: 10, speed: 10, damage: 10, firerate: 10 };
     if (!this.data.playerName || this.data.playerName === 'CyberHero') {
-      this.data.playerName = '👑 Admin (Owner)';
+      this.data.playerName = 'Admin';
     }
     this.save();
+    if (typeof this.syncProfileToServer === 'function') this.syncProfileToServer();
   }
 
   redeemAdminCode(rawCode) {
@@ -457,6 +492,180 @@ class SaveManager {
     this.data = this.getDefaultData();
     this.save();
   }
+
+  hasProfileSetup() {
+    return !!(this.data && this.data.hasCompletedProfileSetup && String(this.data.playerName || '').trim().length > 0);
+  }
+
+  getProfileId() {
+    if (!this.data.playerId || !isValidTenCharProfileId(this.data.playerId)) {
+      this.data.playerId = generateTenCharProfileId();
+      this.save();
+    }
+    return this.data.playerId;
+  }
+
+  getFavoriteCharacter() {
+    return (this.data && this.data.favoriteCharacterSkin) ? this.data.favoriteCharacterSkin : (this.data.selectedSkin || 'commando');
+  }
+
+  setFavoriteCharacter(skinId) {
+    if (!skinId || !ALL_GAME_SKINS.includes(skinId)) return false;
+    this.data.favoriteCharacterSkin = skinId;
+    this.save();
+    this.syncProfileToServer();
+    return true;
+  }
+
+  canChangeProfileName() {
+    const isAdmin = this.isHostOrAdmin();
+    if (!this.hasProfileSetup() || isAdmin) {
+      return { allowed: true, remainingMs: 0, remainingDays: 0, isAdminBypass: isAdmin };
+    }
+    const lastAt = Number(this.data.lastNameChangeAt) || 0;
+    if (!lastAt) {
+      return { allowed: true, remainingMs: 0, remainingDays: 0, isAdminBypass: false };
+    }
+    const elapsed = Math.max(0, Date.now() - lastAt);
+    if (elapsed >= PROFILE_NAME_COOLDOWN_MS) {
+      return { allowed: true, remainingMs: 0, remainingDays: 0, isAdminBypass: false };
+    }
+    const remainingMs = PROFILE_NAME_COOLDOWN_MS - elapsed;
+    const remainingDays = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+    return { allowed: false, remainingMs, remainingDays, isAdminBypass: false };
+  }
+
+  setProfileName(rawName) {
+    const clean = String(rawName || '').trim();
+    if (!clean || clean.length > 10) {
+      return { success: false, reason: 'invalid_length' };
+    }
+    const perm = this.canChangeProfileName();
+    if (!perm.allowed) {
+      return { success: false, reason: 'cooldown', remainingDays: perm.remainingDays, remainingMs: perm.remainingMs };
+    }
+    if (!this.data.playerId || !isValidTenCharProfileId(this.data.playerId)) {
+      this.data.playerId = generateTenCharProfileId();
+    }
+    this.data.playerName = clean;
+    this.data.hasCompletedProfileSetup = true;
+    this.data.lastNameChangeAt = Date.now();
+    this.save();
+    this.syncProfileToServer();
+    if (typeof window !== 'undefined' && window.networkManager) {
+      window.networkManager.playerId = this.data.playerId;
+      window.networkManager.playerName = clean;
+      if (typeof window.networkManager.auth === 'function') window.networkManager.auth();
+    }
+    return {
+      success: true,
+      playerName: clean,
+      playerId: this.data.playerId
+    };
+  }
+
+  exportProfileSnapshot() {
+    return JSON.parse(JSON.stringify(this.data));
+  }
+
+  importTransferredProfile(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object' || !snapshot.playerId || !snapshot.playerName) {
+      return false;
+    }
+    const merged = Object.assign(this.getDefaultData(), snapshot);
+    merged.hasCompletedProfileSetup = true;
+    merged.playerName = String(merged.playerName).trim().slice(0, 10);
+    this.data = merged;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (merged.isAdminUnlocked) localStorage.setItem('cyber_admin_vip', '1');
+        else localStorage.removeItem('cyber_admin_vip');
+        if (merged.selectedSkin) localStorage.setItem('cyber_vanguard_skin', merged.selectedSkin);
+      }
+    } catch (e) {}
+    this.save();
+    if (typeof window !== 'undefined' && window.networkManager) {
+      window.networkManager.playerId = this.data.playerId;
+      window.networkManager.playerName = this.data.playerName;
+      if (typeof window.networkManager.auth === 'function') window.networkManager.auth();
+    }
+    return true;
+  }
+
+  saveLocalAccountRegistryEntry(snapshot) {
+    try {
+      if (typeof localStorage === 'undefined' || !snapshot || !snapshot.playerId) return;
+      const raw = localStorage.getItem(ACCOUNT_REGISTRY_STORAGE_KEY);
+      const reg = raw ? JSON.parse(raw) : {};
+      reg[String(snapshot.playerId).trim().toLowerCase()] = snapshot;
+      localStorage.setItem(ACCOUNT_REGISTRY_STORAGE_KEY, JSON.stringify(reg));
+    } catch (e) {}
+  }
+
+  syncProfileToServer() {
+    if (!this.hasProfileSetup()) return;
+    const snap = this.exportProfileSnapshot();
+    this.saveLocalAccountRegistryEntry(snap);
+    try {
+      if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
+        fetch('/api/profile/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            playerId: snap.playerId,
+            playerName: snap.playerName,
+            accountData: snap
+          })
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  async transferAccountByCredentials(inputName, inputId) {
+    const cleanName = String(inputName || '').trim();
+    const cleanId = String(inputId || '').trim().toLowerCase();
+    if (!cleanName || cleanName.length > 10 || !isValidTenCharProfileId(cleanId)) {
+      return { success: false, reason: 'invalid_format' };
+    }
+
+    // 1. Try authoritative Game Server cross-device registry first
+    try {
+      if (typeof fetch === 'function' && typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
+        const resp = await fetch('/api/profile/transfer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playerName: cleanName, playerId: cleanId })
+        });
+        if (resp && resp.ok) {
+          const payload = await resp.json();
+          if (payload && payload.success && payload.accountData) {
+            this.importTransferredProfile(payload.accountData);
+            return { success: true, accountData: payload.accountData };
+          }
+          if (payload && payload.success === false) {
+            return { success: false, reason: payload.reason || 'not_found' };
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. Local fallback registry (offline/local verification)
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = localStorage.getItem(ACCOUNT_REGISTRY_STORAGE_KEY);
+        if (raw) {
+          const reg = JSON.parse(raw);
+          const candidate = reg[cleanId];
+          if (candidate && String(candidate.playerName || '').trim().toLowerCase() === cleanName.toLowerCase()) {
+            this.importTransferredProfile(candidate);
+            return { success: true, accountData: candidate };
+          }
+        }
+      }
+    } catch (e) {}
+
+    return { success: false, reason: 'mismatch' };
+  }
 }
 
 const saveManager = new SaveManager();
@@ -470,7 +679,10 @@ if (typeof module !== 'undefined' && module.exports) {
     SaveManager,
     saveManager,
     ALL_GAME_SKINS,
-    DEFAULT_FREE_SKINS
+    DEFAULT_FREE_SKINS,
+    generateTenCharProfileId,
+    isValidTenCharProfileId,
+    PROFILE_NAME_COOLDOWN_MS
   };
 }
 

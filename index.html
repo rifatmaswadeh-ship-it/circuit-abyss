@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg?v=12">
   <meta property="og:image" content="images/circuit_abyss_bg.jpg?v=12">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body class="theme-cyber-action">
   <!-- Background Glow & Grid -->
@@ -44,6 +44,10 @@
         <button id="btn-header-settings" class="settings-header-trigger" type="button" title="الإعدادات / Settings">
           <i class="fa-solid fa-gear"></i>
           <span data-i18n="settingsBtn">الإعدادات</span>
+        </button>
+        <button id="btn-header-profile" class="profile-header-trigger" type="button" title="بروفايل اللاعب / Player Profile">
+          <span id="header-profile-avatar" class="header-profile-avatar"><i class="fa-solid fa-user-astronaut"></i></span>
+          <span id="header-profile-name" data-i18n="profileBtn">البروفايل</span>
         </button>
       </div>
 
@@ -2497,6 +2501,134 @@
       </div>
     </div>
 
+    <!-- Player Profile Modal (Name + 30-day Cooldown, 10-Char ID, Favorite Character Portrait & Transfer) -->
+    <div id="modal-profile" class="modal-backdrop">
+      <div class="modal-window glass-card-strong profile-modal-window">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-id-card text-cyan"></i>
+            <h3 data-i18n="profileModalTitle">ملف اللاعب الشخصي</h3>
+          </div>
+          <button class="btn-close-modal" data-close="modal-profile">&times;</button>
+        </div>
+        <div class="profile-modal-body">
+          <!-- Favorite Character Showcase Card -->
+          <div class="profile-hero-card">
+            <div id="profile-fav-avatar-box" class="profile-fav-avatar-box"></div>
+            <div class="profile-hero-info">
+              <div class="profile-name-row">
+                <h2 id="profile-display-name" class="profile-display-name">Player</h2>
+                <span id="profile-role-badge" class="profile-role-badge" style="display: none;">👑 ADMIN</span>
+              </div>
+              <div id="profile-fav-char-label" class="profile-fav-char-label"></div>
+              <div class="profile-id-pill-row">
+                <span class="profile-id-caption" data-i18n="profileIdLabel">المعرف:</span>
+                <code id="profile-display-id" class="profile-display-id">n12#l007hq</code>
+                <button id="btn-copy-profile-id" class="profile-copy-btn" type="button">
+                  <i class="fa-regular fa-copy"></i>
+                  <span data-i18n="copyIdBtn">نسخ المعرف</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats Summary -->
+          <div class="profile-stats-mini-grid">
+            <div class="profile-stat-box">
+              <span data-i18n="highScoreLabel">أعلى نتيجة</span>
+              <strong id="profile-stat-score">0</strong>
+            </div>
+            <div class="profile-stat-box">
+              <span data-i18n="statKillsLabel">القتلى</span>
+              <strong id="profile-stat-kills">0</strong>
+            </div>
+            <div class="profile-stat-box">
+              <span data-i18n="statBestWaveLabel">أعلى موجة</span>
+              <strong id="profile-stat-wave">1</strong>
+            </div>
+          </div>
+
+          <!-- Edit Name (30 Days Cooldown, Admin Anytime) -->
+          <div class="profile-section-card">
+            <div class="profile-section-head">
+              <i class="fa-solid fa-pen-to-square text-yellow"></i>
+              <span data-i18n="profileRenameTitle">تغيير الاسم (10 أحرف أو أقل)</span>
+            </div>
+            <div id="profile-rename-status" class="profile-rename-status"></div>
+            <div class="profile-rename-row">
+              <input id="profile-rename-input" type="text" maxlength="10" autocomplete="off" placeholder="اختر اسم مكون من 10 احرف او اقل">
+              <button id="btn-save-profile-name" class="btn-primary-glow profile-action-btn" type="button" data-i18n="saveNameBtn">حفظ الاسم</button>
+            </div>
+          </div>
+
+          <!-- Favorite Character Selector (Always Changeable Anytime) -->
+          <div class="profile-section-card">
+            <div class="profile-section-head" style="justify-content: space-between;">
+              <span><i class="fa-solid fa-star text-pink"></i> <span data-i18n="profileFavCharTitle">الشخصية المفضلة (تغيير في أي وقت)</span></span>
+              <button id="btn-toggle-fav-picker" class="profile-subtoggle-btn" type="button" data-i18n="changeCharBtn">تغيير الشخصية</button>
+            </div>
+            <div id="profile-fav-picker" class="profile-fav-picker"></div>
+          </div>
+
+          <!-- Account Transfer Panel (Recover Existing Account by Name + 10-Char ID) -->
+          <div class="profile-section-card">
+            <div class="profile-section-head" style="justify-content: space-between;">
+              <span><i class="fa-solid fa-arrow-right-arrow-left text-cyan"></i> <span data-i18n="haveAccountBtn">أنا أمتلك حساباً</span></span>
+              <button id="btn-toggle-profile-transfer" class="profile-subtoggle-btn" type="button" data-i18n="transferAccountBtn">نقل الحساب</button>
+            </div>
+            <div id="profile-transfer-panel" class="profile-transfer-panel" style="display: none;">
+              <div class="transfer-fields-grid">
+                <input id="profile-transfer-name" type="text" maxlength="10" autocomplete="off" placeholder="أدخل الاسم">
+                <input id="profile-transfer-id" type="text" maxlength="10" autocomplete="off" placeholder="أدخل المعرف (n12#l007hq)">
+              </div>
+              <button id="btn-submit-profile-transfer" class="btn-primary-glow profile-transfer-submit" type="button" data-i18n="recoverAccountBtn">استرداد الحساب وحفظه</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pre-Game First-Time Name / Account Transfer Onboarding Modal -->
+    <div id="modal-profile-onboarding" class="modal-backdrop">
+      <div class="modal-window glass-card-strong onboarding-modal-window">
+        <div class="modal-header" style="justify-content: center; border-bottom-color: rgba(0, 240, 255, 0.25);">
+          <div class="modal-title-group">
+            <i class="fa-solid fa-user-shield text-cyan"></i>
+            <h3 data-i18n="onboardingTitle">إعداد ملف اللاعب</h3>
+          </div>
+        </div>
+        <div class="onboarding-body">
+          <div class="onboarding-tabs">
+            <button id="btn-onboarding-tab-new" class="onboarding-tab-btn active" type="button" data-i18n="tabChooseName">ضع اسماً</button>
+            <button id="btn-onboarding-tab-transfer" class="onboarding-tab-btn" type="button" data-i18n="haveAccountBtn">أنا أمتلك حساباً</button>
+          </div>
+
+          <!-- Panel 1: New Account Name Selection -->
+          <div id="onboarding-panel-new" class="onboarding-panel">
+            <p class="onboarding-prompt" data-i18n="chooseNameTenPrompt">اختر اسم مكون من 10 احرف او اقل</p>
+            <div class="onboarding-input-wrap">
+              <input id="onboarding-name-input" type="text" maxlength="10" autocomplete="off" placeholder="اختر اسم مكون من 10 احرف او اقل">
+              <span id="onboarding-name-counter" class="onboarding-counter">0 / 10</span>
+            </div>
+            <p class="onboarding-rule-note" data-i18n="onboardingCooldownNote">يبقى الاسم ثابتاً لمدة 30 يوماً بعد الحفظ (الأدمن يمكنه التغيير دائماً).</p>
+            <button id="btn-confirm-onboarding-name" class="btn-primary-glow onboarding-submit-btn" type="button" data-i18n="confirmProfileBtn">حفظ الاسم وبدء اللعب</button>
+          </div>
+
+          <!-- Panel 2: Transfer Existing Account -->
+          <div id="onboarding-panel-transfer" class="onboarding-panel" style="display: none;">
+            <p class="onboarding-prompt" data-i18n="transferAccountDesc">أدخل اسمك ومعرفك الخاص (10 أحرف وأرقام) لاستعادة حسابك على هذا الجهاز:</p>
+            <div class="onboarding-transfer-inputs">
+              <label class="onboarding-field-label" data-i18n="enterNameLabel">أدخل الاسم</label>
+              <input id="onboarding-transfer-name" type="text" maxlength="10" autocomplete="off" placeholder="أدخل الاسم">
+              <label class="onboarding-field-label" data-i18n="enterIdLabel">أدخل المعرف</label>
+              <input id="onboarding-transfer-id" type="text" maxlength="10" autocomplete="off" placeholder="n12#l007hq">
+            </div>
+            <button id="btn-confirm-onboarding-transfer" class="btn-primary-glow onboarding-submit-btn" type="button" data-i18n="recoverAccountBtn">استرداد الحساب وحفظه</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="banner-streak" class="streak-banner">
       <i class="fa-solid fa-fire text-yellow"></i>
       <span id="banner-streak-text">RAMPAGE! x5</span>
@@ -2505,18 +2637,18 @@
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/save.js?v=22"></script>
-  <script src="js/scopes.js?v=22"></script>
-  <script src="js/maps.js?v=22"></script>
-  <script src="js/online.js?v=22"></script>
-  <script src="js/audio.js?v=22"></script>
-  <script src="js/particles.js?v=22"></script>
-  <script src="js/weapons.js?v=22"></script>
-  <script src="js/enemies.js?v=22"></script>
-  <script src="js/player.js?v=22"></script>
-  <script src="js/game3d.js?v=22"></script>
-  <script src="js/game.js?v=22"></script>
-  <script src="js/i18n.js?v=22"></script>
-  <script src="js/ui.js?v=22"></script>
+  <script src="js/save.js?v=23"></script>
+  <script src="js/scopes.js?v=23"></script>
+  <script src="js/maps.js?v=23"></script>
+  <script src="js/online.js?v=23"></script>
+  <script src="js/audio.js?v=23"></script>
+  <script src="js/particles.js?v=23"></script>
+  <script src="js/weapons.js?v=23"></script>
+  <script src="js/enemies.js?v=23"></script>
+  <script src="js/player.js?v=23"></script>
+  <script src="js/game3d.js?v=23"></script>
+  <script src="js/game.js?v=23"></script>
+  <script src="js/i18n.js?v=23"></script>
+  <script src="js/ui.js?v=23"></script>
 </body>
 </html>
