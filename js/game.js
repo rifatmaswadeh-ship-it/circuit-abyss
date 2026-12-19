@@ -4475,18 +4475,7 @@ class GameEngine {
       ctx.ellipse(aw * 0.72, ah * 0.80, aw * 0.14, ah * 0.10, -0.2, 0, Math.PI * 2);
       ctx.fill();
 
-      const brX = aw * 0.50;
-      const brY = ah * 0.50;
-      ctx.fillStyle = isNeonRuined ? '#1e293b' : '#7c4a26';
-      ctx.fillRect(brX - 160, brY - 52, 320, 104);
-      ctx.strokeStyle = isNeonRuined ? '#00f0ff' : '#d9a468';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(brX - 160, brY - 52, 320, 104);
-      ctx.fillStyle = isNeonRuined ? '#ff007f' : '#5a341a';
-      for (let px = brX - 145; px < brX + 145; px += 22) {
-        ctx.fillRect(px, brY - 48, 12, 96);
-      }
-
+      // Lakeside Docks only (bridges appear exclusively in maps with main river crossings)
       ctx.fillStyle = isNeonRuined ? '#334155' : '#85522d';
       ctx.fillRect(aw * 0.63, ah * 0.77, 74, 24);
       ctx.fillRect(aw * 0.74, ah * 0.71, 24, 68);

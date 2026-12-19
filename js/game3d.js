@@ -3183,38 +3183,7 @@ class Game3DEngine {
       this.envDecorGroup.add(dGrp);
     });
 
-    // 6. Central Suspension Bridge (Height matches getSanctuaryWalkableHeight3D!)
-    const suspBridge = new THREE.Group();
-    const sbSpan = 34;
-    const sbDepth = 9.0;
-    const sbSegs = this.isMobile ? 10 : 16;
-    for (let i = 0; i < sbSegs; i++) {
-      const t = (i + 0.5) / sbSegs;
-      const px = -sbSpan / 2 + t * sbSpan;
-      const sag = -Math.sin(t * Math.PI) * 0.7;
-      const deckY = 4.35 + sag;
-      const plank = new THREE.Mesh(new THREE.BoxGeometry((sbSpan / sbSegs) - 0.25, 0.45, sbDepth), bridgeDeckMat);
-      plank.position.set(px, deckY, 0);
-      suspBridge.add(plank);
-    }
-    [-sbSpan / 2, sbSpan / 2].forEach((px) => {
-      [-sbDepth / 2, sbDepth / 2].forEach((pz) => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 7.6, 6), trimMat);
-        post.position.set(px, 3.6, pz);
-        suspBridge.add(post);
-        if (isNeonRuined) {
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.65, 6, 6), this.matCache.neonPinkGlow);
-          cap.position.set(px, 7.4, pz);
-          suspBridge.add(cap);
-        }
-      });
-    });
-    [-sbDepth / 2, sbDepth / 2].forEach((pz) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(sbSpan, 0.24, 0.24), railMat);
-      rail.position.set(0, 6.1, pz);
-      suspBridge.add(rail);
-    });
-    this.envDecorGroup.add(suspBridge);
+    // 6. Central spawn courtyard kept clear & natural (bridges only exist in river maps like emerald_river_bridges)
 
     // 7. East Campsite / Cyber Outpost & Campfire Seated on Hill Surface
     const campX = halfW * 0.55;

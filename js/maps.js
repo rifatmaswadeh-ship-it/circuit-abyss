@@ -126,13 +126,13 @@ const MAP_THEMES = {
   nature_grass: {
     id: 'nature_grass',
     nameAr: 'محمية الطبيعة (جزيرة الجبال والشلالات)',
-    nameEn: 'Nature Sanctuary (Alpine Peaks, Waterfalls & Suspension Bridge)',
-    tagAr: 'جبال ثلجية، شلالات، جسر معلق ومخيم',
-    tagEn: 'Alpine Peaks, Waterfalls, Bridge & Camp',
-    descAr: 'مجسم جزيرة محمية الطبيعة الساحرة: جبال مغطاة بالثلوج وسحب عائمة، برج مراقبة حجري، آثار قديمة، شلالات متدفقة وبحيرة بأرصفة خشبية، جسر حبال معلق، ومخيم دافئ وسط الصنوبر والأشجار الذهبية.',
-    descEn: 'Living 3D Nature Sanctuary island diorama with snow-capped peaks, drifting clouds, stone watchtower, ancient ruins, cascading waterfalls, rope suspension bridge, lakeside wooden docks, and glowing campfire.',
-    featuresAr: ['جبال ثلجية وبرج مراقبة وآثار قديمة', 'شلالات متدفقة وجسر حبال معلق وبحيرة', 'مخيم دافئ وأشجار صنوبر وخريفية (مناسب لكل الأجهزة)'],
-    featuresEn: ['Snow Mountains, Watchtower & Stone Ruins', 'Cascading Waterfalls, Rope Bridge & Docks', 'Campfire, Pines & Autumn Trees (All Devices)'],
+    nameEn: 'Nature Sanctuary (Alpine Peaks, Waterfalls & Valley)',
+    tagAr: 'جبال ثلجية، شلالات ومخيم الطبيعة',
+    tagEn: 'Alpine Peaks, Waterfalls & Camp',
+    descAr: 'مجسم جزيرة محمية الطبيعة الساحرة: جبال مغطاة بالثلوج ومنحدرات قابلة للتسلق وسحب عائمة، برج مراقبة حجري، آثار قديمة، شلالات متدفقة وبحيرة بأرصفة خشبية، ومخيم دافئ وسط الصنوبر والأشجار الذهبية.',
+    descEn: 'Living 3D Nature Sanctuary island diorama with climbable snow-capped mountains, drifting clouds, stone watchtower, ancient ruins, cascading waterfalls, lakeside wooden docks, and glowing campfire.',
+    featuresAr: ['جبال ومنحدرات ثلجية قابلة للتسلق', 'شلالات متدفقة وبحيرة وأرصفة خشبية', 'مخيم دافئ وأشجار صنوبر وخريفية (مناسب لكل الأجهزة)'],
+    featuresEn: ['Climbable Snow Mountains & Watchtower', 'Cascading Waterfalls, Lagoon & Docks', 'Campfire, Pines & Autumn Trees (All Devices)'],
     icon: 'fa-mountain-sun',
     color: '#00ff88',
     accentColor: '#00ff88',
@@ -163,11 +163,11 @@ const MAP_THEMES = {
     nameAr: 'المدينة المدمرة (مجسم النيون السايبر)',
     nameEn: 'Neon Ruined Cyber City Diorama',
     tagAr: 'مجسم المدينة المدمرة بإضاءات النيون',
-    tagEn: 'Neon Ruins, Plasma Canals & Skyscrapers',
-    descAr: 'مجسم المدينة المدمرة بإضاءات النيون الساحرة: قمم وأبراج محطمة متوهجة بالنيون، برج مراقبة مضيء، آثار وجسور معلقة مضاءة بالليزر، شلالات وبحيرة بلازما زرقاء، ومخيم نيون وسط الأنقاض.',
-    descEn: 'Neon-lit Ruined Cyber City island diorama: shattered monolith peaks, neon watchtower spire, glowing ruins, plasma canal waterfalls, neon suspension bridge, burn barrels & cyberpunk lights.',
-    featuresAr: ['جبال وناطحات محطمة بإضاءات نيون', 'شلالات وبحيرة وجسر معلق متوهج بالنيون', 'مخيم وبراميل نار وأدخنة (متوافق مع كل الأجهزة)'],
-    featuresEn: ['Neon Shattered Peaks & Skyscrapers', 'Plasma Waterfalls, Lagoons & Neon Bridge', 'Burn Barrels, Ruins & Cyber Neon Lights'],
+    tagEn: 'Neon Ruins, Peaks & Cyber Towers',
+    descAr: 'مجسم المدينة المدمرة بإضاءات النيون الساحرة: قمم وأبراج محطمة متوهجة بالنيون، برج مراقبة مضيء، آثار وشلالات وبحيرة بلازما زرقاء، ومخيم نيون وسط الأنقاض مع منحدرات قابلة للتسلق.',
+    descEn: 'Neon-lit Ruined Cyber City island diorama: climbable shattered monolith peaks, neon watchtower spire, glowing ruins, plasma canal waterfalls, burn barrels & cyberpunk lights.',
+    featuresAr: ['جبال وناطحات محطمة بإضاءات نيون', 'شلالات وبحيرة وأبراج مراقبة متوهجة', 'مخيم وبراميل نار وأدخنة (متوافق مع كل الأجهزة)'],
+    featuresEn: ['Neon Shattered Peaks & Skyscrapers', 'Plasma Waterfalls, Lagoons & Ruins', 'Burn Barrels & Cyber Neon Lights'],
     icon: 'fa-city',
     color: '#00f0ff',
     accentColor: '#ff007f',
@@ -499,22 +499,10 @@ function getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH) {
 }
 
 /**
- * Combined walkable ground + suspension bridge height in 3D units for Nature Sanctuary.
+ * Walkable terrain elevation in 3D units for Nature Sanctuary & Ruined City (no dry-land bridge).
  */
 function getSanctuaryWalkableHeight3D(x3D, z3D, halfW, halfH) {
-  const terrainY = getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH);
-  // Central Suspension Bridge spanning across the center gorge (|x3D| <= 20, |z3D| <= 4.6)
-  const absX = Math.abs(x3D);
-  const absZ = Math.abs(z3D);
-  if (absX <= 20.0 && absZ <= 4.6) {
-    const t = Math.max(0, Math.min(1, (x3D + 17.0) / 34.0));
-    const deckSag = -Math.sin(t * Math.PI) * 0.7;
-    const rawBridgeY = 4.6 + deckSag;
-    const rampBlend = absX > 16.0 ? (1 - _sancSmooth(16.0, 20.0, absX)) : 1.0;
-    const blendedBridgeY = terrainY + (rawBridgeY - terrainY) * rampBlend;
-    return Math.max(terrainY, blendedBridgeY);
-  }
-  return terrainY;
+  return getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH);
 }
 
 /**
