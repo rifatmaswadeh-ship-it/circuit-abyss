@@ -596,6 +596,12 @@ class Game3DEngine {
     this.matCache.orbitalPlanetRing = new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
     this.matCache.orbitalAsteroid = new THREE.MeshStandardMaterial({ color: 0x4b4752, roughness: 0.92, metalness: 0.15, flatShading: true });
     this.matCache.orbitalShuttle = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
+
+    // Volcanic Magma Island Diorama Materials
+    this.matCache.volcanicMagmaCore = new THREE.MeshStandardMaterial({ color: 0xff6600, emissive: 0xff4400, emissiveIntensity: 1.75, roughness: 0.15, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
+    this.matCache.volcanicSmokePlume = new THREE.MeshStandardMaterial({ color: 0x3f3634, emissive: 0x7c2d12, emissiveIntensity: 0.25, roughness: 0.95, transparent: true, opacity: 0.65 });
+    this.matCache.volcanicSpark = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    this.matCache.volcanicBasaltCol = new THREE.MeshStandardMaterial({ color: 0x2a2426, roughness: 0.90, metalness: 0.18, flatShading: true });
   }
 
   initSciFiArena() {
@@ -609,6 +615,8 @@ class Game3DEngine {
     this.orbitalAsteroids = [];
     this.orbitalSpinRings = [];
     this.orbitalVortex = null;
+    this.volcanicPlumes = [];
+    this.volcanicEmbers = [];
     const savedInitTheme = (typeof saveManager !== 'undefined' && typeof saveManager.getMapTheme === 'function') ? saveManager.getMapTheme() : null;
     this.currentThemeId = this.currentThemeId || savedInitTheme || (typeof window !== 'undefined' && window.gameEngine && window.gameEngine.mapThemeId) || 'emerald_river_bridges';
 
@@ -625,7 +633,7 @@ class Game3DEngine {
       roughness: 0.8,
       emissive: 0x0a140d,
       emissiveIntensity: 0.2,
-      vertexColors: (this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city' || this.currentThemeId === 'orbital_station')
+      vertexColors: (this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city' || this.currentThemeId === 'orbital_station' || this.currentThemeId === 'volcanic_foundry')
     });
 
     this.arenaFloor = new THREE.Mesh(floorGeo, floorMat);
@@ -1826,6 +1834,14 @@ class Game3DEngine {
           tz = fixed2D.y * wScale - halfH;
         }
         ly = (typeof getOrbitalTerrainHeight3D === 'function') ? Math.max(0, getOrbitalTerrainHeight3D(tx, tz, halfW, halfH) - 0.3) : 0;
+      } else if (themeId === 'volcanic_foundry') {
+        if (typeof resolveVolcanicCollision2D === 'function') {
+          const wScale = this.worldScale || 0.1;
+          const fixed2D = resolveVolcanicCollision2D((tx + halfW) / wScale, (tz + halfH) / wScale, 55, this.arenaWidth, this.arenaHeight, wScale);
+          tx = fixed2D.x * wScale - halfW;
+          tz = fixed2D.y * wScale - halfH;
+        }
+        ly = (typeof getVolcanicTerrainHeight3D === 'function') ? Math.max(-0.3, getVolcanicTerrainHeight3D(tx, tz, halfW, halfH) - 0.35) : 0;
       }
       if (themeId === 'nature_grass') {
         landmarkGroup = this.createTreeMesh(idx % 3, idx);
@@ -1872,6 +1888,8 @@ class Game3DEngine {
     this.orbitalAsteroids = [];
     this.orbitalSpinRings = [];
     this.orbitalVortex = null;
+    this.volcanicPlumes = [];
+    this.volcanicEmbers = [];
     this.riverMesh = null;
 
     if (themeId === 'emerald_river_bridges') {
@@ -2351,6 +2369,192 @@ class Game3DEngine {
 
     } else if (themeId === 'orbital_station') {
       this.buildOrbitalStationDiorama(halfW, halfH);
+
+    } else if (themeId === 'volcanic_foundry') {
+      this.buildVolcanicDiorama(halfW, halfH);
+    }
+  }
+
+  buildVolcanicDiorama(halfW, halfH) {
+    const gY = (wx, wz) => (typeof getVolcanicTerrainHeight3D === 'function') ? getVolcanicTerrainHeight3D(wx, wz, halfW, halfH) : 0;
+    const basalt = this.matCache.volcanicBasalt;
+    const colBasalt = this.matCache.volcanicBasaltCol;
+    const magma = this.matCache.volcanicMagmaCore;
+    const lavaGlow = this.matCache.volcanicLava;
+
+    // 1. Open Glowing Molten Craters inside the 3 Erupting Volcanoes
+    const volcanoes = [
+      { nx: -0.34, nz: -0.48, craterR: 12.5, smokeSize: 11.0 },
+      { nx: 0.16, nz: -0.62, craterR: 9.0, smokeSize: 7.0 },
+      { nx: 0.50, nz: -0.22, craterR: 8.8, smokeSize: 6.5 }
+    ];
+    volcanoes.forEach((v, idx) => {
+      const vx = v.nx * halfW;
+      const vz = v.nz * halfH;
+      const cy = gY(vx, vz);
+
+      // Blazing magma caldera core inside summit crater
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(v.craterR, this.isMobile ? 10 : 16), magma);
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(vx, cy + 1.2, vz);
+      this.envDecorGroup.add(pool);
+
+      // Billowing Volcanic Smoke Plumes rising from erupting calderas
+      const plumePuffs = this.isMobile ? 3 : 6;
+      for (let p = 0; p < plumePuffs; p++) {
+        const radius = v.smokeSize * (0.55 + p * 0.28);
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(radius, 0), this.matCache.volcanicSmokePlume);
+        const startY = cy + 6 + p * 9;
+        puff.position.set(vx + (p % 2 === 0 ? -2 : 2), startY, vz + (p % 3 - 1) * 2);
+        puff.userData = {
+          baseX: vx,
+          baseZ: vz,
+          minY: cy + 5,
+          maxY: cy + (idx === 0 ? 78 : 54),
+          speedY: 4.0 + idx * 0.8 + p * 0.5,
+          driftX: (idx === 0 ? 1.8 : -1.2)
+        };
+        this.envDecorGroup.add(puff);
+        this.volcanicPlumes.push(puff);
+      }
+
+      // Erupting Lava Sparks & Glowing Embers
+      const sparkCount = this.isMobile ? 4 : 10;
+      for (let s = 0; s < sparkCount; s++) {
+        const sp = new THREE.Mesh(new THREE.SphereGeometry(0.45 + (s % 2) * 0.25, 4, 4), this.matCache.volcanicSpark);
+        const ang = (s / sparkCount) * Math.PI * 2;
+        sp.position.set(vx + Math.cos(ang) * 3, cy + 3 + s * 3, vz + Math.sin(ang) * 3);
+        sp.userData = {
+          baseX: vx,
+          baseZ: vz,
+          minY: cy + 2,
+          maxY: cy + (idx === 0 ? 46 : 32),
+          vx: Math.cos(ang) * (2.5 + (s % 3)),
+          vz: Math.sin(ang) * (2.5 + (s % 3)),
+          speedY: 14 + (s % 4) * 3.5
+        };
+        this.envDecorGroup.add(sp);
+        this.volcanicEmbers.push(sp);
+      }
+    });
+
+    // 2. Sunken Molten Magma Lakes & Cascading Lava Waterfalls
+    const pools = [
+      { x: -halfW * 0.04, z: halfH * 0.04, r: halfW * 0.14 },
+      { x: halfW * 0.34, z: halfH * 0.42, r: halfW * 0.19 },
+      { x: -halfW * 0.52, z: halfH * 0.34, r: halfW * 0.13 }
+    ];
+    pools.forEach((p) => {
+      const lake = new THREE.Mesh(new THREE.CircleGeometry(p.r, this.isMobile ? 14 : 24), magma);
+      lake.rotation.x = -Math.PI / 2;
+      lake.position.set(p.x, 0.32, p.z);
+      lake.renderOrder = 9;
+      this.envDecorGroup.add(lake);
+    });
+
+    // Winding Glowing Lava Rivers Flowing Between Volcanoes, Center Pool & Great East Lake
+    const lavaSegs = this.isMobile ? 10 : 18;
+    for (let i = 0; i < lavaSegs; i++) {
+      const t = i / lavaSegs;
+      const tNext = (i + 1) / lavaSegs;
+      const x1 = -halfW * 0.28 + Math.sin(t * Math.PI * 2.1) * (halfW * 0.10) + t * (halfW * 0.64);
+      const z1 = -halfH * 0.40 + t * (halfH * 0.85);
+      const x2 = -halfW * 0.28 + Math.sin(tNext * Math.PI * 2.1) * (halfW * 0.10) + tNext * (halfW * 0.64);
+      const z2 = -halfH * 0.40 + tNext * (halfH * 0.85);
+      const segLen = Math.hypot(x2 - x1, z2 - z1) + 2.5;
+      const midX = (x1 + x2) * 0.5;
+      const midZ = (z1 + z2) * 0.5;
+      const riverGeo = new THREE.PlaneGeometry(10.5, segLen);
+      riverGeo.rotateX(-Math.PI / 2);
+      const seg = new THREE.Mesh(riverGeo, lavaGlow);
+      seg.position.set(midX, Math.max(0.28, gY(midX, midZ) + 0.18), midZ);
+      seg.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+      seg.renderOrder = 10;
+      this.envDecorGroup.add(seg);
+    }
+
+    // Cascading Lava Falls Pouring Off Grand Volcano & Front Rim Cliffs
+    [
+      { x: -halfW * 0.16, z: -halfH * 0.22, w: 9, h: 14 },
+      { x: -halfW * 0.56, z: halfH * 0.16, w: 8, h: 11 }
+    ].forEach((lf) => {
+      const baseY = Math.max(-0.4, gY(lf.x, lf.z) - 0.8);
+      const lSheet = new THREE.Mesh(new THREE.PlaneGeometry(lf.w, lf.h), magma);
+      lSheet.position.set(lf.x, baseY + lf.h * 0.5, lf.z);
+      this.envDecorGroup.add(lSheet);
+    });
+
+    // 3. Natural Curved Basalt Stone Arch Bridge Over Lower-Right Magma Lake (Walkable!)
+    const archCX = halfW * 0.32;
+    const archCZ = halfH * 0.36;
+    const archGrp = new THREE.Group();
+    const archSpan = 44;
+    const archSegs = this.isMobile ? 9 : 15;
+    for (let s = 0; s < archSegs; s++) {
+      const t = (s + 0.5) / archSegs;
+      const px = -archSpan / 2 + t * archSpan;
+      const py = 1.6 + Math.sin(t * Math.PI) * 3.6;
+      const slope = Math.cos(t * Math.PI) * 0.24;
+      const block = new THREE.Mesh(new THREE.BoxGeometry((archSpan / archSegs) + 0.4, 2.2, 10.5), basalt);
+      block.position.set(px, py - 0.9, 0);
+      block.rotation.z = slope;
+      archGrp.add(block);
+    }
+    archGrp.position.set(archCX, 0, archCZ);
+    this.envDecorGroup.add(archGrp);
+
+    // 4. Hexagonal Columnar Basalt Clusters (Lower-Left Cove & Front Plinth Edge)
+    const hexZones = [
+      { cx: -halfW * 0.70, cz: halfH * 0.25, count: this.isMobile ? 8 : 16 },
+      { cx: -halfW * 0.12, cz: halfH * 0.86, count: this.isMobile ? 8 : 16 },
+      { cx: halfW * 0.42, cz: halfH * 0.72, count: this.isMobile ? 6 : 12 }
+    ];
+    hexZones.forEach((hz) => {
+      for (let i = 0; i < hz.count; i++) {
+        const ang = (i / hz.count) * Math.PI * 2;
+        const rad = 3.5 + (i % 4) * 3.8;
+        const hx = hz.cx + Math.cos(ang) * rad;
+        const hzPos = hz.cz + Math.sin(ang) * rad * 0.65;
+        const colH = 4.0 + (i % 5) * 2.2;
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.5, colH, 6), colBasalt);
+        col.position.set(hx, Math.max(-0.5, gY(hx, hzPos) + colH * 0.35), hzPos);
+        this.envDecorGroup.add(col);
+      }
+    });
+
+    // 5. Stepped Scorched Basalt Pedestal Skirt with Glowing Vertical Lava Veins
+    const skirtH = 18;
+    [
+      { w: halfW * 2 + 6, d: 3, x: 0, z: -halfH - 1.5 },
+      { w: halfW * 2 + 6, d: 3, x: 0, z: halfH + 1.5 },
+      { w: 3, d: halfH * 2 + 6, x: -halfW - 1.5, z: 0 },
+      { w: 3, d: halfH * 2 + 6, x: halfW + 1.5, z: 0 }
+    ].forEach((sk, idx) => {
+      const cliff = new THREE.Mesh(new THREE.BoxGeometry(sk.w, skirtH, sk.d), basalt);
+      cliff.position.set(sk.x, -skirtH * 0.5, sk.z);
+      this.envDecorGroup.add(cliff);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(sk.w + 6, 3.0, sk.d + 6), colBasalt);
+      plinth.position.set(sk.x, -skirtH - 1.0, sk.z);
+      this.envDecorGroup.add(plinth);
+      if (idx === 1 || idx === 2 || idx === 3) {
+        const vein = new THREE.Mesh(new THREE.BoxGeometry(idx === 1 ? 4.5 : 3.4, skirtH, idx === 1 ? 3.4 : 4.5), lavaGlow);
+        vein.position.set(sk.x * 0.5 + (idx === 1 ? -halfW * 0.18 : 0), -skirtH * 0.48, sk.z + (idx === 1 ? 0.6 : 0));
+        this.envDecorGroup.add(vein);
+      }
+    });
+
+    // 6. Craggy Basalt Boulders Along Slopes
+    const boulderCount = this.isMobile ? 12 : 28;
+    for (let i = 0; i < boulderCount; i++) {
+      const rSize = 1.0 + Math.random() * 1.5;
+      const rx = (Math.random() - 0.5) * (halfW * 1.80);
+      const rz = -halfH * 0.48 + Math.random() * (halfH * 1.38);
+      const ry = gY(rx, rz);
+      if (ry > 12.0) continue;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rSize, 0), basalt);
+      rock.position.set(rx, ry + rSize * 0.35, rz);
+      rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+      this.envDecorGroup.add(rock);
     }
   }
 
@@ -2676,14 +2880,18 @@ class Game3DEngine {
 
   buildFloorGeometryForTheme(themeId, halfW, halfH) {
     const isOrbital = (themeId === 'orbital_station');
-    const isDioramaTerrain = (themeId === 'nature_grass' || themeId === 'ruined_city' || isOrbital);
+    const isVolcanic = (themeId === 'volcanic_foundry');
+    const isDioramaTerrain = (themeId === 'nature_grass' || themeId === 'ruined_city' || isOrbital || isVolcanic);
     if (!isDioramaTerrain) {
       return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
     }
     if (isOrbital && typeof getOrbitalTerrainHeight3D !== 'function') {
       return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
     }
-    if (!isOrbital && typeof getSanctuaryTerrainHeight3D !== 'function') {
+    if (isVolcanic && typeof getVolcanicTerrainHeight3D !== 'function') {
+      return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
+    }
+    if (!isOrbital && !isVolcanic && typeof getSanctuaryTerrainHeight3D !== 'function') {
       return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
     }
 
@@ -2701,11 +2909,24 @@ class Game3DEngine {
         const wz = -vy;
         const h = isOrbital
           ? getOrbitalTerrainHeight3D(vx, wz, halfW, halfH)
-          : getSanctuaryTerrainHeight3D(vx, wz, halfW, halfH);
+          : (isVolcanic ? getVolcanicTerrainHeight3D(vx, wz, halfW, halfH) : getSanctuaryTerrainHeight3D(vx, wz, halfW, halfH));
         pos.setZ(i, h);
 
         let r, g, b;
-        if (isOrbital) {
+        if (isVolcanic) {
+          if (h < 0.35) {
+            r = 1.0; g = 0.48; b = 0.08;
+          } else if (h > 22.0) {
+            const seam = Math.max(0, Math.sin(vx * 0.25 + wz * 0.22));
+            r = 0.32 + seam * 0.65;
+            g = 0.22 + seam * 0.28;
+            b = 0.22 + seam * 0.04;
+          } else if (h > 10.0) {
+            r = 0.36; g = 0.28; b = 0.26;
+          } else {
+            r = 0.50; g = 0.42; b = 0.40;
+          }
+        } else if (isOrbital) {
           // Brushed Titanium Deck + Elevated Violet Plasma Terraces
           const lift = Math.min(1, h / 5.0);
           r = 0.56 + lift * 0.28;
@@ -3142,7 +3363,7 @@ class Game3DEngine {
       const floorTex = this.getOrCreateFloorTexture(currentTheme);
       if (this.arenaFloor.material) {
         this.arenaFloor.material.map = floorTex;
-        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass' || currentTheme === 'ruined_city' || currentTheme === 'orbital_station');
+        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass' || currentTheme === 'ruined_city' || currentTheme === 'orbital_station' || currentTheme === 'volcanic_foundry');
         if (themeCfg) {
           const fColor = themeCfg.floorColor3D !== undefined ? themeCfg.floorColor3D : (themeCfg.floorColor || 0xffffff);
           this.arenaFloor.material.color.set(this.getColor(fColor));
@@ -3270,6 +3491,9 @@ class Game3DEngine {
     const z3D = (y * wScale) - halfH;
     if (this.currentThemeId === 'orbital_station' && typeof getOrbitalTerrainHeight3D === 'function') {
       return getOrbitalTerrainHeight3D(x3D, z3D, halfW, halfH);
+    }
+    if (this.currentThemeId === 'volcanic_foundry' && typeof getVolcanicWalkableHeight3D === 'function') {
+      return getVolcanicWalkableHeight3D(x3D, z3D, halfW, halfH);
     }
     if ((this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city') && typeof getSanctuaryWalkableHeight3D === 'function') {
       return getSanctuaryWalkableHeight3D(x3D, z3D, halfW, halfH);
@@ -7933,6 +8157,33 @@ class Game3DEngine {
           const fs = 0.88 + Math.abs(Math.sin(tCf + f)) * 0.28;
           fl.scale.set(1, fs, 1);
           fl.rotation.y += delta * 2.5;
+        }
+      }
+
+      // Animate Volcanic Erupting Smoke Plumes & Flying Caldera Sparks
+      if (this.volcanicPlumes && this.volcanicPlumes.length > 0) {
+        for (let p = 0; p < this.volcanicPlumes.length; p++) {
+          const pl = this.volcanicPlumes[p];
+          const u = pl.userData;
+          pl.position.y += delta * (u.speedY || 4.5);
+          pl.position.x += delta * (u.driftX || 1.2);
+          pl.rotation.y += delta * 0.4;
+          if (pl.position.y > u.maxY) {
+            pl.position.y = u.minY;
+            pl.position.x = u.baseX;
+          }
+        }
+      }
+      if (this.volcanicEmbers && this.volcanicEmbers.length > 0) {
+        for (let s = 0; s < this.volcanicEmbers.length; s++) {
+          const sp = this.volcanicEmbers[s];
+          const u = sp.userData;
+          sp.position.y += delta * (u.speedY || 14);
+          sp.position.x += delta * (u.vx || 2);
+          sp.position.z += delta * (u.vz || 2);
+          if (sp.position.y > u.maxY) {
+            sp.position.set(u.baseX, u.minY, u.baseZ);
+          }
         }
       }
 

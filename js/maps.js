@@ -230,38 +230,38 @@ const MAP_THEMES = {
   },
   volcanic_foundry: {
     id: 'volcanic_foundry',
-    nameAr: 'المصنع البركاني والحمم الحارقة',
-    nameEn: 'Volcanic Magma Foundry',
-    tagAr: 'بازلت وحمم منصهرة متفجرة',
-    tagEn: 'Basalt & Molten Magma',
-    descAr: 'أرضية بركانية بازلتية داكنة مع شقوق حمم منصهرة وإضاءة بركانية نارية حارقة.',
-    descEn: 'Dark basalt volcanic bedrock laced with glowing molten lava cracks and fiery embers.',
-    featuresAr: ['أبراج حمم بركانية', 'شقوق منصهرة ملتهبة', 'جمر ناري متوهج'],
-    featuresEn: ['Volcanic Magma Spikes', 'Glowing Molten Fissures', 'Blazing Embers'],
+    nameAr: 'المصنع البركاني (جبال البراكين والحمم)',
+    nameEn: 'Volcanic Magma Island (Erupting Volcanoes & Lava Rivers)',
+    tagAr: 'براكين ثائرة، حمم منصهرة، أعمدة بازلت وجسر صخري',
+    tagEn: 'Erupting Volcanoes, Lava Lakes, Basalt & Stone Arch',
+    descAr: 'مجسم المصنع البركاني طبق الأصل: 3 براكين ثائرة بفوهات حمم مشتعلة وسحب دخان وشرار متطاير، شلالات وبحيرات لافا منصهرة، أعمدة بازلت سداسية، وجسر صخري مقوّس فوق بحيرة الحمم مع تضاريس ومنحدرات وعرة.',
+    descEn: 'Faithful 3D Volcanic island diorama: 3 erupting rugged basalt volcanoes with open glowing magma craters, smoke plumes & sparks, lava waterfalls, hexagonal basalt columns, natural arched rock bridge over magma lake & rugged slopes.',
+    featuresAr: ['3 براكين ثائرة بفوهات لافا ودخان متصاعد', 'شلالات وبحيرات حمم وأعمدة بازلت سداسية', 'جسر صخري مقوّس ومنحدرات وتصادم صلب (كل الأجهزة)'],
+    featuresEn: ['3 Erupting Volcanoes with Open Magma Craters', 'Lava Waterfalls, Lakes & Hex Basalt Columns', 'Arched Basalt Bridge, Slopes & Solid Collision'],
     icon: 'fa-fire-flame-curved',
-    color: '#ff2244',
-    accentColor: '#ff2244',
-    secondaryColor: '#ff6600',
-    bg2D: '#140607',
-    gridColor2D: 'rgba(255, 34, 68, 0.14)',
-    borderColor2D: 'rgba(255, 34, 68, 0.85)',
-    borderColor: '#ff2244',
-    fogColor3D: 0x180406,
-    fogColor: 0x180406,
-    fogDensity: 0.0045,
-    ambientLightColor: 0x441416,
-    ambientColor: 0x441416,
-    ambientIntensity: 2.0,
-    dirLightColor: 0xff7766,
-    dirLightIntensity: 2.2,
-    rimLightColor: 0xff0033,
-    floorColor3D: 0x4a1818,
-    floorColor: 0x4a1818,
-    emissive3D: 0x300507,
-    floorEmissive: 0x300507,
-    metalness: 0.25,
-    roughness: 0.8,
-    texture: 'images/mashle_3d_floor.jpg'
+    color: '#ff4500',
+    accentColor: '#ff5500',
+    secondaryColor: '#facc15',
+    bg2D: '#120808',
+    gridColor2D: 'rgba(255, 85, 0, 0.16)',
+    borderColor2D: 'rgba(255, 85, 0, 0.92)',
+    borderColor: '#ff5500',
+    fogColor3D: 0x160a09,
+    fogColor: 0x160a09,
+    fogDensity: 0.0020,
+    ambientLightColor: 0x4a241b,
+    ambientColor: 0x4a241b,
+    ambientIntensity: 2.25,
+    dirLightColor: 0xffb38a,
+    dirLightIntensity: 2.35,
+    rimLightColor: 0xff4500,
+    floorColor3D: 0xffffff,
+    floorColor: 0xffffff,
+    emissive3D: 0x260805,
+    floorEmissive: 0x260805,
+    metalness: 0.22,
+    roughness: 0.85,
+    texture: 'procedural_volcanic'
   }
 };
 
@@ -488,6 +488,128 @@ function resolveOrbitalCollision2D(x, y, radius, arenaWidth, arenaHeight, worldS
   return { x: outX, y: outY };
 }
 
+/**
+ * Shared 3D Heightmap for Volcanic Magma Foundry ('volcanic_foundry').
+ * Builds 3 rugged volcanic mountains with open molten craters (no smooth cones!),
+ * cracked scorched basalt plateaus & slopes, sunken magma pools, and lava channels.
+ */
+function getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH) {
+  const hw = Math.max(1, halfW || 320);
+  const hh = Math.max(1, halfH || 180);
+  const nx = Math.max(-1, Math.min(1, x3D / hw));
+  const nz = Math.max(-1, Math.min(1, z3D / hh));
+
+  // 1. Rugged walkable fractured basalt terrain plates & ridges
+  const basePlate = 2.6 + (Math.sin(nx * 4.2 + nz * 1.4) * Math.cos(nz * 3.8) + Math.sin(nx * 9.0 - nz * 7.5) * 0.35) * 1.8;
+
+  // 2. Three Realistic Volcanic Peaks with Open Sunken Caldera Craters
+  const ridge = (1 - Math.abs(Math.sin(nx * 11.5 + nz * 8.5))) * 0.28 + (1 - Math.abs(Math.cos(nx * 18.0 - nz * 15.0))) * 0.14;
+  const volcanoPeak = (vx, vz, radSq, peakH, craterR) => {
+    const d = Math.hypot(nx - vx, nz - vz);
+    const body = Math.exp(-(d * d) / radSq) * peakH * (0.78 + ridge);
+    const crater = (1 - _sancSmooth(craterR * 0.35, craterR, d)) * (peakH * 0.34);
+    return Math.max(0, body - crater);
+  };
+
+  // Grand Erupting Volcano (Upper-Left-Center), Tall Rear Spire (Upper-Center-Right), East Volcano
+  const vGrand = volcanoPeak(-0.34, -0.48, 0.055, 62, 0.075);
+  const vRear = volcanoPeak(0.16, -0.62, 0.036, 56, 0.055);
+  const vEast = volcanoPeak(0.50, -0.22, 0.034, 42, 0.055);
+
+  // 3. Sunken Glowing Magma Lakes & Lava Channel Basins
+  const centerPoolDip = (1 - _sancSmooth(0.08, 0.20, Math.hypot(nx + 0.04, nz - 0.04))) * 4.0;
+  const eastLakeDip = (1 - _sancSmooth(0.12, 0.25, Math.hypot(nx - 0.34, nz - 0.42))) * 4.2;
+  const westCoveDip = (1 - _sancSmooth(0.08, 0.19, Math.hypot(nx + 0.52, nz - 0.34))) * 3.6;
+
+  return Math.max(-1.6, basePlate + vGrand + vRear + vEast - centerPoolDip - eastLakeDip - westCoveDip);
+}
+
+/**
+ * Combined walkable ground + arched basalt rock bridge height in 3D units for Volcanic Foundry.
+ */
+function getVolcanicWalkableHeight3D(x3D, z3D, halfW, halfH) {
+  const terrainY = getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH);
+  // Natural Curved Basalt Stone Arch Bridge spanning over the lower-right magma lake
+  const archCX = (halfW || 320) * 0.32;
+  const archCZ = (halfH || 180) * 0.36;
+  const dx = x3D - archCX;
+  const dz = z3D - archCZ;
+  const absX = Math.abs(dx);
+  const absZ = Math.abs(dz);
+  if (absX <= 22.0 && absZ <= 5.5) {
+    const t = Math.max(0, Math.min(1, (dx + 22.0) / 44.0));
+    const archY = 1.6 + Math.sin(t * Math.PI) * 3.6;
+    return Math.max(terrainY, archY);
+  }
+  return terrainY;
+}
+
+/**
+ * Smooth sliding collision preventing players and ground bots from entering steep volcano slopes/craters.
+ */
+function resolveVolcanicCollision2D(x, y, radius, arenaWidth, arenaHeight, worldScale = 0.1) {
+  const aw = arenaWidth || 6400;
+  const ah = arenaHeight || 3600;
+  const halfW = (aw * worldScale) / 2;
+  const halfH = (ah * worldScale) / 2;
+  const pad = (radius || 20) * worldScale;
+
+  let x3D = (x * worldScale) - halfW;
+  let z3D = (y * worldScale) - halfH;
+
+  // 1. Keep players/bots outside the 3 volcano caldera craters (prevents inner-crater gradient traps)
+  const craters = [
+    { cx: -halfW * 0.34, cz: -halfH * 0.48, r: 34.0 + pad * 0.5 },
+    { cx: halfW * 0.16, cz: -halfH * 0.62, r: 28.0 + pad * 0.5 },
+    { cx: halfW * 0.50, cz: -halfH * 0.22, r: 26.0 + pad * 0.5 }
+  ];
+  for (let i = 0; i < craters.length; i++) {
+    const c = craters[i];
+    const dx = x3D - c.cx;
+    const dz = z3D - c.cz;
+    const dist = Math.hypot(dx, dz);
+    if (dist < c.r) {
+      const ang = dist > 0.001 ? Math.atan2(dz, dx) : Math.PI / 2;
+      x3D = c.cx + Math.cos(ang) * c.r;
+      z3D = c.cz + Math.sin(ang) * c.r;
+    }
+  }
+
+  // 2. Smooth downhill push along outer steep volcanic slopes above maxWalkHeight
+  const maxWalkHeight = 12.2;
+  for (let iter = 0; iter < 28; iter++) {
+    const h = getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH);
+    if (h <= maxWalkHeight) break;
+    const eps = 3.2;
+    const gx = getVolcanicTerrainHeight3D(x3D + eps, z3D, halfW, halfH) - getVolcanicTerrainHeight3D(x3D - eps, z3D, halfW, halfH);
+    const gz = getVolcanicTerrainHeight3D(x3D, z3D + eps, halfW, halfH) - getVolcanicTerrainHeight3D(x3D, z3D - eps, halfW, halfH);
+    const gLen = Math.hypot(gx, gz);
+    const step = Math.min(8.0, Math.max(1.0, (h - maxWalkHeight) * 0.5));
+    if (gLen > 0.001) {
+      x3D -= (gx / gLen) * step;
+      z3D -= (gz / gLen) * step;
+    } else {
+      // Fallback: push radially away from nearest volcano center if caught on a ridge flat
+      let nearest = craters[0];
+      let bestDist = Infinity;
+      for (let i = 0; i < craters.length; i++) {
+        const d = Math.hypot(x3D - craters[i].cx, z3D - craters[i].cz);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = craters[i];
+        }
+      }
+      const ang = bestDist > 0.001 ? Math.atan2(z3D - nearest.cz, x3D - nearest.cx) : Math.PI / 2;
+      x3D += Math.cos(ang) * step;
+      z3D += Math.sin(ang) * step;
+    }
+  }
+
+  const outX = Math.max(radius || 20, Math.min(aw - (radius || 20), (x3D + halfW) / worldScale));
+  const outY = Math.max(radius || 20, Math.min(ah - (radius || 20), (z3D + halfH) / worldScale));
+  return { x: outX, y: outY };
+}
+
 function getMapThemeConfig(themeId) {
   return MAP_THEMES[themeId] || MAP_THEMES.cyber_matrix;
 }
@@ -506,6 +628,9 @@ if (typeof module !== 'undefined' && module.exports) {
     getSanctuaryWalkableHeight3D,
     resolveSanctuaryCollision2D,
     getOrbitalTerrainHeight3D,
-    resolveOrbitalCollision2D
+    resolveOrbitalCollision2D,
+    getVolcanicTerrainHeight3D,
+    getVolcanicWalkableHeight3D,
+    resolveVolcanicCollision2D
   };
 }

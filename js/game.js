@@ -757,6 +757,7 @@ class GameEngine {
 
     const isSanctuary = (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city');
     const isOrbital = (this.mapThemeId === 'orbital_station');
+    const isVolcanic = (this.mapThemeId === 'volcanic_foundry');
     const minSanctuaryY = this.arenaHeight * 0.25;
 
     this.pillars = rawPillars.map((p, idx) => {
@@ -766,6 +767,10 @@ class GameEngine {
         const safeOrb = resolveOrbitalCollision2D(px, py, 45, this.arenaWidth, this.arenaHeight, 0.1);
         px = safeOrb.x;
         py = safeOrb.y;
+      } else if (isVolcanic && typeof resolveVolcanicCollision2D === 'function') {
+        const safeVol = resolveVolcanicCollision2D(px, py, 45, this.arenaWidth, this.arenaHeight, 0.1);
+        px = safeVol.x;
+        py = safeVol.y;
       }
       return {
         id: 'tower_' + (idx + 1),
@@ -787,7 +792,7 @@ class GameEngine {
 
   /**
    * Prevents players and ground enemies from walking inside solid mountain cliffs,
-   * watchtower walls, or Orbital Space Station reactor cores/vaults.
+   * watchtower walls, Volcanic volcano slopes, or Orbital reactor cores/vaults.
    */
   resolveTerrainCollision(entity) {
     if (!entity) return;
@@ -801,6 +806,10 @@ class GameEngine {
       const fixedOrb = resolveOrbitalCollision2D(entity.x, entity.y, entity.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
       entity.x = fixedOrb.x;
       entity.y = fixedOrb.y;
+    } else if (this.mapThemeId === 'volcanic_foundry' && typeof resolveVolcanicCollision2D === 'function') {
+      const fixedVol = resolveVolcanicCollision2D(entity.x, entity.y, entity.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+      entity.x = fixedVol.x;
+      entity.y = fixedVol.y;
     }
   }
 
@@ -1042,6 +1051,10 @@ class GameEngine {
       const safeOrb = resolveOrbitalCollision2D(sx, sy, config.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
       sx = safeOrb.x;
       sy = safeOrb.y;
+    } else if (!isFlying && this.mapThemeId === 'volcanic_foundry' && typeof resolveVolcanicCollision2D === 'function') {
+      const safeVol = resolveVolcanicCollision2D(sx, sy, config.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+      sx = safeVol.x;
+      sy = safeVol.y;
     } else if (!isFlying && this.mapThemeId === 'emerald_river_bridges') {
       if (this.isWaterBarrierBlocked(sx, sy, config.radius || 20)) {
         const rcX = this.getRiverCenterX(sy);
@@ -4519,34 +4532,73 @@ class GameEngine {
       ctx.stroke();
 
     } else if (this.mapThemeId === 'volcanic_foundry') {
-      // 4K Volcanic Basalt & Molten Magma Fissure Canvas (2D)
-      ctx.fillStyle = 'rgba(255, 34, 0, 0.035)';
+      // Volcanic Magma Island 2D Diorama View
+      const now = performance.now();
+      const aw = this.arenaWidth;
+      const ah = this.arenaHeight;
+
+      ctx.fillStyle = 'rgba(255, 68, 0, 0.04)';
       const vSize = 280;
-      for (let vx = 0; vx < this.arenaWidth; vx += vSize) {
-        for (let vy = 0; vy < this.arenaHeight; vy += vSize) {
+      const startVX = Math.floor(visLeft / vSize) * vSize;
+      const startVY = Math.floor(visTop / vSize) * vSize;
+      for (let vx = startVX; vx < visRight; vx += vSize) {
+        for (let vy = startVY; vy < visBottom; vy += vSize) {
           if ((vx + vy) % (vSize * 2) === 0) ctx.fillRect(vx, vy, vSize, vSize);
         }
       }
 
-      // Glowing Magma Fissure Veins
-      ctx.strokeStyle = 'rgba(255, 68, 0, 0.22)';
-      ctx.lineWidth = 3;
+      // Winding Glowing Lava Rivers
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 85, 0, 0.68)';
+      ctx.lineWidth = Math.max(72, aw * 0.02);
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      for (let mx = 400; mx < this.arenaWidth; mx += 800) {
-        ctx.moveTo(mx, 0);
-        ctx.bezierCurveTo(mx + 40, this.arenaHeight * 0.35, mx - 40, this.arenaHeight * 0.65, mx, this.arenaHeight);
-      }
+      ctx.moveTo(aw * 0.36, ah * 0.28);
+      ctx.bezierCurveTo(aw * 0.44, ah * 0.44, aw * 0.46, ah * 0.54, aw * 0.68, ah * 0.72);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.lineWidth = Math.max(26, aw * 0.007);
+      ctx.stroke();
+
+      // Three Erupting Calderas & Three Molten Magma Lakes
+      const pulse = Math.sin(now * 0.008) * 8;
+      [
+        { x: aw * 0.33, y: ah * 0.26, r: 165, hot: true },
+        { x: aw * 0.58, y: ah * 0.19, r: 130, hot: true },
+        { x: aw * 0.75, y: ah * 0.39, r: 125, hot: true },
+        { x: aw * 0.48, y: ah * 0.52, r: aw * 0.075, hot: false },
+        { x: aw * 0.67, y: ah * 0.71, r: aw * 0.105, hot: false },
+        { x: aw * 0.24, y: ah * 0.67, r: aw * 0.07, hot: false }
+      ].forEach((c) => {
+        const g = ctx.createRadialGradient(c.x, c.y, 12, c.x, c.y, c.r + pulse);
+        g.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
+        g.addColorStop(0.55, 'rgba(234, 88, 12, 0.62)');
+        g.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r + pulse, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Natural Arched Basalt Rock Bridge Over Lower-Right Magma Lake
+      const ax = aw * 0.66;
+      const ay = ah * 0.68;
+      ctx.fillStyle = '#292224';
+      ctx.fillRect(ax - 210, ay - 52, 420, 104);
+      ctx.strokeStyle = '#ff6600';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(ax - 210, ay - 52, 420, 104);
+      ctx.restore();
 
       ctx.strokeStyle = gridStroke;
       ctx.lineWidth = 1;
       const gridSpacing = 180;
+      const startGX = Math.floor(visLeft / gridSpacing) * gridSpacing;
+      const startGY = Math.floor(visTop / gridSpacing) * gridSpacing;
       ctx.beginPath();
-      for (let gx = 0; gx <= this.arenaWidth; gx += gridSpacing) {
-        ctx.moveTo(gx, 0); ctx.lineTo(gx, this.arenaHeight);
+      for (let gx = startGX; gx <= visRight; gx += gridSpacing) {
+        ctx.moveTo(gx, visTop); ctx.lineTo(gx, visBottom);
       }
-      for (let gy = 0; gy <= this.arenaHeight; gy += gridSpacing) {
-        ctx.moveTo(0, gy); ctx.lineTo(this.arenaWidth, gy);
+      for (let gy = startGY; gy <= visBottom; gy += gridSpacing) {
+        ctx.moveTo(visLeft, gy); ctx.lineTo(visRight, gy);
       }
       ctx.stroke();
 
