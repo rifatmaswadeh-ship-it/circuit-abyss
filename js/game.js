@@ -756,37 +756,52 @@ class GameEngine {
     ];
 
     const isSanctuary = (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city');
+    const isOrbital = (this.mapThemeId === 'orbital_station');
     const minSanctuaryY = this.arenaHeight * 0.25;
 
-    this.pillars = rawPillars.map((p, idx) => ({
-      id: 'tower_' + (idx + 1),
-      nameAr: `برج السايبر ${idx + 1}`,
-      nameEn: `Cyber Tower ${idx + 1}`,
-      x: p.x,
-      y: isSanctuary ? Math.max(minSanctuaryY, p.y) : p.y,
-      spawnTimer: 10000,      // 10 seconds exact per tower (10000ms)
-      spawnInterval: 10000,   // 10 seconds exact
-      chargeProgress: 0,
-      spawnFlash: 0,
-      totalProduced: 0,
-      waveProduced: 0,        // Count produced in current wave
-      waveQuota: 1,           // Wave quota (wave 1 = 1, wave 2 = 2, wave 3 = 3...)
-      pulsePhase: (idx * (Math.PI * 2 / rawPillars.length))
-    }));
+    this.pillars = rawPillars.map((p, idx) => {
+      let px = p.x;
+      let py = isSanctuary ? Math.max(minSanctuaryY, p.y) : p.y;
+      if (isOrbital && typeof resolveOrbitalCollision2D === 'function') {
+        const safeOrb = resolveOrbitalCollision2D(px, py, 45, this.arenaWidth, this.arenaHeight, 0.1);
+        px = safeOrb.x;
+        py = safeOrb.y;
+      }
+      return {
+        id: 'tower_' + (idx + 1),
+        nameAr: `برج السايبر ${idx + 1}`,
+        nameEn: `Cyber Tower ${idx + 1}`,
+        x: px,
+        y: py,
+        spawnTimer: 10000,      // 10 seconds exact per tower (10000ms)
+        spawnInterval: 10000,   // 10 seconds exact
+        chargeProgress: 0,
+        spawnFlash: 0,
+        totalProduced: 0,
+        waveProduced: 0,        // Count produced in current wave
+        waveQuota: 1,           // Wave quota (wave 1 = 1, wave 2 = 2, wave 3 = 3...)
+        pulsePhase: (idx * (Math.PI * 2 / rawPillars.length))
+      };
+    });
   }
 
   /**
-   * Prevents players and ground enemies from walking inside steep Alpine mountains or solid Watchtower base
-   * when playing in Nature Sanctuary ('nature_grass'), sliding smoothly along rocky foothills.
+   * Prevents players and ground enemies from walking inside solid mountain cliffs,
+   * watchtower walls, or Orbital Space Station reactor cores/vaults.
    */
   resolveTerrainCollision(entity) {
-    if (!entity || (this.mapThemeId !== 'nature_grass' && this.mapThemeId !== 'ruined_city')) return;
-    if (typeof resolveSanctuaryCollision2D !== 'function') return;
+    if (!entity) return;
     const isFlying = entity.isFlying || entity.type === 'scout' || entity.type === 'nano' || entity.type === 'kamikaze';
     if (isFlying) return;
-    const fixed = resolveSanctuaryCollision2D(entity.x, entity.y, entity.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
-    entity.x = fixed.x;
-    entity.y = fixed.y;
+    if ((this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city') && typeof resolveSanctuaryCollision2D === 'function') {
+      const fixed = resolveSanctuaryCollision2D(entity.x, entity.y, entity.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+      entity.x = fixed.x;
+      entity.y = fixed.y;
+    } else if (this.mapThemeId === 'orbital_station' && typeof resolveOrbitalCollision2D === 'function') {
+      const fixedOrb = resolveOrbitalCollision2D(entity.x, entity.y, entity.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+      entity.x = fixedOrb.x;
+      entity.y = fixedOrb.y;
+    }
   }
 
   applyMapConfig(themeId, sizeId) {
@@ -1017,12 +1032,16 @@ class GameEngine {
       sy = pt.y;
     }
 
-    // Ensure ground robots never spawn inside river water OR inside steep mountain cliffs
+    // Ensure ground robots never spawn inside river water, steep mountain cliffs, or Orbital reactor cores
     const isFlying = (config.type === 'scout' || config.type === 'nano' || config.type === 'kamikaze');
     if (!isFlying && (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city') && typeof resolveSanctuaryCollision2D === 'function') {
       const safePos = resolveSanctuaryCollision2D(sx, sy, config.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
       sx = safePos.x;
       sy = safePos.y;
+    } else if (!isFlying && this.mapThemeId === 'orbital_station' && typeof resolveOrbitalCollision2D === 'function') {
+      const safeOrb = resolveOrbitalCollision2D(sx, sy, config.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+      sx = safeOrb.x;
+      sy = safeOrb.y;
     } else if (!isFlying && this.mapThemeId === 'emerald_river_bridges') {
       if (this.isWaterBarrierBlocked(sx, sy, config.radius || 20)) {
         const rcX = this.getRiverCenterX(sy);
@@ -4532,27 +4551,93 @@ class GameEngine {
       ctx.stroke();
 
     } else if (this.mapThemeId === 'orbital_station') {
-      // 4K Orbital Deep Space Titanium Hex Deck Canvas (2D)
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
+      // Orbital Space Station 2D Plasma Hub View
+      const now = performance.now();
+      const aw = this.arenaWidth;
+      const ah = this.arenaHeight;
+
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      for (let px = 500; px < this.arenaWidth; px += 1000) {
-        ctx.moveTo(px, 0); ctx.lineTo(px, this.arenaHeight);
+      for (let px = 500; px < aw; px += 1000) {
+        ctx.moveTo(px, 0); ctx.lineTo(px, ah);
       }
-      for (let py = 450; py < this.arenaHeight; py += 900) {
-        ctx.moveTo(0, py); ctx.lineTo(this.arenaWidth, py);
+      for (let py = 450; py < ah; py += 900) {
+        ctx.moveTo(0, py); ctx.lineTo(aw, py);
       }
       ctx.stroke();
+
+      // Three Colossal Reactor Towers + Sky-Walkways + Plasma Vortex Conduit Beams
+      const rearPt = { x: aw * 0.50, y: ah * 0.27 };
+      const leftPt = { x: aw * 0.31, y: ah * 0.53 };
+      const rightPt = { x: aw * 0.70, y: ah * 0.54 };
+      const ctrPt = { x: aw * 0.50, y: ah * 0.50 };
+
+      // Truss Sky-Walkways
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.moveTo(rearPt.x, rearPt.y); ctx.lineTo(leftPt.x, leftPt.y);
+      ctx.moveTo(rearPt.x, rearPt.y); ctx.lineTo(rightPt.x, rightPt.y);
+      ctx.moveTo(leftPt.x, leftPt.y); ctx.lineTo(rightPt.x, rightPt.y);
+      ctx.stroke();
+
+      // Violet Plasma Conduit Beams to Central Singularity Vortex
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.65)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      [rearPt, leftPt, rightPt].forEach((tp) => {
+        ctx.moveTo(tp.x, tp.y); ctx.lineTo(ctrPt.x, ctrPt.y);
+      });
+      // Left Tower Side Plasma Cannon Beam firing left into space
+      ctx.moveTo(leftPt.x, leftPt.y); ctx.lineTo(0, leftPt.y);
+      ctx.stroke();
+
+      // Central Swirling Plasma Vortex Ring
+      const vPulse = Math.sin(now * 0.008) * 10;
+      const vGrad = ctx.createRadialGradient(ctrPt.x, ctrPt.y, 12, ctrPt.x, ctrPt.y, 120 + vPulse);
+      vGrad.addColorStop(0, 'rgba(243, 232, 255, 0.92)');
+      vGrad.addColorStop(0.45, 'rgba(168, 85, 247, 0.55)');
+      vGrad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = vGrad;
+      ctx.beginPath(); ctx.arc(ctrPt.x, ctrPt.y, 120 + vPulse, 0, Math.PI * 2); ctx.fill();
+
+      // Reactor Tower Hubs
+      [rearPt, leftPt, rightPt].forEach((tp) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(tp.x, tp.y, 82, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.85)';
+        ctx.beginPath(); ctx.arc(tp.x, tp.y, 38, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Front Generator Vault & Solar Wings
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(aw * 0.50 - 165, ah * 0.79 - 85, 330, 170);
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(aw * 0.50 - 165, ah * 0.79 - 85, 330, 170);
+
+      // Left/Right Solar Wing Panels
+      ctx.fillStyle = 'rgba(30, 58, 95, 0.85)';
+      ctx.fillRect(aw * 0.14 - 90, ah * 0.525 - 42, 180, 84);
+      ctx.fillRect(aw * 0.86 - 90, ah * 0.525 - 42, 180, 84);
+      ctx.restore();
 
       ctx.strokeStyle = gridStroke;
       ctx.lineWidth = 1;
       const gridSpacing = 160;
+      const startGX = Math.floor(visLeft / gridSpacing) * gridSpacing;
+      const startGY = Math.floor(visTop / gridSpacing) * gridSpacing;
       ctx.beginPath();
-      for (let gx = 0; gx <= this.arenaWidth; gx += gridSpacing) {
-        ctx.moveTo(gx, 0); ctx.lineTo(gx, this.arenaHeight);
+      for (let gx = startGX; gx <= visRight; gx += gridSpacing) {
+        ctx.moveTo(gx, visTop); ctx.lineTo(gx, visBottom);
       }
-      for (let gy = 0; gy <= this.arenaHeight; gy += gridSpacing) {
-        ctx.moveTo(0, gy); ctx.lineTo(this.arenaWidth, gy);
+      for (let gy = startGY; gy <= visBottom; gy += gridSpacing) {
+        ctx.moveTo(visLeft, gy); ctx.lineTo(visRight, gy);
       }
       ctx.stroke();
 

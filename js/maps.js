@@ -195,38 +195,38 @@ const MAP_THEMES = {
   },
   orbital_station: {
     id: 'orbital_station',
-    nameAr: 'المحطة الفضائية المدارية',
-    nameEn: 'Orbital Space Station',
-    tagAr: 'منصة تيتانيوم بالفضاء العميق',
-    tagEn: 'Deep Space Titanium Platform',
-    descAr: 'منصة تيتانيوم وفولاذ معلقة في مدار الفضاء الكوني العميق بهالة بلازمية بنفسجية مشعة.',
-    descEn: 'Deep-space orbital titanium flight deck suspended in the cosmic void with purple plasma.',
-    featuresAr: ['أبراج تيتانيوم مدارية', 'إشعاع بلازما بنفسجي', 'فضاء كوني عميق'],
-    featuresEn: ['Orbital Titanium Pylons', 'Purple Plasma Radiance', 'Deep Cosmic Void'],
+    nameAr: 'المحطة الفضائية المدارية (مفاعل البلازما)',
+    nameEn: 'Orbital Space Station (Plasma Reactor Spire Hub)',
+    tagAr: 'أبراج مفاعل البلازما، كوكب حلقي وسفن فضاء',
+    tagEn: 'Plasma Towers, Ringed Planet & Shuttles',
+    descAr: 'مجسم المحطة الفضائية المدارية طبق الأصل: 3 أبراج مفاعل بلازما بنفسجية عملاقة بأشعة طاقة، دوامة بلازما مركزية دوارة، جسور فولاذية، ألواح شمسية، مولد أمامي، كويكبات وسفن فضاء في الفضاء العميق.',
+    descEn: 'Faithful 3D Orbital Space Station diorama: 3 towering purple plasma reactor spires with energy beams, central spinning vortex singularity, sky-walkways, solar arrays, ringed gas giant, asteroids & patrolling shuttles.',
+    featuresAr: ['3 أبراج بلازما عملاقة ودوامة مركزية', 'أشعة طاقة وجسور علوية وألواح شمسية', 'كوكب بحلقات، كويكبات وسفن فضائية (كل الأجهزة)'],
+    featuresEn: ['3 Plasma Reactor Spires & Vortex Core', 'Energy Beams, Sky-Walkways & Solar Arrays', 'Ringed Planet, Asteroids & Space Shuttles'],
     icon: 'fa-satellite',
     color: '#a855f7',
     accentColor: '#a855f7',
     secondaryColor: '#c084fc',
-    bg2D: '#070617',
-    gridColor2D: 'rgba(168, 85, 247, 0.12)',
-    borderColor2D: 'rgba(168, 85, 247, 0.85)',
+    bg2D: '#060416',
+    gridColor2D: 'rgba(168, 85, 247, 0.16)',
+    borderColor2D: 'rgba(192, 132, 252, 0.92)',
     borderColor: '#a855f7',
-    fogColor3D: 0x050414,
-    fogColor: 0x050414,
-    fogDensity: 0.004,
-    ambientLightColor: 0x251c44,
-    ambientColor: 0x251c44,
-    ambientIntensity: 1.8,
-    dirLightColor: 0xd8b4fe,
-    dirLightIntensity: 2.0,
-    rimLightColor: 0xa855f7,
-    floorColor3D: 0x6b5b95,
-    floorColor: 0x6b5b95,
-    emissive3D: 0x140a28,
-    floorEmissive: 0x140a28,
-    metalness: 0.6,
-    roughness: 0.4,
-    texture: 'images/mashle_3d_floor.jpg'
+    fogColor3D: 0x050314,
+    fogColor: 0x050314,
+    fogDensity: 0.0018,
+    ambientLightColor: 0x2d225a,
+    ambientColor: 0x2d225a,
+    ambientIntensity: 2.3,
+    dirLightColor: 0xe9d5ff,
+    dirLightIntensity: 2.3,
+    rimLightColor: 0xc084fc,
+    floorColor3D: 0xd8d2f2,
+    floorColor: 0xd8d2f2,
+    emissive3D: 0x160c30,
+    floorEmissive: 0x160c30,
+    metalness: 0.55,
+    roughness: 0.42,
+    texture: 'procedural_orbital'
   },
   volcanic_foundry: {
     id: 'volcanic_foundry',
@@ -395,6 +395,99 @@ function resolveSanctuaryCollision2D(x, y, radius, arenaWidth, arenaHeight, worl
   return { x: outX, y: outY };
 }
 
+/**
+ * Shared 3D Heightmap for Orbital Space Station ('orbital_station').
+ * Produces multi-tiered titanium deck plateaus, sloped ramps up to reactor terraces,
+ * a raised central plasma vortex dais, and front generator block terrace.
+ */
+function getOrbitalTerrainHeight3D(x3D, z3D, halfW, halfH) {
+  const hw = Math.max(1, halfW || 320);
+  const hh = Math.max(1, halfH || 180);
+  const nx = Math.max(-1, Math.min(1, x3D / hw));
+  const nz = Math.max(-1, Math.min(1, z3D / hh));
+
+  // Subtle architectural deck camber
+  const deckBase = (1 - _sancSmooth(0.75, 1.0, Math.max(Math.abs(nx), Math.abs(nz)))) * 0.6;
+
+  // 1. Central Stepped Plasma Vortex Dais
+  const dCenter = Math.hypot(nx, nz);
+  const centerDais = (1 - _sancSmooth(0.08, 0.24, dCenter)) * 2.5;
+
+  // 2. Three Reactor Spire Elevated Deck Terraces with Walkable Slopes
+  const dRear = Math.hypot(nx, nz + 0.46);
+  const rearTerrace = (1 - _sancSmooth(0.11, 0.27, dRear)) * 4.8;
+
+  const dLeft = Math.hypot(nx + 0.38, nz - 0.06);
+  const leftTerrace = (1 - _sancSmooth(0.11, 0.27, dLeft)) * 4.2;
+
+  const dRight = Math.hypot(nx - 0.40, nz - 0.08);
+  const rightTerrace = (1 - _sancSmooth(0.11, 0.27, dRight)) * 4.2;
+
+  // 3. Front Armored Generator Vault Platform
+  const dFront = Math.hypot(nx, nz - 0.58);
+  const frontTerrace = (1 - _sancSmooth(0.10, 0.24, dFront)) * 2.2;
+
+  return Math.max(0, deckBase + centerDais + rearTerrace + leftTerrace + rightTerrace + frontTerrace);
+}
+
+/**
+ * Smooth sliding collision against solid Reactor Spire cores, Central Vortex emitter,
+ * Front Armored Generator Vault box, and outer Solar Array pylons.
+ */
+function resolveOrbitalCollision2D(x, y, radius, arenaWidth, arenaHeight, worldScale = 0.1) {
+  const aw = arenaWidth || 6400;
+  const ah = arenaHeight || 3600;
+  const halfW = (aw * worldScale) / 2;
+  const halfH = (ah * worldScale) / 2;
+  const pad = (radius || 20) * worldScale;
+
+  let x3D = (x * worldScale) - halfW;
+  let z3D = (y * worldScale) - halfH;
+
+  // Circular solid cores: Rear Spire, Left Tower, Right Tower, Central Vortex Column, Left/Right Solar Pylons
+  const circleCores = [
+    { cx: 0, cz: -halfH * 0.46, r: 9.2 + pad * 0.5 },
+    { cx: -halfW * 0.38, cz: halfH * 0.06, r: 9.2 + pad * 0.5 },
+    { cx: halfW * 0.40, cz: halfH * 0.08, r: 9.2 + pad * 0.5 },
+    { cx: 0, cz: 0, r: 5.5 + pad * 0.4 },
+    { cx: -halfW * 0.72, cz: halfH * 0.05, r: 4.0 + pad * 0.3 },
+    { cx: halfW * 0.72, cz: halfH * 0.05, r: 4.0 + pad * 0.3 }
+  ];
+  for (let i = 0; i < circleCores.length; i++) {
+    const c = circleCores[i];
+    const dx = x3D - c.cx;
+    const dz = z3D - c.cz;
+    const dist = Math.hypot(dx, dz);
+    if (dist < c.r) {
+      const ang = dist > 0.001 ? Math.atan2(dz, dx) : 0;
+      x3D = c.cx + Math.cos(ang) * c.r;
+      z3D = c.cz + Math.sin(ang) * c.r;
+    }
+  }
+
+  // Front Armored Generator Vault Box (x in [-16, 16], z around 0.58 * halfH +/- 8.5)
+  const gxMin = -16.5 - pad * 0.4;
+  const gxMax = 16.5 + pad * 0.4;
+  const gzCenter = halfH * 0.58;
+  const gzMin = gzCenter - 8.5 - pad * 0.4;
+  const gzMax = gzCenter + 8.5 + pad * 0.4;
+  if (x3D > gxMin && x3D < gxMax && z3D > gzMin && z3D < gzMax) {
+    const penL = Math.abs(x3D - gxMin);
+    const penR = Math.abs(gxMax - x3D);
+    const penT = Math.abs(z3D - gzMin);
+    const penB = Math.abs(gzMax - z3D);
+    const minP = Math.min(penL, penR, penT, penB);
+    if (minP === penL) x3D = gxMin;
+    else if (minP === penR) x3D = gxMax;
+    else if (minP === penT) z3D = gzMin;
+    else z3D = gzMax;
+  }
+
+  const outX = Math.max(radius || 20, Math.min(aw - (radius || 20), (x3D + halfW) / worldScale));
+  const outY = Math.max(radius || 20, Math.min(ah - (radius || 20), (z3D + halfH) / worldScale));
+  return { x: outX, y: outY };
+}
+
 function getMapThemeConfig(themeId) {
   return MAP_THEMES[themeId] || MAP_THEMES.cyber_matrix;
 }
@@ -411,6 +504,8 @@ if (typeof module !== 'undefined' && module.exports) {
     getMapSizeConfig,
     getSanctuaryTerrainHeight3D,
     getSanctuaryWalkableHeight3D,
-    resolveSanctuaryCollision2D
+    resolveSanctuaryCollision2D,
+    getOrbitalTerrainHeight3D,
+    resolveOrbitalCollision2D
   };
 }

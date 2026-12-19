@@ -584,6 +584,18 @@ class Game3DEngine {
     this.matCache.neonCanalWater = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x00d2ff, emissiveIntensity: 0.72, roughness: 0.1, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
     this.matCache.neonWaterfall = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x00f0ff, emissiveIntensity: 0.9, roughness: 0.15, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
     this.matCache.neonSmogCloud = new THREE.MeshStandardMaterial({ color: 0x312e4a, emissive: 0x4c1d95, emissiveIntensity: 0.35, roughness: 0.85, transparent: true, opacity: 0.78 });
+
+    // Orbital Space Station Diorama Materials
+    this.matCache.orbitalHullDark = new THREE.MeshStandardMaterial({ color: 0x1a1c29, metalness: 0.82, roughness: 0.32 });
+    this.matCache.orbitalHullLight = new THREE.MeshStandardMaterial({ color: 0x3e425c, metalness: 0.78, roughness: 0.28 });
+    this.matCache.orbitalPlasmaCore = new THREE.MeshStandardMaterial({ color: 0xd8b4fe, emissive: 0xa855f7, emissiveIntensity: 1.6, roughness: 0.15, transparent: true, opacity: 0.90 });
+    this.matCache.orbitalPlasmaBeam = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.78 });
+    this.matCache.orbitalPlasmaBright = new THREE.MeshBasicMaterial({ color: 0xf3e8ff, transparent: true, opacity: 0.92 });
+    this.matCache.orbitalSolar = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, emissive: 0x1e40af, emissiveIntensity: 0.28, metalness: 0.9, roughness: 0.15 });
+    this.matCache.orbitalPlanet = new THREE.MeshStandardMaterial({ color: 0x7e6d9f, emissive: 0x2e1065, emissiveIntensity: 0.22, roughness: 0.7 });
+    this.matCache.orbitalPlanetRing = new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+    this.matCache.orbitalAsteroid = new THREE.MeshStandardMaterial({ color: 0x4b4752, roughness: 0.92, metalness: 0.15, flatShading: true });
+    this.matCache.orbitalShuttle = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
   }
 
   initSciFiArena() {
@@ -593,6 +605,10 @@ class Game3DEngine {
     this.sanctuaryClouds = [];
     this.waterfallMeshes = [];
     this.campfireFires = [];
+    this.orbitalShuttles = [];
+    this.orbitalAsteroids = [];
+    this.orbitalSpinRings = [];
+    this.orbitalVortex = null;
     const savedInitTheme = (typeof saveManager !== 'undefined' && typeof saveManager.getMapTheme === 'function') ? saveManager.getMapTheme() : null;
     this.currentThemeId = this.currentThemeId || savedInitTheme || (typeof window !== 'undefined' && window.gameEngine && window.gameEngine.mapThemeId) || 'emerald_river_bridges';
 
@@ -609,7 +625,7 @@ class Game3DEngine {
       roughness: 0.8,
       emissive: 0x0a140d,
       emissiveIntensity: 0.2,
-      vertexColors: (this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city')
+      vertexColors: (this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city' || this.currentThemeId === 'orbital_station')
     });
 
     this.arenaFloor = new THREE.Mesh(floorGeo, floorMat);
@@ -1802,6 +1818,14 @@ class Game3DEngine {
       if (themeId === 'nature_grass' || themeId === 'ruined_city') {
         tz = Math.max(-halfH * 0.50, cz);
         ly = (typeof getSanctuaryTerrainHeight3D === 'function') ? Math.max(-0.2, getSanctuaryTerrainHeight3D(tx, tz, halfW, halfH) - 0.35) : 0;
+      } else if (themeId === 'orbital_station') {
+        if (typeof resolveOrbitalCollision2D === 'function') {
+          const wScale = this.worldScale || 0.1;
+          const fixed2D = resolveOrbitalCollision2D((tx + halfW) / wScale, (tz + halfH) / wScale, 55, this.arenaWidth, this.arenaHeight, wScale);
+          tx = fixed2D.x * wScale - halfW;
+          tz = fixed2D.y * wScale - halfH;
+        }
+        ly = (typeof getOrbitalTerrainHeight3D === 'function') ? Math.max(0, getOrbitalTerrainHeight3D(tx, tz, halfW, halfH) - 0.3) : 0;
       }
       if (themeId === 'nature_grass') {
         landmarkGroup = this.createTreeMesh(idx % 3, idx);
@@ -1844,6 +1868,10 @@ class Game3DEngine {
     this.sanctuaryClouds = [];
     this.waterfallMeshes = [];
     this.campfireFires = [];
+    this.orbitalShuttles = [];
+    this.orbitalAsteroids = [];
+    this.orbitalSpinRings = [];
+    this.orbitalVortex = null;
     this.riverMesh = null;
 
     if (themeId === 'emerald_river_bridges') {
@@ -2320,18 +2348,348 @@ class Game3DEngine {
         this.envDecorGroup.add(partMesh);
         this.ruinedCityParticles.push(partMesh);
       }
+
+    } else if (themeId === 'orbital_station') {
+      this.buildOrbitalStationDiorama(halfW, halfH);
+    }
+  }
+
+  buildOrbitalReactorTower(opts) {
+    const grp = new THREE.Group();
+    const hullDark = this.matCache.orbitalHullDark;
+    const hullLight = this.matCache.orbitalHullLight;
+    const titanium = this.matCache.orbitalTitanium;
+    const plasmaCore = this.matCache.orbitalPlasmaCore;
+    const plasmaBright = this.matCache.orbitalPlasmaBright;
+
+    // 1. Heavy Octagonal Fluted Metallic Base
+    const base1 = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 9.6, 5.5, 8), hullDark);
+    base1.position.y = 2.75;
+    grp.add(base1);
+    const base2 = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 7.2, 4.0, 8), hullLight);
+    base2.position.y = 7.5;
+    grp.add(base2);
+
+    // 2. Translucent / Glowing Violet Plasma Reactor Cylinder + Internal Coil Rings
+    const coreH = opts.coreHeight || 18;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.8, coreH, 12), plasmaCore);
+    core.position.y = 9.5 + coreH * 0.5;
+    grp.add(core);
+    const innerCore = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, coreH + 1, 8), plasmaBright);
+    innerCore.position.y = 9.5 + coreH * 0.5;
+    grp.add(innerCore);
+
+    const coilCount = this.isMobile ? 4 : 6;
+    for (let c = 0; c < coilCount; c++) {
+      const cy = 11.0 + (c / Math.max(1, coilCount - 1)) * (coreH - 3.0);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(4.1, 0.36, 6, 12), plasmaBright);
+      coil.rotation.x = Math.PI / 2;
+      coil.position.y = cy;
+      grp.add(coil);
+    }
+
+    // 4 External Structural Armored Ribs framing the glowing reactor core
+    for (let r = 0; r < 4; r++) {
+      const ang = (r * Math.PI) / 2 + Math.PI / 4;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(1.2, coreH + 4, 1.5), titanium);
+      rib.position.set(Math.cos(ang) * 4.5, 9.5 + coreH * 0.5, Math.sin(ang) * 4.5);
+      rib.rotation.y = -ang;
+      grp.add(rib);
+    }
+
+    // 3. Upper Armored Crown Citadel & Spire Antenna
+    const crownY = 9.5 + coreH;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.8, 6.0, 8), hullLight);
+    crown.position.y = crownY + 3.0;
+    grp.add(crown);
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 8.0, 8), hullDark);
+    turret.position.y = crownY + 9.5;
+    grp.add(turret);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.45, 9.0, 6), hullLight);
+    antenna.position.y = crownY + 17.5;
+    grp.add(antenna);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.55, 6, 6), this.matCache.neonPinkGlow);
+    beacon.position.y = crownY + 22.2;
+    grp.add(beacon);
+
+    // Optional Rotating Segmented Halo Radar Ring (Rear Command Spire)
+    if (opts.hasHaloRing) {
+      const halo = new THREE.Group();
+      const ringMain = new THREE.Mesh(new THREE.TorusGeometry(9.2, 0.85, 6, 18), hullLight);
+      ringMain.rotation.x = Math.PI / 2;
+      halo.add(ringMain);
+      const ringGlow = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.25, 5, 18), plasmaBright);
+      ringGlow.rotation.x = Math.PI / 2;
+      halo.add(ringGlow);
+      halo.position.y = crownY + 10.5;
+      grp.add(halo);
+      this.orbitalSpinRings.push(halo);
+    }
+
+    // Optional Hexagonal Shuttle Landing Pads & Satellite Dish (Front-Left Tower)
+    if (opts.hasHelipads) {
+      [[-6.8, crownY + 1.5, 0], [6.5, crownY + 2.5, 1.5]].forEach(([hx, hy, hz]) => {
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 3.8, 0.65, 6), hullLight);
+        pad.position.set(hx, hy, hz);
+        grp.add(pad);
+        const padRing = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.16, 4, 6), plasmaCore);
+        padRing.rotation.x = Math.PI / 2;
+        padRing.position.set(hx, hy + 0.36, hz);
+        grp.add(padRing);
+      });
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 0.5, 1.0, 10), titanium);
+      dish.position.set(4.5, crownY + 10.5, -1.5);
+      dish.rotation.z = -0.7;
+      grp.add(dish);
+    }
+
+    // Optional Horizontal Side Plasma Beam Cannon Firing Into Space
+    if (opts.hasSideBeam) {
+      const emitter = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 3.8, 10), hullLight);
+      emitter.rotation.z = Math.PI / 2;
+      emitter.position.set(-5.8, crownY - 2.0, 0);
+      grp.add(emitter);
+      const beamLen = 75;
+      const sideBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 2.2, beamLen, 8), this.matCache.orbitalPlasmaBeam);
+      sideBeam.rotation.z = Math.PI / 2;
+      sideBeam.position.set(-5.8 - beamLen * 0.5, crownY - 2.0, 0);
+      grp.add(sideBeam);
+      const beamCore = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, beamLen, 6), plasmaBright);
+      beamCore.rotation.z = Math.PI / 2;
+      beamCore.position.set(-5.8 - beamLen * 0.5, crownY - 2.0, 0);
+      grp.add(beamCore);
+    }
+
+    // Optional Vertical Super-Beam Shooting Upward Into Space (Front-Right Tower)
+    if (opts.hasVerticalBeam) {
+      const beamH = 95;
+      const upBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.4, beamH, 8), this.matCache.orbitalPlasmaBeam);
+      upBeam.position.y = crownY + 10 + beamH * 0.5;
+      grp.add(upBeam);
+      const upCore = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.9, beamH, 6), plasmaBright);
+      upCore.position.y = crownY + 10 + beamH * 0.5;
+      grp.add(upCore);
+    }
+
+    return grp;
+  }
+
+  buildOrbitalStationDiorama(halfW, halfH) {
+    const gY = (wx, wz) => (typeof getOrbitalTerrainHeight3D === 'function') ? getOrbitalTerrainHeight3D(wx, wz, halfW, halfH) : 0;
+    const hullDark = this.matCache.orbitalHullDark;
+    const hullLight = this.matCache.orbitalHullLight;
+    const plasmaCore = this.matCache.orbitalPlasmaCore;
+    const plasmaBeam = this.matCache.orbitalPlasmaBeam;
+    const plasmaBright = this.matCache.orbitalPlasmaBright;
+
+    // 1. Three Colossal Plasma Reactor Towers in Exact Triangular Layout
+    const rearPos = { x: 0, z: -halfH * 0.46 };
+    const leftPos = { x: -halfW * 0.38, z: halfH * 0.06 };
+    const rightPos = { x: halfW * 0.40, z: halfH * 0.08 };
+
+    const rearTower = this.buildOrbitalReactorTower({ coreHeight: 24, hasHaloRing: true });
+    rearTower.position.set(rearPos.x, gY(rearPos.x, rearPos.z) - 0.5, rearPos.z);
+    this.envDecorGroup.add(rearTower);
+
+    const leftTower = this.buildOrbitalReactorTower({ coreHeight: 20, hasHelipads: true, hasSideBeam: true });
+    leftTower.position.set(leftPos.x, gY(leftPos.x, leftPos.z) - 0.5, leftPos.z);
+    this.envDecorGroup.add(leftTower);
+
+    const rightTower = this.buildOrbitalReactorTower({ coreHeight: 21, hasVerticalBeam: true });
+    rightTower.position.set(rightPos.x, gY(rightPos.x, rightPos.z) - 0.5, rightPos.z);
+    this.envDecorGroup.add(rightTower);
+
+    // 2. Central Swirling Violet Plasma Vortex Pedestal & Energy Beams
+    const cGround = gY(0, 0);
+    const vortexPed = new THREE.Group();
+    const dais1 = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 10.5, 1.4, 16), hullLight);
+    dais1.position.y = 0.7;
+    vortexPed.add(dais1);
+    const daisRing = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.45, 6, 18), plasmaBright);
+    daisRing.rotation.x = Math.PI / 2;
+    daisRing.position.y = 1.6;
+    vortexPed.add(daisRing);
+
+    const vCol = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.8, 22, 10), plasmaBeam);
+    vCol.position.y = 12.0;
+    vortexPed.add(vCol);
+
+    const swirlGrp = new THREE.Group();
+    const vOrb = new THREE.Mesh(new THREE.SphereGeometry(4.2, 12, 10), plasmaBright);
+    swirlGrp.add(vOrb);
+    const sRing1 = new THREE.Mesh(new THREE.TorusGeometry(7.2, 0.65, 6, 20), plasmaCore);
+    sRing1.rotation.x = 0.65;
+    swirlGrp.add(sRing1);
+    const sRing2 = new THREE.Mesh(new THREE.TorusGeometry(9.0, 0.45, 6, 20), plasmaBeam);
+    sRing2.rotation.y = 0.85;
+    sRing2.rotation.x = -0.45;
+    swirlGrp.add(sRing2);
+    swirlGrp.position.y = 22.0;
+    vortexPed.add(swirlGrp);
+    this.orbitalVortex = swirlGrp;
+
+    vortexPed.position.set(0, cGround - 0.3, 0);
+    this.envDecorGroup.add(vortexPed);
+
+    // 3. Elevated High-Truss Sky-Walkways & Horizontal Plasma Conduit Beams Between Towers
+    const links = [
+      { a: rearPos, b: leftPos, yA: 24, yB: 22 },
+      { a: rearPos, b: rightPos, yA: 24, yB: 22 },
+      { a: leftPos, b: rightPos, yA: 20, yB: 20 }
+    ];
+    links.forEach((lk) => {
+      const dx = lk.b.x - lk.a.x;
+      const dz = lk.b.z - lk.a.z;
+      const len = Math.hypot(dx, dz);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.4, len), hullLight);
+      bridge.position.set((lk.a.x + lk.b.x) * 0.5, (lk.yA + lk.yB) * 0.5, (lk.a.z + lk.b.z) * 0.5);
+      bridge.rotation.y = Math.atan2(dx, dz);
+      this.envDecorGroup.add(bridge);
+    });
+
+    [rearPos, leftPos, rightPos].forEach((tp) => {
+      const vortexY = cGround + 22.0;
+      const spireMidY = gY(tp.x, tp.z) + 21.0;
+      const dx = -tp.x;
+      const dy = vortexY - spireMidY;
+      const dz = -tp.z;
+      const dist = Math.hypot(dx, dy, dz);
+      const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.95, dist, 6), plasmaBeam);
+      arc.position.set(tp.x * 0.5, (vortexY + spireMidY) * 0.5, tp.z * 0.5);
+      arc.lookAt(0, vortexY, 0);
+      arc.rotateX(Math.PI / 2);
+      this.envDecorGroup.add(arc);
+    });
+
+    // 4. Front-Center Armored Generator Vault Box with Plasma Pipes & Top Emitter
+    const fgZ = halfH * 0.58;
+    const fgY = gY(0, fgZ);
+    const frontGen = new THREE.Group();
+    const fgBox = new THREE.Mesh(new THREE.BoxGeometry(31, 9.0, 15.5), hullDark);
+    fgBox.position.y = 4.5;
+    frontGen.add(fgBox);
+    const fgTrim = new THREE.Mesh(new THREE.BoxGeometry(32.2, 1.2, 16.5), hullLight);
+    fgTrim.position.y = 8.6;
+    frontGen.add(fgTrim);
+    const fgPipeL = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 22, 8), plasmaCore);
+    fgPipeL.rotation.z = Math.PI / 2;
+    fgPipeL.position.set(0, 4.2, 8.1);
+    frontGen.add(fgPipeL);
+    const fgDish = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 1.5, 10), hullLight);
+    fgDish.position.y = 9.8;
+    frontGen.add(fgDish);
+    const fgBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.6, 16, 8), plasmaBright);
+    fgBeam.position.y = 18.0;
+    frontGen.add(fgBeam);
+    frontGen.position.set(0, fgY - 0.5, fgZ);
+    this.envDecorGroup.add(frontGen);
+
+    // 5. Left & Right Solar Panel Wing Arrays on Tall Steel Pylons
+    [-1, 1].forEach((side) => {
+      const sx = side * halfW * 0.72;
+      const sz = halfH * 0.05;
+      const sGrp = new THREE.Group();
+      const pylon = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.2, 16, 6), hullDark);
+      pylon.position.y = 8.0;
+      sGrp.add(pylon);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(22, 0.45, 9.5), this.matCache.orbitalSolar);
+      wing.position.set(side * 4.5, 16.2, 0);
+      wing.rotation.z = side * 0.25;
+      wing.rotation.x = 0.35;
+      sGrp.add(wing);
+      const wingFrame = new THREE.Mesh(new THREE.BoxGeometry(22.6, 0.3, 0.5), plasmaCore);
+      wingFrame.position.set(side * 4.5, 16.4, 0);
+      wingFrame.rotation.z = side * 0.25;
+      sGrp.add(wingFrame);
+      sGrp.position.set(sx, gY(sx, sz) - 0.3, sz);
+      this.envDecorGroup.add(sGrp);
+    });
+
+    // 6. Massive Obsidian Titanium Hull Pedestal Skirt + Edge Telemetry Strip
+    const skirtH = 22;
+    [
+      { w: halfW * 2 + 6, d: 3, x: 0, z: -halfH - 1.5 },
+      { w: halfW * 2 + 6, d: 3, x: 0, z: halfH + 1.5 },
+      { w: 3, d: halfH * 2 + 6, x: -halfW - 1.5, z: 0 },
+      { w: 3, d: halfH * 2 + 6, x: halfW + 1.5, z: 0 }
+    ].forEach((sk) => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(sk.w, skirtH, sk.d), hullDark);
+      wall.position.set(sk.x, -skirtH * 0.5, sk.z);
+      this.envDecorGroup.add(wall);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(sk.w + 0.5, 0.65, sk.d + 0.5), plasmaCore);
+      led.position.set(sk.x, -1.2, sk.z);
+      this.envDecorGroup.add(led);
+    });
+
+    // 7. Cosmic Backdrop: Ringed Gas Giant Planet, Moon, Asteroid Belt & Patrolling Space Shuttles
+    const planetGrp = new THREE.Group();
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(28, 16, 12), this.matCache.orbitalPlanet);
+    planetGrp.add(planet);
+    const pRing = new THREE.Mesh(new THREE.RingGeometry(36, 56, 28), this.matCache.orbitalPlanetRing);
+    pRing.rotation.x = Math.PI * 0.42;
+    pRing.rotation.y = 0.25;
+    planetGrp.add(pRing);
+    planetGrp.position.set(-halfW * 0.85, 92, -halfH * 1.15);
+    this.envDecorGroup.add(planetGrp);
+
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(11, 12, 10), hullLight);
+    moon.position.set(halfW * 0.88, 78, -halfH * 1.12);
+    this.envDecorGroup.add(moon);
+
+    // Outer Orbiting Asteroid Belt
+    const astCount = this.isMobile ? 10 : 24;
+    for (let a = 0; a < astCount; a++) {
+      const ang = (a / astCount) * Math.PI * 2;
+      const radX = halfW * (1.12 + (a % 3) * 0.08);
+      const radZ = halfH * (1.12 + (a % 2) * 0.10);
+      const ast = new THREE.Mesh(new THREE.DodecahedronGeometry(2.2 + (a % 4) * 1.1, 0), this.matCache.orbitalAsteroid);
+      ast.position.set(Math.cos(ang) * radX, -6 + (a % 5) * 6, Math.sin(ang) * radZ);
+      ast.userData = { rotSpeed: 0.4 + (a % 3) * 0.25 };
+      this.envDecorGroup.add(ast);
+      this.orbitalAsteroids.push(ast);
+    }
+
+    // Orbiting Space Shuttles Circling Around the Reactor Spires
+    const shuttleCount = this.isMobile ? 2 : 4;
+    for (let s = 0; s < shuttleCount; s++) {
+      const sGrp = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.ConeGeometry(1.4, 6.0, 5), this.matCache.orbitalShuttle);
+      body.rotation.x = Math.PI / 2;
+      sGrp.add(body);
+      const wings = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.22, 2.0), hullLight);
+      wings.position.z = -1.0;
+      sGrp.add(wings);
+      const thruster = new THREE.Mesh(new THREE.SphereGeometry(0.6, 6, 6), this.matCache.neonCyanGlow);
+      thruster.position.z = -3.1;
+      sGrp.add(thruster);
+      sGrp.userData = {
+        angle: (s / shuttleCount) * Math.PI * 2,
+        speed: 0.28 + s * 0.06,
+        radiusX: halfW * (0.48 + (s % 2) * 0.18),
+        radiusZ: halfH * (0.48 + (s % 2) * 0.16),
+        altY: 28 + s * 6
+      };
+      this.envDecorGroup.add(sGrp);
+      this.orbitalShuttles.push(sGrp);
     }
   }
 
   buildFloorGeometryForTheme(themeId, halfW, halfH) {
-    const isDioramaTerrain = (themeId === 'nature_grass' || themeId === 'ruined_city');
-    if (!isDioramaTerrain || typeof getSanctuaryTerrainHeight3D !== 'function') {
+    const isOrbital = (themeId === 'orbital_station');
+    const isDioramaTerrain = (themeId === 'nature_grass' || themeId === 'ruined_city' || isOrbital);
+    if (!isDioramaTerrain) {
+      return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
+    }
+    if (isOrbital && typeof getOrbitalTerrainHeight3D !== 'function') {
+      return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
+    }
+    if (!isOrbital && typeof getSanctuaryTerrainHeight3D !== 'function') {
       return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
     }
 
     const isNeonRuined = (themeId === 'ruined_city');
-    const segX = this.isMobile ? 48 : 96;
-    const segY = this.isMobile ? 28 : 56;
+    const segX = this.isMobile ? 48 : (isOrbital ? 84 : 96);
+    const segY = this.isMobile ? 28 : (isOrbital ? 48 : 56);
     const geo = new THREE.PlaneGeometry(halfW * 2, halfH * 2, segX, segY);
     const pos = geo.attributes && geo.attributes.position;
     if (pos && typeof pos.getX === 'function') {
@@ -2341,11 +2699,19 @@ class Game3DEngine {
         const vx = pos.getX(i);
         const vy = pos.getY(i);
         const wz = -vy;
-        const h = getSanctuaryTerrainHeight3D(vx, wz, halfW, halfH);
+        const h = isOrbital
+          ? getOrbitalTerrainHeight3D(vx, wz, halfW, halfH)
+          : getSanctuaryTerrainHeight3D(vx, wz, halfW, halfH);
         pos.setZ(i, h);
 
         let r, g, b;
-        if (isNeonRuined) {
+        if (isOrbital) {
+          // Brushed Titanium Deck + Elevated Violet Plasma Terraces
+          const lift = Math.min(1, h / 5.0);
+          r = 0.56 + lift * 0.28;
+          g = 0.54 + lift * 0.18;
+          b = 0.72 + lift * 0.26;
+        } else if (isNeonRuined) {
           // Ruined Cyber City: dark asphalt hills, concrete cliffs, glowing cyan/magenta neon peak veins!
           r = 0.72; g = 0.76; b = 0.85;
           if (h < 0.15) {
@@ -2776,7 +3142,7 @@ class Game3DEngine {
       const floorTex = this.getOrCreateFloorTexture(currentTheme);
       if (this.arenaFloor.material) {
         this.arenaFloor.material.map = floorTex;
-        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass' || currentTheme === 'ruined_city');
+        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass' || currentTheme === 'ruined_city' || currentTheme === 'orbital_station');
         if (themeCfg) {
           const fColor = themeCfg.floorColor3D !== undefined ? themeCfg.floorColor3D : (themeCfg.floorColor || 0xffffff);
           this.arenaFloor.material.color.set(this.getColor(fColor));
@@ -2897,16 +3263,18 @@ class Game3DEngine {
   }
 
   getBridgeElevationAt(x, y) {
+    const wScale = this.worldScale || 0.1;
+    const halfW = ((this.arenaWidth || 6400) * wScale) / 2;
+    const halfH = ((this.arenaHeight || 3600) * wScale) / 2;
+    const x3D = (x * wScale) - halfW;
+    const z3D = (y * wScale) - halfH;
+    if (this.currentThemeId === 'orbital_station' && typeof getOrbitalTerrainHeight3D === 'function') {
+      return getOrbitalTerrainHeight3D(x3D, z3D, halfW, halfH);
+    }
     if ((this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city') && typeof getSanctuaryWalkableHeight3D === 'function') {
-      const wScale = this.worldScale || 0.1;
-      const halfW = ((this.arenaWidth || 6400) * wScale) / 2;
-      const halfH = ((this.arenaHeight || 3600) * wScale) / 2;
-      const x3D = (x * wScale) - halfW;
-      const z3D = (y * wScale) - halfH;
       return getSanctuaryWalkableHeight3D(x3D, z3D, halfW, halfH);
     }
     if (this.currentThemeId !== 'emerald_river_bridges') return 0;
-    const wScale = this.worldScale || 0.1;
     if (window.gameEngine && typeof window.gameEngine.getBridgeElevation === 'function') {
       return window.gameEngine.getBridgeElevation(x, y) * wScale;
     }
@@ -7565,6 +7933,36 @@ class Game3DEngine {
           const fs = 0.88 + Math.abs(Math.sin(tCf + f)) * 0.28;
           fl.scale.set(1, fs, 1);
           fl.rotation.y += delta * 2.5;
+        }
+      }
+
+      // Animate Orbital Station Swirling Vortex, Halo Rings, Asteroids & Space Shuttles
+      if (this.orbitalVortex) {
+        this.orbitalVortex.rotation.y += delta * 1.8;
+        if (this.orbitalVortex.children[1]) this.orbitalVortex.children[1].rotation.z += delta * 2.4;
+        if (this.orbitalVortex.children[2]) this.orbitalVortex.children[2].rotation.x -= delta * 1.6;
+      }
+      if (this.orbitalSpinRings && this.orbitalSpinRings.length > 0) {
+        for (let r = 0; r < this.orbitalSpinRings.length; r++) {
+          this.orbitalSpinRings[r].rotation.y += delta * 0.7;
+        }
+      }
+      if (this.orbitalAsteroids && this.orbitalAsteroids.length > 0) {
+        for (let a = 0; a < this.orbitalAsteroids.length; a++) {
+          const ast = this.orbitalAsteroids[a];
+          ast.rotation.x += delta * (ast.userData.rotSpeed || 0.5);
+          ast.rotation.y += delta * (ast.userData.rotSpeed || 0.5) * 0.7;
+        }
+      }
+      if (this.orbitalShuttles && this.orbitalShuttles.length > 0) {
+        for (let s = 0; s < this.orbitalShuttles.length; s++) {
+          const sh = this.orbitalShuttles[s];
+          const d = sh.userData;
+          d.angle += delta * (d.speed || 0.3);
+          const nx = Math.cos(d.angle) * d.radiusX;
+          const nz = Math.sin(d.angle) * d.radiusZ;
+          sh.position.set(nx, d.altY + Math.sin(d.angle * 2) * 3.0, nz);
+          sh.rotation.y = -d.angle;
         }
       }
 
