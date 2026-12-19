@@ -4305,14 +4305,15 @@ class GameEngine {
         ctx.restore();
       });
 
-    } else if (this.mapThemeId === 'nature_grass') {
-      // ================= NATURE SANCTUARY DIORAMA (محمية الطبيعة) 2D =================
+    } else if (this.mapThemeId === 'nature_grass' || this.mapThemeId === 'ruined_city') {
+      // Shared 2D Diorama Renderer (Natural Sanctuary OR Neon-Lit Cyber Ruined City)
+      const isNeonRuined = (this.mapThemeId === 'ruined_city');
       const now = performance.now();
       const aw = this.arenaWidth;
       const ah = this.arenaHeight;
 
-      // 1. Sunlit emerald meadow checkerboard patches (viewport-culled)
-      ctx.fillStyle = 'rgba(74, 222, 128, 0.05)';
+      // 1. Meadow checkerboard OR Warzone cracked asphalt blocks (viewport-culled)
+      ctx.fillStyle = isNeonRuined ? 'rgba(0, 240, 255, 0.03)' : 'rgba(74, 222, 128, 0.05)';
       const patchSize = 300;
       const startPX = Math.floor(visLeft / patchSize) * patchSize;
       const startPY = Math.floor(visTop / patchSize) * patchSize;
@@ -4324,9 +4325,9 @@ class GameEngine {
         }
       }
 
-      // 2. Northern Snow-Capped Mountain Foothills & Rocky Rim
+      // 2. Northern Alpine Peaks / Shattered Cyber Monoliths
       if (visTop < ah * 0.24) {
-        ctx.fillStyle = 'rgba(100, 116, 139, 0.35)';
+        ctx.fillStyle = isNeonRuined ? 'rgba(71, 85, 105, 0.48)' : 'rgba(100, 116, 139, 0.35)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(aw * 0.25, 0);
@@ -4337,7 +4338,7 @@ class GameEngine {
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
+        ctx.fillStyle = isNeonRuined ? 'rgba(255, 0, 127, 0.68)' : 'rgba(241, 245, 249, 0.55)';
         ctx.beginPath();
         ctx.moveTo(aw * 0.42, 0);
         ctx.lineTo(aw * 0.50, ah * 0.09);
@@ -4346,26 +4347,26 @@ class GameEngine {
         ctx.fill();
       }
 
-      // 3. Winding Dirt Trails Connecting Watchtower, Ruins, Bridge & Campfire
+      // 3. Winding Dirt Trails / Neon Cyber Roads
       ctx.save();
-      ctx.strokeStyle = 'rgba(180, 138, 92, 0.42)';
+      ctx.strokeStyle = isNeonRuined ? 'rgba(0, 240, 255, 0.45)' : 'rgba(180, 138, 92, 0.42)';
       ctx.lineWidth = Math.max(48, aw * 0.015);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(aw * 0.18, ah * 0.24); // Watchtower
-      ctx.quadraticCurveTo(aw * 0.35, ah * 0.38, aw * 0.50, ah * 0.50); // Central Suspension Bridge
-      ctx.quadraticCurveTo(aw * 0.66, ah * 0.56, aw * 0.78, ah * 0.54); // Campsite
-      ctx.moveTo(aw * 0.68, ah * 0.25); // Ruins
+      ctx.moveTo(aw * 0.18, ah * 0.24);
+      ctx.quadraticCurveTo(aw * 0.35, ah * 0.38, aw * 0.50, ah * 0.50);
+      ctx.quadraticCurveTo(aw * 0.66, ah * 0.56, aw * 0.78, ah * 0.54);
+      ctx.moveTo(aw * 0.68, ah * 0.25);
       ctx.quadraticCurveTo(aw * 0.60, ah * 0.40, aw * 0.50, ah * 0.50);
       ctx.moveTo(aw * 0.50, ah * 0.50);
-      ctx.quadraticCurveTo(aw * 0.60, ah * 0.72, aw * 0.70, ah * 0.80); // Lagoon docks
+      ctx.quadraticCurveTo(aw * 0.60, ah * 0.72, aw * 0.70, ah * 0.80);
       ctx.stroke();
       ctx.restore();
 
-      // 4. Crystal Mountain Stream, Central Gorge & Lower-Right Lagoon + Docks
+      // 4. Crystal Mountain Stream / Neon Plasma Canal + Suspension Bridge & Docks
       ctx.save();
-      ctx.strokeStyle = 'rgba(14, 116, 144, 0.72)';
+      ctx.strokeStyle = isNeonRuined ? 'rgba(0, 210, 255, 0.78)' : 'rgba(14, 116, 144, 0.72)';
       ctx.lineWidth = Math.max(95, aw * 0.028);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -4374,62 +4375,62 @@ class GameEngine {
       ctx.bezierCurveTo(aw * 0.45, ah * 0.74, aw * 0.66, ah * 0.80, aw * 0.78, ah * 0.82);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.strokeStyle = isNeonRuined ? 'rgba(255, 0, 127, 0.42)' : 'rgba(56, 189, 248, 0.45)';
       ctx.lineWidth = Math.max(52, aw * 0.014);
       ctx.stroke();
 
-      // Lagoon Pool
-      ctx.fillStyle = 'rgba(14, 165, 233, 0.42)';
+      ctx.fillStyle = isNeonRuined ? 'rgba(0, 240, 255, 0.42)' : 'rgba(14, 165, 233, 0.42)';
       ctx.beginPath();
       ctx.ellipse(aw * 0.72, ah * 0.80, aw * 0.14, ah * 0.10, -0.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Central Wooden Suspension Bridge (Over Gorge)
       const brX = aw * 0.50;
       const brY = ah * 0.50;
-      ctx.fillStyle = '#7c4a26';
+      ctx.fillStyle = isNeonRuined ? '#1e293b' : '#7c4a26';
       ctx.fillRect(brX - 160, brY - 52, 320, 104);
-      ctx.strokeStyle = '#d9a468';
+      ctx.strokeStyle = isNeonRuined ? '#00f0ff' : '#d9a468';
       ctx.lineWidth = 4;
       ctx.strokeRect(brX - 160, brY - 52, 320, 104);
-      ctx.fillStyle = '#5a341a';
+      ctx.fillStyle = isNeonRuined ? '#ff007f' : '#5a341a';
       for (let px = brX - 145; px < brX + 145; px += 22) {
         ctx.fillRect(px, brY - 48, 12, 96);
       }
 
-      // Two Wooden Fishing Docks on Lagoon
-      ctx.fillStyle = '#85522d';
+      ctx.fillStyle = isNeonRuined ? '#334155' : '#85522d';
       ctx.fillRect(aw * 0.63, ah * 0.77, 74, 24);
       ctx.fillRect(aw * 0.74, ah * 0.71, 24, 68);
       ctx.restore();
 
-      // 5. Watchtower (Upper-Left), Ancient Ruins (Upper-Right), Campfire & Tents (East)
-      // Watchtower
+      // 5. Watchtower, Ruined Arches & Campsite / Neon Outpost
       const wtX = aw * 0.18;
       const wtY = ah * 0.22;
-      ctx.fillStyle = '#6b7280';
+      ctx.fillStyle = isNeonRuined ? '#334155' : '#6b7280';
       ctx.beginPath(); ctx.arc(wtX, wtY, 34, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#b91c1c';
+      ctx.fillStyle = isNeonRuined ? '#ff007f' : '#b91c1c';
       ctx.beginPath(); ctx.arc(wtX, wtY, 22, 0, Math.PI * 2); ctx.fill();
 
-      // Stone Ruins
       const ruX = aw * 0.68;
       const ruY = ah * 0.24;
-      ctx.fillStyle = '#78716c';
+      ctx.fillStyle = isNeonRuined ? '#475569' : '#78716c';
       ctx.fillRect(ruX - 42, ruY - 18, 28, 36);
       ctx.fillRect(ruX + 14, ruY - 22, 28, 40);
+      if (isNeonRuined) {
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(ruX - 42, ruY - 18, 28, 36);
+        ctx.strokeRect(ruX + 14, ruY - 22, 28, 40);
+      }
 
-      // Campfire + Tents
       const cfX = aw * 0.78;
       const cfY = ah * 0.54;
       const firePulse = Math.sin(now * 0.01) * 4;
       const cfGrad = ctx.createRadialGradient(cfX, cfY, 2, cfX, cfY, 44 + firePulse);
-      cfGrad.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
-      cfGrad.addColorStop(0.5, 'rgba(249, 115, 22, 0.45)');
-      cfGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      cfGrad.addColorStop(0, isNeonRuined ? 'rgba(0, 240, 255, 0.95)' : 'rgba(253, 224, 71, 0.92)');
+      cfGrad.addColorStop(0.5, isNeonRuined ? 'rgba(255, 0, 127, 0.52)' : 'rgba(249, 115, 22, 0.45)');
+      cfGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = cfGrad;
       ctx.beginPath(); ctx.arc(cfX, cfY, 44 + firePulse, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#d97706';
+      ctx.fillStyle = isNeonRuined ? '#1e293b' : '#d97706';
       ctx.beginPath();
       ctx.moveTo(cfX - 70, cfY - 28); ctx.lineTo(cfX - 44, cfY - 62); ctx.lineTo(cfX - 20, cfY - 28);
       ctx.closePath(); ctx.fill();
@@ -4437,7 +4438,7 @@ class GameEngine {
       ctx.moveTo(cfX + 26, cfY - 24); ctx.lineTo(cfX + 54, cfY - 58); ctx.lineTo(cfX + 78, cfY - 24);
       ctx.closePath(); ctx.fill();
 
-      // Soft natural grid (viewport-culled)
+      // Viewport-culled tactical grid
       ctx.strokeStyle = gridStroke;
       ctx.lineWidth = 1;
       const gridSpacing = 200;
@@ -4451,39 +4452,6 @@ class GameEngine {
       for (let gy = startGY; gy <= visBottom; gy += gridSpacing) {
         ctx.moveTo(visLeft, gy);
         ctx.lineTo(visRight, gy);
-      }
-      ctx.stroke();
-
-    } else if (this.mapThemeId === 'ruined_city') {
-      // Realistic Ruined Warzone Cracked Asphalt Canvas
-      // Road lanes & cracked highway blocks
-      ctx.strokeStyle = 'rgba(255, 170, 0, 0.15)';
-      ctx.lineWidth = 4;
-      ctx.setLineDash([40, 30]);
-      ctx.beginPath();
-      for (let rx = 800; rx < this.arenaWidth; rx += 1600) {
-        ctx.moveTo(rx, 0);
-        ctx.lineTo(rx, this.arenaHeight);
-      }
-      for (let ry = 600; ry < this.arenaHeight; ry += 1200) {
-        ctx.moveTo(0, ry);
-        ctx.lineTo(this.arenaWidth, ry);
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Tactical ruined grid
-      ctx.strokeStyle = gridStroke;
-      ctx.lineWidth = 1;
-      const gridSpacing = 160;
-      ctx.beginPath();
-      for (let gx = 0; gx <= this.arenaWidth; gx += gridSpacing) {
-        ctx.moveTo(gx, 0);
-        ctx.lineTo(gx, this.arenaHeight);
-      }
-      for (let gy = 0; gy <= this.arenaHeight; gy += gridSpacing) {
-        ctx.moveTo(0, gy);
-        ctx.lineTo(this.arenaWidth, gy);
       }
       ctx.stroke();
 
