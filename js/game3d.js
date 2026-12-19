@@ -599,8 +599,8 @@ class Game3DEngine {
     const halfW = (this.arenaWidth * this.worldScale) / 2; // 320 (500% scale)
     const halfH = (this.arenaHeight * this.worldScale) / 2; // 180 (500% scale)
 
-    // 1. Arena Floor (Massive Battlefield)
-    const floorGeo = new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
+    // 1. Arena Floor (Massive Battlefield or Displaced 3D Sanctuary Heightmap)
+    const floorGeo = this.buildFloorGeometryForTheme(this.currentThemeId, halfW, halfH);
     const initialTex = this.getOrCreateFloorTexture(this.currentThemeId);
     const floorMat = new THREE.MeshStandardMaterial({
       map: initialTex,
@@ -608,7 +608,8 @@ class Game3DEngine {
       metalness: 0.1,
       roughness: 0.8,
       emissive: 0x0a140d,
-      emissiveIntensity: 0.2
+      emissiveIntensity: 0.2,
+      vertexColors: (this.currentThemeId === 'nature_grass')
     });
 
     this.arenaFloor = new THREE.Mesh(floorGeo, floorMat);
@@ -1795,7 +1796,12 @@ class Game3DEngine {
 
     pillarCoords.forEach(([cx, cz], idx) => {
       let landmarkGroup;
+      let ly = 0;
+      let tx = cx;
+      let tz = cz;
       if (themeId === 'nature_grass') {
+        tz = Math.max(-halfH * 0.50, cz);
+        ly = (typeof getSanctuaryTerrainHeight3D === 'function') ? Math.max(-0.2, getSanctuaryTerrainHeight3D(tx, tz, halfW, halfH) - 0.35) : 0;
         landmarkGroup = this.createTreeMesh(idx % 3, idx);
         if (idx % 4 === 2 && !this.isMobile) {
           const autCanopy = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 0), this.matCache.sanctuaryAutumn);
@@ -1814,7 +1820,7 @@ class Game3DEngine {
         landmarkGroup = this.createCyberMatrixTowerMesh(idx % 3, idx);
       }
 
-      landmarkGroup.position.set(cx, 0, cz);
+      landmarkGroup.position.set(tx, ly, tz);
       this.pillarGroups.push(landmarkGroup);
       this.scene.add(landmarkGroup);
     });
@@ -2314,11 +2320,65 @@ class Game3DEngine {
     }
   }
 
+  buildFloorGeometryForTheme(themeId, halfW, halfH) {
+    if (themeId !== 'nature_grass' || typeof getSanctuaryTerrainHeight3D !== 'function') {
+      return new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
+    }
+
+    const segX = this.isMobile ? 48 : 96;
+    const segY = this.isMobile ? 28 : 56;
+    const geo = new THREE.PlaneGeometry(halfW * 2, halfH * 2, segX, segY);
+    const pos = geo.attributes && geo.attributes.position;
+    if (pos && typeof pos.getX === 'function') {
+      const count = pos.count;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const wz = -vy; // After rotation.x = -PI/2, worldZ = -localY and worldY = +localZ
+        const h = getSanctuaryTerrainHeight3D(vx, wz, halfW, halfH);
+        pos.setZ(i, h);
+
+        // Compute realistic vertex tint: snow peaks, slate granite cliffs, emerald hills, lagoon bed
+        let r = 0.88, g = 0.98, b = 0.88;
+        if (h < 0.15) {
+          r = 0.52; g = 0.72; b = 0.68;
+        } else if (h > 25.0) {
+          // Alpine snow with exposed rock streaks
+          const streak = 0.5 + 0.5 * Math.sin(vx * 0.25 + wz * 0.2);
+          const snowBlend = Math.min(1, (h - 25.0) / 14.0) * (0.65 + streak * 0.35);
+          r = 0.56 + snowBlend * 0.44;
+          g = 0.58 + snowBlend * 0.42;
+          b = 0.63 + snowBlend * 0.37;
+        } else if (h > 13.8) {
+          // Steep granite rocky cliff zone
+          r = 0.54; g = 0.53; b = 0.50;
+        } else if (h > 7.0) {
+          // High meadow / stony ridge transition
+          const t = (h - 7.0) / 6.8;
+          r = 0.84 - t * 0.18;
+          g = 0.95 - t * 0.26;
+          b = 0.84 - t * 0.22;
+        }
+        colors[i * 3] = r;
+        colors[i * 3 + 1] = g;
+        colors[i * 3 + 2] = b;
+      }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+    }
+    return geo;
+  }
+
   /**
    * Builds the multi-tiered 3D Diorama Island for both Nature Sanctuary and Neon Ruined City.
+   * Nature Sanctuary sits directly on the sculpted heightmap terrain with real hills, slopes, and rock crags (no cone triangles!).
    * @param {boolean} isNeonRuined True for neon-lit cyber ruined city, false for natural sanctuary.
    */
   buildDioramaScene(isNeonRuined, halfW, halfH) {
+    const groundY = (wx, wz) => (!isNeonRuined && typeof getSanctuaryTerrainHeight3D === 'function')
+      ? getSanctuaryTerrainHeight3D(wx, wz, halfW, halfH)
+      : 0;
     const peakSegs = this.isMobile ? 4 : 6;
     const cliffMat = isNeonRuined ? this.matCache.concreteRuined : this.matCache.sanctuaryCliff;
     const peakCapMat = isNeonRuined ? this.matCache.neonPinkGlow : this.matCache.sanctuarySnow;
@@ -2335,35 +2395,48 @@ class Game3DEngine {
     const earthTopMat = isNeonRuined ? this.matCache.concreteDark : this.matCache.sanctuaryEarthTop;
     const earthDeepMat = isNeonRuined ? this.matCache.steelBeam : this.matCache.sanctuaryEarthDeep;
 
-    // 1. Northern Alpine Peaks / Shattered Cyber Monoliths
-    const mountainSpecs = [
-      { x: -halfW * 0.56, z: -halfH * 0.90, r: 28, h: 48 },
-      { x: -halfW * 0.22, z: -halfH * 0.93, r: 34, h: 66 },
-      { x: 0, z: -halfH * 0.95, r: 44, h: 86 },
-      { x: halfW * 0.24, z: -halfH * 0.92, r: 32, h: 62 },
-      { x: halfW * 0.54, z: -halfH * 0.89, r: 26, h: 46 }
-    ];
-    mountainSpecs.forEach((m, idx) => {
-      const mGrp = new THREE.Group();
-      const rockCone = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, peakSegs), cliffMat);
-      rockCone.position.y = m.h * 0.5;
-      mGrp.add(rockCone);
-
-      const capMat = (isNeonRuined && idx % 2 === 0) ? this.matCache.neonCyanGlow : peakCapMat;
-      const snowCap = new THREE.Mesh(new THREE.ConeGeometry(m.r * 0.42, m.h * 0.40, peakSegs), capMat);
-      snowCap.position.y = m.h * 0.79;
-      mGrp.add(snowCap);
-
-      if (isNeonRuined) {
+    // 1. Mountains & Cliff Formations:
+    // For Nature Sanctuary, realistic jagged Alpine mountains are sculpted directly into the terrain heightmap,
+    // reinforced by weathered organic granite rock crags along cliff shoulders (zero pointy triangles!).
+    if (isNeonRuined) {
+      [
+        { x: -halfW * 0.56, z: -halfH * 0.90, r: 28, h: 48 },
+        { x: -halfW * 0.22, z: -halfH * 0.93, r: 34, h: 66 },
+        { x: 0, z: -halfH * 0.95, r: 44, h: 86 },
+        { x: halfW * 0.24, z: -halfH * 0.92, r: 32, h: 62 },
+        { x: halfW * 0.54, z: -halfH * 0.89, r: 26, h: 46 }
+      ].forEach((m, idx) => {
+        const mGrp = new THREE.Group();
+        const rockCone = new THREE.Mesh(new THREE.ConeGeometry(m.r, m.h, peakSegs), cliffMat);
+        rockCone.position.y = m.h * 0.5;
+        mGrp.add(rockCone);
+        const capMat = (idx % 2 === 0) ? this.matCache.neonCyanGlow : peakCapMat;
+        const snowCap = new THREE.Mesh(new THREE.ConeGeometry(m.r * 0.42, m.h * 0.40, peakSegs), capMat);
+        snowCap.position.y = m.h * 0.79;
+        mGrp.add(snowCap);
         const neonRing = new THREE.Mesh(new THREE.TorusGeometry(m.r * 0.55, 0.45, 5, 12), (idx % 2 === 0) ? this.matCache.neonPinkGlow : this.matCache.neonCyanGlow);
         neonRing.rotation.x = Math.PI / 2;
         neonRing.position.y = m.h * 0.48;
         mGrp.add(neonRing);
+        mGrp.position.set(m.x, -1, m.z);
+        this.envDecorGroup.add(mGrp);
+      });
+    } else {
+      const cragCount = this.isMobile ? 10 : 22;
+      for (let i = 0; i < cragCount; i++) {
+        const nx = -0.82 + (i / Math.max(1, cragCount - 1)) * 1.64;
+        const nz = -0.64 - (i % 3) * 0.08;
+        const cx = nx * halfW;
+        const cz = nz * halfH;
+        const cy = groundY(cx, cz);
+        const cragScale = 4.5 + (i % 4) * 2.2;
+        const crag = new THREE.Mesh(new THREE.DodecahedronGeometry(cragScale, 0), cliffMat);
+        crag.scale.set(1.4, 0.9, 1.1);
+        crag.rotation.set((i % 5) * 0.4, (i % 7) * 0.6, 0.2);
+        crag.position.set(cx, cy + cragScale * 0.3, cz);
+        this.envDecorGroup.add(crag);
       }
-
-      mGrp.position.set(m.x, -1, m.z);
-      this.envDecorGroup.add(mGrp);
-    });
+    }
 
     // 2. Drifting Stylized Clouds / Neon Smog Clouds
     const cloudCount = this.isMobile ? 3 : 6;
@@ -2377,63 +2450,66 @@ class Game3DEngine {
         cGrp.add(puff);
       }
       const cx = -halfW * 0.65 + (c / Math.max(1, cloudCount - 1)) * (halfW * 1.3);
-      const cy = 34 + (c % 3) * 8;
-      const cz = -halfH * (0.76 + (c % 2) * 0.14);
+      const cy = (isNeonRuined ? 34 : 52) + (c % 3) * 9;
+      const cz = -halfH * (0.78 + (c % 2) * 0.14);
       cGrp.position.set(cx, cy, cz);
       cGrp.userData = { speed: 1.4 + (c % 3) * 0.5, limitX: halfW * 0.92 };
       this.envDecorGroup.add(cGrp);
       this.sanctuaryClouds.push(cGrp);
     }
 
-    // 3. Upper-Left Cliff Watchtower
+    // 3. Upper-Left Cliff Watchtower Seated on Elevated Hill Terrace
+    const wtX = -halfW * 0.58;
+    const wtZ = -halfH * 0.52;
+    const wtGroundY = groundY(wtX, wtZ);
     const watchtower = new THREE.Group();
-    const wtMound = new THREE.Mesh(new THREE.CylinderGeometry(11, 14, 5.5, 7), cliffMat);
-    wtMound.position.y = 2.75;
-    watchtower.add(wtMound);
-    const wtBody = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.0, 14, 8), masonryMat);
-    wtBody.position.y = 12.0;
+    const wtBody = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 15, 8), masonryMat);
+    wtBody.position.y = 7.2;
     watchtower.add(wtBody);
     const wtBalcony = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 4.8, 1.4, 8), trimMat);
-    wtBalcony.position.y = 18.8;
+    wtBalcony.position.y = 14.5;
     watchtower.add(wtBalcony);
     const wtRoof = new THREE.Mesh(new THREE.ConeGeometry(6.0, 6.2, 8), roofMat);
-    wtRoof.position.y = 22.6;
+    wtRoof.position.y = 18.2;
     watchtower.add(wtRoof);
     const wtFlagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.2, 4), trimMat);
-    wtFlagPole.position.y = 27.0;
+    wtFlagPole.position.y = 22.6;
     watchtower.add(wtFlagPole);
     if (isNeonRuined) {
       const wtHalo = new THREE.Mesh(new THREE.TorusGeometry(5.8, 0.35, 5, 16), this.matCache.neonCyanGlow);
       wtHalo.rotation.x = Math.PI / 2;
-      wtHalo.position.y = 19.6;
+      wtHalo.position.y = 15.2;
       watchtower.add(wtHalo);
     }
-    watchtower.position.set(-halfW * 0.58, 0, -halfH * 0.52);
+    watchtower.position.set(wtX, wtGroundY - 0.5, wtZ);
     this.envDecorGroup.add(watchtower);
 
-    // 4. Upper-Right Ruined Arches / Shattered Overpass
+    // 4. Upper-Right Ruined Arches / Shattered Overpass Seated on Hill Terrace
+    const ruX = halfW * 0.36;
+    const ruZ = -halfH * 0.48;
+    const ruGroundY = groundY(ruX, ruZ);
     const ruins = new THREE.Group();
     const pillarGeoR = new THREE.BoxGeometry(2.6, 10.5, 2.6);
     [[-5.5, 0], [0, -1.5], [5.5, 0], [10.5, -1.0]].forEach(([px, pz], idx) => {
       const pil = new THREE.Mesh(pillarGeoR, masonryMat);
       const hScale = idx === 3 ? 0.65 : 1.0;
       pil.scale.y = hScale;
-      pil.position.set(px, 5.25 * hScale, pz);
+      pil.position.set(px, 5.0 * hScale, pz);
       ruins.add(pil);
       if (isNeonRuined && idx < 3) {
         const pGlow = new THREE.Mesh(new THREE.BoxGeometry(0.35, 9.5, 0.35), (idx % 2 === 0) ? this.matCache.neonCyanGlow : this.matCache.neonPinkGlow);
-        pGlow.position.set(px, 5.0, pz + 1.4);
+        pGlow.position.set(px, 4.8, pz + 1.4);
         ruins.add(pGlow);
       }
     });
     const lintel1 = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.0, 2.8), masonryMat);
-    lintel1.position.set(-2.75, 11.2, -0.75);
+    lintel1.position.set(-2.75, 10.8, -0.75);
     lintel1.rotation.z = 0.04;
     ruins.add(lintel1);
     const lintel2 = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.8, 2.6), trimMat);
-    lintel2.position.set(2.75, 11.0, -0.75);
+    lintel2.position.set(2.75, 10.6, -0.75);
     ruins.add(lintel2);
-    ruins.position.set(halfW * 0.36, 0, -halfH * 0.48);
+    ruins.position.set(ruX, ruGroundY - 0.4, ruZ);
     this.envDecorGroup.add(ruins);
 
     // 5. Winding Stream / Cyber Canal + Twin Waterfalls + Lagoon & Docks
@@ -2442,20 +2518,24 @@ class Game3DEngine {
       const t = i / streamSegments;
       const tNext = (i + 1) / streamSegments;
       const x1 = (-halfW * 0.08) + Math.sin(t * Math.PI * 2.2) * (halfW * 0.16) + t * (halfW * 0.56);
-      const z1 = (-halfH * 0.78) + t * (halfH * 1.44);
+      const z1 = (-halfH * 0.72) + t * (halfH * 1.38);
       const x2 = (-halfW * 0.08) + Math.sin(tNext * Math.PI * 2.2) * (halfW * 0.16) + tNext * (halfW * 0.56);
-      const z2 = (-halfH * 0.78) + tNext * (halfH * 1.44);
+      const z2 = (-halfH * 0.72) + tNext * (halfH * 1.38);
       const segLen = Math.hypot(x2 - x1, z2 - z1) + 2.5;
+      const midX = (x1 + x2) / 2;
+      const midZ = (z1 + z2) / 2;
+      const segY = isNeonRuined ? 0.12 : Math.max(0.12, groundY(midX, midZ) + 0.16);
       const segGeo = new THREE.PlaneGeometry(14.5, segLen);
       segGeo.rotateX(-Math.PI / 2);
       const segMesh = new THREE.Mesh(segGeo, waterMat);
-      segMesh.position.set((x1 + x2) / 2, 0.12, (z1 + z2) / 2);
+      segMesh.position.set(midX, segY, midZ);
       segMesh.rotation.y = Math.atan2(x2 - x1, z2 - z1);
       segMesh.renderOrder = 10;
       this.envDecorGroup.add(segMesh);
     }
 
-    [{ x: -halfW * 0.08, z: -halfH * 0.68, w: 12, h: 18 }, { x: halfW * 0.28, z: halfH * 0.22, w: 11, h: 13 }].forEach((wf) => {
+    [{ x: -halfW * 0.08, z: -halfH * 0.60, w: 12, h: 18 }, { x: halfW * 0.28, z: halfH * 0.22, w: 11, h: 12 }].forEach((wf) => {
+      const wfBaseY = isNeonRuined ? 0 : Math.max(-0.5, groundY(wf.x, wf.z) - 0.5);
       const wfGrp = new THREE.Group();
       const cliffBack = new THREE.Mesh(new THREE.BoxGeometry(wf.w + 8, wf.h, 8), cliffMat);
       cliffBack.position.set(0, wf.h * 0.5, -3.5);
@@ -2466,16 +2546,17 @@ class Game3DEngine {
       const mistRing = new THREE.Mesh(new THREE.CylinderGeometry(wf.w * 0.8, wf.w * 1.05, 0.45, 10), mistMat);
       mistRing.position.set(0, 0.25, 2.2);
       wfGrp.add(mistRing);
-      wfGrp.position.set(wf.x, 0, wf.z);
+      wfGrp.position.set(wf.x, wfBaseY, wf.z);
       this.envDecorGroup.add(wfGrp);
       this.waterfallMeshes.push({ sheet: waterSheet, mist: mistRing });
     });
 
     const lagoonX = halfW * 0.44;
     const lagoonZ = halfH * 0.58;
+    const lagoonY = isNeonRuined ? 0.11 : 0.35;
     const lagoonMesh = new THREE.Mesh(new THREE.CircleGeometry(halfW * 0.19, this.isMobile ? 16 : 28), waterMat);
     lagoonMesh.rotation.x = -Math.PI / 2;
-    lagoonMesh.position.set(lagoonX, 0.11, lagoonZ);
+    lagoonMesh.position.set(lagoonX, lagoonY, lagoonZ);
     lagoonMesh.renderOrder = 9;
     this.envDecorGroup.add(lagoonMesh);
 
@@ -2486,7 +2567,7 @@ class Game3DEngine {
       dGrp.add(plank);
       [-4, 4].forEach((px) => {
         [-1.5, 1.5].forEach((pz) => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.0, 5), trimMat);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 2.2, 5), trimMat);
           post.position.set(px, 0.9, pz);
           dGrp.add(post);
         });
@@ -2496,12 +2577,12 @@ class Game3DEngine {
         edge.position.set(0, 1.12, 1.75);
         dGrp.add(edge);
       }
-      dGrp.position.set(d.x, 0, d.z);
+      dGrp.position.set(d.x, Math.max(-0.2, lagoonY - 0.15), d.z);
       dGrp.rotation.y = d.rotY;
       this.envDecorGroup.add(dGrp);
     });
 
-    // 6. Central Suspension Bridge (Rope Bridge or Cyber Neon Bridge)
+    // 6. Central Suspension Bridge (Height matches getSanctuaryWalkableHeight3D!)
     const suspBridge = new THREE.Group();
     const sbSpan = 34;
     const sbDepth = 9.0;
@@ -2509,35 +2590,40 @@ class Game3DEngine {
     for (let i = 0; i < sbSegs; i++) {
       const t = (i + 0.5) / sbSegs;
       const px = -sbSpan / 2 + t * sbSpan;
-      const sag = -Math.sin(t * Math.PI) * 1.1;
-      const plank = new THREE.Mesh(new THREE.BoxGeometry((sbSpan / sbSegs) - 0.25, 0.42, sbDepth), bridgeDeckMat);
-      plank.position.set(px, 2.6 + sag, 0);
+      const sag = -Math.sin(t * Math.PI) * 0.7;
+      const deckY = isNeonRuined ? (2.6 + sag) : (4.35 + sag);
+      const plank = new THREE.Mesh(new THREE.BoxGeometry((sbSpan / sbSegs) - 0.25, 0.45, sbDepth), bridgeDeckMat);
+      plank.position.set(px, deckY, 0);
       suspBridge.add(plank);
     }
     [-sbSpan / 2, sbSpan / 2].forEach((px) => {
       [-sbDepth / 2, sbDepth / 2].forEach((pz) => {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 6.2, 6), trimMat);
-        post.position.set(px, 3.1, pz);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 7.6, 6), trimMat);
+        post.position.set(px, 3.6, pz);
         suspBridge.add(post);
         if (isNeonRuined) {
           const cap = new THREE.Mesh(new THREE.SphereGeometry(0.65, 6, 6), this.matCache.neonPinkGlow);
-          cap.position.set(px, 6.3, pz);
+          cap.position.set(px, 7.4, pz);
           suspBridge.add(cap);
         }
       });
     });
     [-sbDepth / 2, sbDepth / 2].forEach((pz) => {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(sbSpan, 0.24, 0.24), railMat);
-      rail.position.set(0, 4.4, pz);
+      rail.position.set(0, isNeonRuined ? 4.4 : 6.1, pz);
       suspBridge.add(rail);
     });
     this.envDecorGroup.add(suspBridge);
 
-    // 7. East Campsite / Cyber Outpost & Campfire
+    // 7. East Campsite / Cyber Outpost & Campfire Seated on Hill Surface
+    const campX = halfW * 0.55;
+    const campZ = halfH * 0.08;
+    const campY = groundY(campX, campZ);
     const campGrp = new THREE.Group();
     [{ x: -9, z: -6, ry: 0.4 }, { x: 9, z: -5, ry: -0.5 }, { x: 1, z: -12, ry: 0.1 }].forEach((tn, idx) => {
       const tent = new THREE.Mesh(new THREE.ConeGeometry(4.4, 5.0, 4), tentMat);
-      tent.position.set(tn.x, 2.5, tn.z);
+      const ty = isNeonRuined ? 0 : (groundY(campX + tn.x, campZ + tn.z) - campY);
+      tent.position.set(tn.x, ty + 2.4, tn.z);
       tent.rotation.y = Math.PI / 4 + tn.ry;
       campGrp.add(tent);
       if (isNeonRuined) {
@@ -2550,12 +2636,12 @@ class Game3DEngine {
     });
     const fireRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.42, 5, 10), isNeonRuined ? this.matCache.neonCyanGlow : this.matCache.rockStone);
     fireRing.rotation.x = Math.PI / 2;
-    fireRing.position.set(0, 0.3, 0);
+    fireRing.position.set(0, 0.25, 0);
     campGrp.add(fireRing);
     const fireFlame = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 5), isNeonRuined ? this.matCache.neonPinkGlow : this.matCache.volcanicLava);
     fireFlame.position.set(0, 1.4, 0);
     campGrp.add(fireFlame);
-    campGrp.position.set(halfW * 0.55, 0, halfH * 0.08);
+    campGrp.position.set(campX, campY, campZ);
     this.envDecorGroup.add(campGrp);
     this.campfireFires.push(fireFlame);
 
@@ -2580,13 +2666,17 @@ class Game3DEngine {
       }
     });
 
-    // 9. Foliage Bushes / Mossy Rocks or Rubble Debris
+    // 9. Terrain-Hugging Foliage Bushes / Mossy Rocks or Rubble Debris
     if (!isNeonRuined) {
       const tuftGeo1 = new THREE.PlaneGeometry(0.9, 1.3);
       const tuftGeo2 = new THREE.PlaneGeometry(0.9, 1.3);
       tuftGeo2.rotateY(Math.PI / 2);
       const natTuftCount = this.isMobile ? 22 : 70;
       for (let i = 0; i < natTuftCount; i++) {
+        const gx = (Math.random() - 0.5) * (halfW * 1.8);
+        const gz = -halfH * 0.48 + Math.random() * (halfH * 1.38);
+        const gy = groundY(gx, gz);
+        if (gy > 13.5) continue;
         const tuftGroup = new THREE.Group();
         const p1 = new THREE.Mesh(tuftGeo1, this.matCache.grassTuft);
         p1.position.y = 0.65;
@@ -2596,7 +2686,7 @@ class Game3DEngine {
         tuftGroup.add(p2);
         const s = 0.8 + Math.random() * 0.6;
         tuftGroup.scale.set(s, s, s);
-        tuftGroup.position.set((Math.random() - 0.5) * (halfW * 1.8), 0, (Math.random() - 0.5) * (halfH * 1.75));
+        tuftGroup.position.set(gx, Math.max(-0.2, gy - 0.08), gz);
         tuftGroup.userData = { origRotX: 0, origRotZ: 0, phase: Math.random() * Math.PI * 2 };
         this.envDecorGroup.add(tuftGroup);
         this.windGrassTufts.push(tuftGroup);
@@ -2606,8 +2696,11 @@ class Game3DEngine {
     const rockCount = this.isMobile ? 12 : 30;
     for (let i = 0; i < rockCount; i++) {
       const rSize = 0.8 + Math.random() * 1.4;
+      const rx = (Math.random() - 0.5) * (halfW * 1.82);
+      const rz = -halfH * 0.54 + Math.random() * (halfH * 1.42);
+      const ry = groundY(rx, rz);
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rSize, 0), isNeonRuined ? this.matCache.rubbleDebris : cliffMat);
-      rock.position.set((Math.random() - 0.5) * (halfW * 1.82), rSize * 0.42, (Math.random() - 0.5) * (halfH * 1.78));
+      rock.position.set(rx, ry + rSize * 0.35, rz);
       rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
       this.envDecorGroup.add(rock);
     }
@@ -2615,9 +2708,13 @@ class Game3DEngine {
     if (!isNeonRuined) {
       const natBushCount = this.isMobile ? 10 : 24;
       for (let i = 0; i < natBushCount; i++) {
+        const bx = (Math.random() - 0.5) * (halfW * 1.78);
+        const bz = -halfH * 0.48 + Math.random() * (halfH * 1.38);
+        const by = groundY(bx, bz);
+        if (by > 13.5) continue;
         const bushMat = (i % 4 === 0) ? this.matCache.sanctuaryAutumn : this.matCache.foliageLight;
         const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + Math.random() * 0.5, 0), bushMat);
-        bush.position.set((Math.random() - 0.5) * (halfW * 1.78), 0.5, (Math.random() - 0.5) * (halfH * 1.75));
+        bush.position.set(bx, by + 0.45, bz);
         this.envDecorGroup.add(bush);
       }
     }
@@ -2679,11 +2776,12 @@ class Game3DEngine {
     // 1. Update Floor Mesh Geometry, Procedural Texture and Material
     if (this.arenaFloor) {
       if (this.arenaFloor.geometry) this.arenaFloor.geometry.dispose();
-      this.arenaFloor.geometry = new THREE.PlaneGeometry(halfW * 2, halfH * 2, 8, 8);
+      this.arenaFloor.geometry = this.buildFloorGeometryForTheme(currentTheme, halfW, halfH);
 
       const floorTex = this.getOrCreateFloorTexture(currentTheme);
       if (this.arenaFloor.material) {
         this.arenaFloor.material.map = floorTex;
+        this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass');
         if (themeCfg) {
           const fColor = themeCfg.floorColor3D !== undefined ? themeCfg.floorColor3D : (themeCfg.floorColor || 0xffffff);
           this.arenaFloor.material.color.set(this.getColor(fColor));
@@ -2804,6 +2902,14 @@ class Game3DEngine {
   }
 
   getBridgeElevationAt(x, y) {
+    if (this.currentThemeId === 'nature_grass' && typeof getSanctuaryWalkableHeight3D === 'function') {
+      const wScale = this.worldScale || 0.1;
+      const halfW = ((this.arenaWidth || 6400) * wScale) / 2;
+      const halfH = ((this.arenaHeight || 3600) * wScale) / 2;
+      const x3D = (x * wScale) - halfW;
+      const z3D = (y * wScale) - halfH;
+      return getSanctuaryWalkableHeight3D(x3D, z3D, halfW, halfH);
+    }
     if (this.currentThemeId !== 'emerald_river_bridges') return 0;
     const wScale = this.worldScale || 0.1;
     if (window.gameEngine && typeof window.gameEngine.getBridgeElevation === 'function') {

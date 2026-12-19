@@ -265,6 +265,136 @@ const MAP_THEMES = {
   }
 };
 
+function _sancSmooth(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Shared 3D Heightmap for Nature Sanctuary ('nature_grass').
+ * Produces rolling hills, Watchtower & Ruins terraces, gorge, lagoon basin,
+ * and sculpted jagged Alpine mountains along the northern ridge.
+ */
+function getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH) {
+  const hw = Math.max(1, halfW || 320);
+  const hh = Math.max(1, halfH || 180);
+  const nx = Math.max(-1, Math.min(1, x3D / hw));
+  const nz = Math.max(-1, Math.min(1, z3D / hh));
+
+  // 1. Gentle rolling walkable hills across the entire sanctuary
+  const hills = (Math.sin(nx * 3.1) * Math.cos(nz * 2.6) + Math.sin((nx + nz) * 4.2) * 0.45) * 2.0 + 2.2;
+
+  // 2. High Watchtower hill plateau (upper-left) with wide walkable slope
+  const dWT = Math.hypot(nx + 0.58, nz + 0.52);
+  const watchtowerHill = (1 - _sancSmooth(0.11, 0.34, dWT)) * 10.2;
+
+  // 3. Elevated Ancient Ruins hill terrace (upper-right) with walkable slope
+  const dRU = Math.hypot(nx - 0.36, nz + 0.48);
+  const ruinsHill = (1 - _sancSmooth(0.10, 0.32, dRU)) * 7.4;
+
+  // 4. Central gorge valley under the suspension bridge + lower-right lagoon basin
+  const dGorge = Math.hypot(nx * 1.4, nz * 1.1);
+  const gorgeDip = (1 - _sancSmooth(0.06, 0.22, dGorge)) * 3.8;
+
+  const dLagoon = Math.hypot(nx - 0.44, nz - 0.58);
+  const lagoonDip = (1 - _sancSmooth(0.12, 0.24, dLagoon)) * 2.8;
+
+  // 5. Realistic jagged Northern Alpine Mountain Range (nz < -0.55)
+  const northMask = _sancSmooth(-0.54, -0.97, nz);
+  let mountainElev = 0;
+  if (northMask > 0.001) {
+    const r1 = 1 - Math.abs(Math.sin(nx * 6.2 + Math.cos(nz * 7.4) * 0.78));
+    const r2 = 1 - Math.abs(Math.sin(nx * 13.5 - Math.sin(nz * 11.2) * 0.85));
+    const r3 = 1 - Math.abs(Math.cos((nx + nz) * 20.5));
+    const ridgeNoise = r1 * 0.60 + r2 * 0.28 + r3 * 0.12;
+
+    const pCenter = Math.exp(-((nx * nx) / 0.085 + Math.pow(nz + 0.90, 2) / 0.045));
+    const pWest = Math.exp(-(Math.pow(nx + 0.50, 2) / 0.075 + Math.pow(nz + 0.88, 2) / 0.045));
+    const pEast = Math.exp(-(Math.pow(nx - 0.46, 2) / 0.075 + Math.pow(nz + 0.89, 2) / 0.045));
+
+    const massif = 24 + pCenter * 52 + pWest * 36 + pEast * 34;
+    mountainElev = northMask * massif * (0.42 + ridgeNoise * 0.78);
+  }
+
+  // Slight western & eastern foothill cliffs framing the sanctuary rim
+  const rimSlope = (_sancSmooth(0.84, 1.0, Math.abs(nx)) * _sancSmooth(-0.1, -0.85, nz)) * 18.0;
+
+  return Math.max(-1.6, hills + watchtowerHill + ruinsHill - gorgeDip - lagoonDip + mountainElev + rimSlope);
+}
+
+/**
+ * Combined walkable ground + suspension bridge height in 3D units for Nature Sanctuary.
+ */
+function getSanctuaryWalkableHeight3D(x3D, z3D, halfW, halfH) {
+  const terrainY = getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH);
+  // Central Suspension Bridge spanning across the center gorge (|x3D| <= 20, |z3D| <= 4.6)
+  const absX = Math.abs(x3D);
+  const absZ = Math.abs(z3D);
+  if (absX <= 20.0 && absZ <= 4.6) {
+    const t = Math.max(0, Math.min(1, (x3D + 17.0) / 34.0));
+    const deckSag = -Math.sin(t * Math.PI) * 0.7;
+    const rawBridgeY = 4.6 + deckSag;
+    const rampBlend = absX > 16.0 ? (1 - _sancSmooth(16.0, 20.0, absX)) : 1.0;
+    const blendedBridgeY = terrainY + (rawBridgeY - terrainY) * rampBlend;
+    return Math.max(terrainY, blendedBridgeY);
+  }
+  return terrainY;
+}
+
+/**
+ * Smooth sliding collision against steep Alpine mountain walls and solid Watchtower base.
+ */
+function resolveSanctuaryCollision2D(x, y, radius, arenaWidth, arenaHeight, worldScale = 0.1) {
+  const aw = arenaWidth || 6400;
+  const ah = arenaHeight || 3600;
+  const halfW = (aw * worldScale) / 2;
+  const halfH = (ah * worldScale) / 2;
+  const pad = (radius || 20) * worldScale;
+
+  let x3D = (x * worldScale) - halfW;
+  let z3D = (y * worldScale) - halfH;
+
+  // 1. Solid Mountain Steep Wall Limit (heights above 13.8 are impassable steep cliffs)
+  const maxClimbHeight = 13.8;
+  for (let iter = 0; iter < 5; iter++) {
+    const h = getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH);
+    if (h <= maxClimbHeight) break;
+    const eps = 1.6;
+    const gx = getSanctuaryTerrainHeight3D(x3D + eps, z3D, halfW, halfH) - getSanctuaryTerrainHeight3D(x3D - eps, z3D, halfW, halfH);
+    const gz = getSanctuaryTerrainHeight3D(x3D, z3D + eps, halfW, halfH) - getSanctuaryTerrainHeight3D(x3D, z3D - eps, halfW, halfH);
+    const gLen = Math.hypot(gx, gz);
+    const step = Math.min(4.5, Math.max(0.8, (h - maxClimbHeight) * 0.45));
+    if (gLen > 0.001) {
+      x3D -= (gx / gLen) * step;
+      z3D -= (gz / gLen) * step;
+    } else {
+      z3D += step;
+    }
+  }
+
+  // Clamp outside far northern mountain massif safety line
+  const safeNorthZ = -halfH * 0.56 + pad * 0.35;
+  if (z3D < safeNorthZ && getSanctuaryTerrainHeight3D(x3D, z3D, halfW, halfH) > maxClimbHeight) {
+    z3D = safeNorthZ;
+  }
+
+  // 2. Solid Watchtower masonry cylinder base
+  const wtX = -halfW * 0.58;
+  const wtZ = -halfH * 0.52;
+  const wtMinDist = 5.4 + pad * 0.4;
+  const dxW = x3D - wtX;
+  const dzW = z3D - wtZ;
+  const dW = Math.hypot(dxW, dzW);
+  if (dW < wtMinDist && dW > 0.001) {
+    x3D = wtX + (dxW / dW) * wtMinDist;
+    z3D = wtZ + (dzW / dW) * wtMinDist;
+  }
+
+  const outX = Math.max(radius || 20, Math.min(aw - (radius || 20), (x3D + halfW) / worldScale));
+  const outY = Math.max(radius || 20, Math.min(ah - (radius || 20), (z3D + halfH) / worldScale));
+  return { x: outX, y: outY };
+}
+
 function getMapThemeConfig(themeId) {
   return MAP_THEMES[themeId] || MAP_THEMES.cyber_matrix;
 }
@@ -274,5 +404,13 @@ function getMapSizeConfig(sizeId) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { MAP_THEMES, MAP_SIZES, getMapThemeConfig, getMapSizeConfig };
+  module.exports = {
+    MAP_THEMES,
+    MAP_SIZES,
+    getMapThemeConfig,
+    getMapSizeConfig,
+    getSanctuaryTerrainHeight3D,
+    getSanctuaryWalkableHeight3D,
+    resolveSanctuaryCollision2D
+  };
 }

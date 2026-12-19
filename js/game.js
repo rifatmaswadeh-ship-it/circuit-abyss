@@ -755,12 +755,15 @@ class GameEngine {
       { x: halfW + halfW * 0.86, y: halfH + halfH * 0.86 }
     ];
 
+    const isSanctuary = (this.mapThemeId === 'nature_grass');
+    const minSanctuaryY = this.arenaHeight * 0.25;
+
     this.pillars = rawPillars.map((p, idx) => ({
       id: 'tower_' + (idx + 1),
       nameAr: `برج السايبر ${idx + 1}`,
       nameEn: `Cyber Tower ${idx + 1}`,
       x: p.x,
-      y: p.y,
+      y: isSanctuary ? Math.max(minSanctuaryY, p.y) : p.y,
       spawnTimer: 10000,      // 10 seconds exact per tower (10000ms)
       spawnInterval: 10000,   // 10 seconds exact
       chargeProgress: 0,
@@ -770,6 +773,20 @@ class GameEngine {
       waveQuota: 1,           // Wave quota (wave 1 = 1, wave 2 = 2, wave 3 = 3...)
       pulsePhase: (idx * (Math.PI * 2 / rawPillars.length))
     }));
+  }
+
+  /**
+   * Prevents players and ground enemies from walking inside steep Alpine mountains or solid Watchtower base
+   * when playing in Nature Sanctuary ('nature_grass'), sliding smoothly along rocky foothills.
+   */
+  resolveTerrainCollision(entity) {
+    if (!entity || this.mapThemeId !== 'nature_grass') return;
+    if (typeof resolveSanctuaryCollision2D !== 'function') return;
+    const isFlying = entity.isFlying || entity.type === 'scout' || entity.type === 'nano' || entity.type === 'kamikaze';
+    if (isFlying) return;
+    const fixed = resolveSanctuaryCollision2D(entity.x, entity.y, entity.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+    entity.x = fixed.x;
+    entity.y = fixed.y;
   }
 
   applyMapConfig(themeId, sizeId) {
@@ -1000,9 +1017,13 @@ class GameEngine {
       sy = pt.y;
     }
 
-    // Ensure ground robots never spawn inside river water (only flying robots can traverse water)
+    // Ensure ground robots never spawn inside river water OR inside steep mountain cliffs
     const isFlying = (config.type === 'scout' || config.type === 'nano' || config.type === 'kamikaze');
-    if (!isFlying && (this.mapThemeId === 'emerald_river_bridges' || this.mapThemeId === 'nature_grass')) {
+    if (!isFlying && this.mapThemeId === 'nature_grass' && typeof resolveSanctuaryCollision2D === 'function') {
+      const safePos = resolveSanctuaryCollision2D(sx, sy, config.radius || 20, this.arenaWidth, this.arenaHeight, 0.1);
+      sx = safePos.x;
+      sy = safePos.y;
+    } else if (!isFlying && this.mapThemeId === 'emerald_river_bridges') {
       if (this.isWaterBarrierBlocked(sx, sy, config.radius || 20)) {
         const rcX = this.getRiverCenterX(sy);
         const halfW = this.getRiverWidth() / 2;
@@ -2203,6 +2224,7 @@ class GameEngine {
           }
         }
         this.player.update(this.moveInput, this.aimPos, deltaTime, this);
+        this.resolveTerrainCollision(this.player);
 
         // Update projectiles
         const remoteList = window.networkManager ? Array.from(window.networkManager.remotePlayers.values()) : [];
@@ -2294,9 +2316,11 @@ class GameEngine {
         // 2. Aim & Movement Updates (P1 follows mouse cursor aimPos; P2 aims towards P1)
         const p1Aim = this.aimPos || (this.player2 ? { x: this.player2.x, y: this.player2.y } : { x: this.player.x + 100, y: this.player.y });
         this.player.update(this.p1MoveInput, p1Aim, deltaTime, this);
+        this.resolveTerrainCollision(this.player);
         if (this.player2) {
           const p2Aim = (this.player ? { x: this.player.x, y: this.player.y } : { x: this.player2.x - 100, y: this.player2.y });
           this.player2.update(this.p2MoveInput, p2Aim, deltaTime, this);
+          this.resolveTerrainCollision(this.player2);
         }
 
         // 3. Projectile updates
@@ -2393,6 +2417,7 @@ class GameEngine {
           }
         }
         this.player.update(this.moveInput, this.aimPos, deltaTime, this);
+        this.resolveTerrainCollision(this.player);
 
         // 4. Update Projectiles (with Bullet-Time Focus slowdown when scoped)
         let isEnemySlowed = false;
@@ -2421,6 +2446,7 @@ class GameEngine {
           const e = this.enemies[i];
           if (!isEnemySlowed) {
             e.update(this.player, this.enemyProjectiles, this.enemies, this.arenaWidth, this.arenaHeight);
+            this.resolveTerrainCollision(e);
           }
           if (e.dead) this.enemies.splice(i, 1);
         }
@@ -4325,26 +4351,46 @@ class GameEngine {
         }
       }
 
-      // 2. Northern Alpine Peaks / Shattered Cyber Monoliths
-      if (visTop < ah * 0.24) {
-        ctx.fillStyle = isNeonRuined ? 'rgba(71, 85, 105, 0.48)' : 'rgba(100, 116, 139, 0.35)';
+      // 2. Northern Alpine Mountain Ridges & Elevated Hill Terraces (Realistic Contour Shading)
+      if (visTop < ah * 0.28) {
+        ctx.fillStyle = isNeonRuined ? 'rgba(71, 85, 105, 0.50)' : 'rgba(92, 99, 104, 0.58)';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(aw * 0.25, 0);
-        ctx.lineTo(aw * 0.38, ah * 0.14);
-        ctx.lineTo(aw * 0.50, ah * 0.17);
-        ctx.lineTo(aw * 0.65, ah * 0.12);
+        for (let mx = 0; mx <= aw; mx += aw / 24) {
+          const normM = mx / aw;
+          const ridgeY = ah * (0.13 + Math.sin(normM * Math.PI * 5) * 0.03 + Math.cos(normM * Math.PI * 11) * 0.015);
+          ctx.lineTo(mx, ridgeY);
+        }
         ctx.lineTo(aw, 0);
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = isNeonRuined ? 'rgba(255, 0, 127, 0.68)' : 'rgba(241, 245, 249, 0.55)';
+        ctx.fillStyle = isNeonRuined ? 'rgba(255, 0, 127, 0.68)' : 'rgba(241, 245, 249, 0.72)';
         ctx.beginPath();
-        ctx.moveTo(aw * 0.42, 0);
-        ctx.lineTo(aw * 0.50, ah * 0.09);
-        ctx.lineTo(aw * 0.58, 0);
+        ctx.moveTo(aw * 0.14, 0);
+        for (let mx = aw * 0.14; mx <= aw * 0.86; mx += aw / 28) {
+          const normM = mx / aw;
+          const snowY = ah * (0.055 + Math.sin(normM * Math.PI * 7) * 0.02 + Math.cos(normM * Math.PI * 15) * 0.01);
+          ctx.lineTo(mx, snowY);
+        }
+        ctx.lineTo(aw * 0.86, 0);
         ctx.closePath();
         ctx.fill();
+      }
+
+      // Elevated Hill Contour Rings (Watchtower Hill & Ruins Terrace)
+      if (!isNeonRuined) {
+        const hillSpots = [{ x: aw * 0.21, y: ah * 0.24, rx: aw * 0.11, ry: ah * 0.11 }, { x: aw * 0.68, y: ah * 0.26, rx: aw * 0.10, ry: ah * 0.10 }];
+        hillSpots.forEach((hl) => {
+          const hGrad = ctx.createRadialGradient(hl.x, hl.y, hl.rx * 0.2, hl.x, hl.y, hl.rx * 1.3);
+          hGrad.addColorStop(0, 'rgba(134, 239, 172, 0.18)');
+          hGrad.addColorStop(0.65, 'rgba(34, 197, 94, 0.08)');
+          hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = hGrad;
+          ctx.beginPath();
+          ctx.ellipse(hl.x, hl.y, hl.rx * 1.3, hl.ry * 1.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
       }
 
       // 3. Winding Dirt Trails / Neon Cyber Roads
