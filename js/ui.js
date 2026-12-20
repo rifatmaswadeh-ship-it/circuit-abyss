@@ -1404,6 +1404,19 @@ class UIManager {
       });
     });
 
+    // Forward backdrop wheel scrolling cleanly into active overlay .menu-box
+    document.querySelectorAll('.game-overlay').forEach(overlay => {
+      overlay.addEventListener('wheel', (e) => {
+        if (!overlay.classList.contains('active')) return;
+        const box = overlay.querySelector('.menu-box');
+        if (!box) return;
+        if (e.target === overlay && box.scrollHeight > box.clientHeight) {
+          box.scrollTop += e.deltaY;
+          e.preventDefault();
+        }
+      }, { passive: false });
+    });
+
     // Options Modal Pick Mode Buttons
     document.querySelectorAll('.btn-pick-mode').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3098,6 +3111,20 @@ class UIManager {
         e.preventDefault();
         this.overlayPause.classList.remove('active');
         window.game.state = 'PLAYING';
+      }
+    } else if (this.overlayMenu && this.overlayMenu.classList.contains('active')) {
+      const tag = e.target ? e.target.tagName : '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        const menuBox = this.overlayMenu.querySelector('.menu-box');
+        if (menuBox && menuBox.scrollHeight > menuBox.clientHeight) {
+          if (e.code === 'ArrowDown' || e.code === 'PageDown') {
+            e.preventDefault();
+            menuBox.scrollBy({ top: e.code === 'PageDown' ? 240 : 90, behavior: 'smooth' });
+          } else if (e.code === 'ArrowUp' || e.code === 'PageUp') {
+            e.preventDefault();
+            menuBox.scrollBy({ top: e.code === 'PageUp' ? -240 : -90, behavior: 'smooth' });
+          }
+        }
       }
     }
   }
