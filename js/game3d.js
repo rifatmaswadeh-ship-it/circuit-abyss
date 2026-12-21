@@ -7033,6 +7033,347 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Juggernaut King Shoei Barou Model matching the uploaded statue photo:
+   * - Muscular broad heavy-armored physique with shoulder pauldrons, elbow/forearm armor gauntlets & Velcro patches
+   * - Dark olive-charcoal heavy plate carrier vest + 4 front pouches + neck-worn comms headphones + mic cable
+   * - Dark slate cargo pants, right thigh drop-leg holster + twin straps, heavy charcoal knee pads & combat boots
+   * - Tall spiked swept-up black hair, intense crimson-gold glaring eyes & wide open roaring King battle-cry mouth
+   * - Jagged dark glossy blood-crimson beast aura spikes + spent brass shell casings on 'BLUELOCK / SHOEI BAROU' steel base
+   */
+  createTacticalBarouMesh(skin) {
+    const group = new THREE.Group();
+
+    const shirtDarkMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.72, metalness: 0.14 });
+    const vestOliveMat = new THREE.MeshStandardMaterial({ color: 0x3b4038, roughness: 0.65, metalness: 0.25 });
+    const armorCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x2e3238, roughness: 0.44, metalness: 0.52 });
+    const pantsDarkMat = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.74, metalness: 0.1 });
+    const padBlackMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.48, metalness: 0.38 });
+    const bootBlackMat = new THREE.MeshStandardMaterial({ color: 0x131519, roughness: 0.62, metalness: 0.22 });
+    const brassShellMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.92 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfad8c4, roughness: 0.54, metalness: 0.02 });
+    const hairBlackMat = new THREE.MeshStandardMaterial({ color: 0x121417, roughness: 0.36, metalness: 0.15 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    const eyeCrimsonMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 0.75, roughness: 0.2 });
+    const roarDarkMat = new THREE.MeshStandardMaterial({ color: 0x5c0e14, roughness: 0.5 });
+    const crimsonSpikeMat = new THREE.MeshStandardMaterial({
+      color: 0x7f1d1d,
+      emissive: 0xdc2626,
+      emissiveIntensity: 0.68,
+      roughness: 0.14,
+      metalness: 0.45,
+      transparent: true,
+      opacity: 0.80
+    });
+
+    // 1. Weathered Steel Turntable Base + 'BLUELOCK / SHOEI BAROU' Plaque + Spent Brass Casings
+    group.add(this.createBlueLockStatueBase('BLUELOCK', 'SHOEI BAROU', false));
+    this.barouBaseReady = true;
+
+    [[-0.85, 0.28, 1.55, 0.4], [0.72, 0.28, 1.62, -0.7], [1.05, 0.28, 1.48, 0.9]].forEach(([sx, sy, sz, ry]) => {
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.24, 8), brassShellMat);
+      shell.rotation.z = Math.PI / 2;
+      shell.rotation.y = ry;
+      shell.position.set(sx, sy, sz);
+      group.add(shell);
+    });
+
+    // 2. Heavy Pelvis, Belt & Side Utility Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.94, 0.90, 12), pantsDarkMat);
+    pelvisMesh.scale.set(1.14, 1.0, 0.88);
+    pelvisMesh.position.y = 2.54;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.94, 0.26, 14), armorCharcoalMat);
+    dutyBelt.scale.set(1.14, 1.0, 0.88);
+    dutyBelt.position.y = 2.88;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.14), bootBlackMat);
+    buckle.position.set(0, 2.88, 0.82);
+    pelvisGroup.add(buckle);
+
+    [-1.04, 1.04].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 0.38), vestOliveMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Broad Muscular Juggernaut Torso, Heavy Olive-Charcoal Plate Carrier, 4 Ammo Pouches & Neck Headset
+    const torsoGroup = new THREE.Group();
+    const shirtTorso = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.82, 1.92, 14), shirtDarkMat);
+    shirtTorso.scale.set(1.22, 1.0, 0.84);
+    shirtTorso.position.y = 3.96;
+    torsoGroup.add(shirtTorso);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.54, 1.32), vestOliveMat);
+    vestBody.position.set(0, 3.98, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.44, 1.36), armorCharcoalMat);
+    chestVelcro.position.set(0, 4.38, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.58, 0.58].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.44, 1.08), vestOliveMat);
+      strap.position.set(sx, 4.78, 0);
+      torsoGroup.add(strap);
+    });
+
+    [-0.52, -0.18, 0.18, 0.52].forEach(mx => {
+      const magP = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.54, 0.28), vestOliveMat);
+      magP.position.set(mx, 3.55, 0.74);
+      torsoGroup.add(magP);
+    });
+
+    // Olive-Charcoal Comms Headphones Resting on Collarbones + PTT Cord
+    const neckBand = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.08, 6, 16, Math.PI * 1.4), armorCharcoalMat);
+    neckBand.rotation.x = Math.PI / 2.2;
+    neckBand.position.set(0, 4.84, 0.05);
+    torsoGroup.add(neckBand);
+
+    [-0.48, 0.48].forEach(cx => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 10), armorCharcoalMat);
+      cup.rotation.z = Math.PI / 2.4;
+      cup.position.set(cx, 4.80, 0.36);
+      torsoGroup.add(cup);
+    });
+    group.add(torsoGroup);
+
+    // 4. Barou Head: Swept-Up Jet-Black Spiky Hair, Fierce Crimson Eyes & Open Roaring Battle-Cry Mouth
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 0.55, 12), skinMat);
+    neck.position.set(0, 4.98, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.70, 18, 18), skinMat);
+    cranium.scale.set(0.98, 1.12, 1.04);
+    cranium.position.set(0, 5.50, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.22, 0.46, 8), skinMat);
+    jaw.position.set(0, 5.06, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    [-0.70, 0.70].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), skinMat);
+      ear.scale.set(0.45, 1.0, 0.65);
+      ear.position.set(ex, 5.45, 0);
+      headGroup.add(ear);
+    });
+
+    // Fierce Crimson-Amber King Eyes + Heavy Furrowed Brows
+    [-0.25, 0.25].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.14, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.48, 0.66);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.13, 0.06), eyeCrimsonMat);
+      iris.position.set(eyeX, 5.48, 0.68);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.08), hairBlackMat);
+      brow.position.set(eyeX, 5.59, 0.69);
+      brow.rotation.z = eyeX < 0 ? -0.24 : 0.24;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 5), skinMat);
+    nose.position.set(0, 5.32, 0.74);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    // Wide Open Roaring Battle-Cry Mouth + Teeth Highlights
+    const roarMouth = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.06), roarDarkMat);
+    roarMouth.position.set(0, 5.12, 0.65);
+    headGroup.add(roarMouth);
+
+    const teethTop = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.07), scleraMat);
+    teethTop.position.set(0, 5.20, 0.66);
+    headGroup.add(teethTop);
+
+    // Swept-Up Tall Spiky King Hair (Matching Photo!)
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 14), hairBlackMat);
+    hairCrown.scale.set(0.98, 1.05, 1.02);
+    hairCrown.position.set(0, 5.92, -0.05);
+    headGroup.add(hairCrown);
+
+    const tallSpikeGeo = new THREE.ConeGeometry(0.18, 0.96, 5);
+    [
+      [-0.36, 6.42, 0.16, -0.15, 0.22],
+      [-0.12, 6.56, 0.20, -0.10, 0.08],
+      [0.14, 6.58, 0.18, -0.12, -0.08],
+      [0.36, 6.40, 0.14, -0.16, -0.22],
+      [-0.50, 6.18, -0.05, -0.22, 0.36],
+      [0.50, 6.18, -0.05, -0.22, -0.36],
+      [0, 6.36, -0.34, -0.38, 0],
+      [-0.25, 6.26, -0.30, -0.34, 0.18],
+      [0.25, 6.26, -0.30, -0.34, -0.18]
+    ].forEach(([hx, hy, hz, rx, rz]) => {
+      const sp = new THREE.Mesh(tallSpikeGeo, hairBlackMat);
+      sp.position.set(hx, hy, hz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+    group.add(headGroup);
+
+    // 5. Heavy Armored Shoulder Pauldrons, Elbow/Forearm Gauntlets & Full Charcoal Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.28, 4.52, 0);
+
+    const leftPauldron = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.84, 0.82), armorCharcoalMat);
+    leftPauldron.position.set(-0.08, -0.16, 0.02);
+    leftPauldron.rotation.z = 0.12;
+    leftArmGroup.add(leftPauldron);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.30, 1.0, 10), shirtDarkMat);
+    leftUpperSleeve.position.set(0, -0.45, 0.10);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftGauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.96, 10), armorCharcoalMat);
+    leftGauntlet.position.set(0.22, -0.82, 0.56);
+    leftGauntlet.rotation.set(Math.PI / 2.5, 0, -0.36);
+    leftArmGroup.add(leftGauntlet);
+
+    const leftGlove = this.createHumanHandMesh(padBlackMat, true);
+    leftGlove.position.set(0.45, -0.74, 1.04);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.28, 4.52, 0);
+
+    const rightPauldron = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.84, 0.82), armorCharcoalMat);
+    rightPauldron.position.set(0.08, -0.16, 0.02);
+    rightPauldron.rotation.z = -0.12;
+    rightArmGroup.add(rightPauldron);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.30, 1.0, 10), shirtDarkMat);
+    rightUpperSleeve.position.set(0, -0.42, 0.14);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightGauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.96, 10), armorCharcoalMat);
+    rightGauntlet.position.set(-0.10, -0.68, 0.62);
+    rightGauntlet.rotation.set(Math.PI / 2.6, 0, 0.16);
+    rightArmGroup.add(rightGauntlet);
+
+    const rightGlove = this.createHumanHandMesh(padBlackMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.16);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Heavy Cargo Trousers, Drop-Leg Holster + Twin Straps, Charcoal Knee Pads & Combat Boots
+    const buildBarouLeg = (side, hasHolster) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.62, 2.40, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.38, 1.16, 12), pantsDarkMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      if (hasHolster) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.64, 0.40), armorCharcoalMat);
+        holster.position.set(0.46, -0.55, 0.06);
+        legGroup.add(holster);
+
+        [-0.38, -0.72].forEach(sy => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.048, 6, 16), bootBlackMat);
+          strap.rotation.x = Math.PI / 2;
+          strap.position.y = sy;
+          legGroup.add(strap);
+        });
+      } else {
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.54, 0.46), pantsDarkMat);
+        pocket.position.set(-0.42, -0.62, 0);
+        legGroup.add(pocket);
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.50, 0.26), armorCharcoalMat);
+      kneePad.position.set(0, 0.02, 0.36);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.30, 0.62, 12), pantsDarkMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.70, 12), bootBlackMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.26, 0.96), bootBlackMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildBarouLeg(-1, false);
+    const rightLeg = buildBarouLeg(1, true);
+
+    // 7. Jagged Glossy Blood-Crimson Beast Aura Spikes & Lightning Arcs Around Base (matching photo!)
+    const tendrilsList = [];
+    const wildcardFlamesList = [];
+    for (let s = -1; s <= 1; s += 2) {
+      for (let k = 0; k < 6; k++) {
+        const ang = (s > 0 ? 0.30 : Math.PI - 0.30) + s * (k * 0.20);
+        const rad = 1.84 + (k % 2) * 0.26;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.30 - k * 0.015, 2.25 + (k % 3) * 0.5, 5), crimsonSpikeMat);
+        spike.position.set(Math.cos(ang) * rad, 1.02 + k * 0.20, Math.sin(ang) * rad);
+        spike.rotation.z = s * (-0.36 - k * 0.07);
+        spike.rotation.x = 0.22;
+        group.add(spike);
+        wildcardFlamesList.push(spike);
+      }
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(2.10, 0.12, 6, 20, Math.PI * 0.78), crimsonSpikeMat);
+      arc.rotation.y = s * 0.85;
+      arc.rotation.x = Math.PI / 2.5;
+      arc.position.set(s * 0.44, 0.82, -0.25);
+      group.add(arc);
+      tendrilsList.push(arc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'barou_king',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.28,
+      baseArmY: 4.52,
+      baseLegX: 0.62,
+      baseLegY: 2.40
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -7046,6 +7387,9 @@ class Game3DEngine {
     }
     if (skinId === 'nagi_seishiro') {
       return this.createTacticalNagiMesh(skin);
+    }
+    if (skinId === 'barou_king') {
+      return this.createTacticalBarouMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);

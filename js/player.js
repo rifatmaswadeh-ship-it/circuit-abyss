@@ -3421,6 +3421,53 @@ class Player {
       return;
     }
 
+    // Special Blue Lock Tactical Juggernaut Chassis (King Shoei Barou)
+    if (this.skinId === 'barou_king') {
+      // Broad heavy charcoal shoulder pauldrons & olive-charcoal armored vest
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.1, 0, r * 0.90, r * 0.80, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#26292e';
+      ctx.fill();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.8;
+      ctx.shadowColor = '#dc2626';
+      ctx.shadowBlur = 15;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#3b4038';
+      ctx.fillRect(-r * 0.58, -r * 0.52, r * 0.88, r * 1.04);
+      ctx.strokeStyle = '#2e3238';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-r * 0.58, -r * 0.52, r * 0.88, r * 1.04);
+
+      const gunX = r * 0.24 - recoil;
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#dc2626');
+
+      ctx.fillStyle = '#1b1e23';
+      ctx.beginPath();
+      ctx.arc(gunX + 4, -4, 3.2, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swept-up tall jet-black spiky hair + fierce crimson King eyes
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+      ctx.fillStyle = '#121417';
+      ctx.fill();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.shadowColor = '#dc2626';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      return;
+    }
+
     // Special Blue Lock Anime Striker Chassis (Itoshi Sae)
     if (this.skinId === 'sae_itoshi') {
       // 1. Sae Torso (Crisp White/Gold/Crimson World 11 #10 Jersey)
