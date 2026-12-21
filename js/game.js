@@ -101,6 +101,7 @@ class Pickup {
 
 class GameEngine {
   constructor(canvasId) {
+    this.canvasId = canvasId;
     this.canvas = document.getElementById(canvasId);
     this.canvas.width = 1280;
     this.canvas.height = 720;
@@ -2207,7 +2208,12 @@ class GameEngine {
 
   applySmartAimAssist() {
     if (typeof saveManager === 'undefined' || !saveManager.data.gameplaySettings || !saveManager.data.gameplaySettings.autoAim) return;
+    const isFiring = !!(this.isShooting || this.isMouseDown || this.isSpaceDown || this.shootTouchActive);
+    if (!isFiring) return;
     if (this.enemies.length === 0) return;
+
+    // Only gently assist when actively firing, without fighting manual mouse aim in 2D or 1P/3P
+    if (this.is3DMode && this.engine3d && this.engine3d.perspectiveMode !== 'normal') return;
 
     let nearest = null;
     let minDist = 420;
@@ -2223,15 +2229,13 @@ class GameEngine {
 
     if (nearest) {
       const targetAngle = Math.atan2(nearest.y - this.player.y, nearest.x - this.player.x);
-      // Smoothly blend aim angle towards nearest enemy
+      // Smoothly blend aim angle towards nearest enemy only if within a reasonable 45-degree cone
       let diff = targetAngle - this.player.angle;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
-      this.player.angle += diff * 0.18;
-      this.aimPos = {
-        x: this.player.x + Math.cos(this.player.angle) * minDist,
-        y: this.player.y + Math.sin(this.player.angle) * minDist
-      };
+      if (Math.abs(diff) <= 0.8) {
+        this.player.angle += diff * 0.18;
+      }
     }
   }
 
@@ -2689,6 +2693,19 @@ class GameEngine {
         window.ui.triggerEgoScreenFlash(false);
         window.ui.updateEgoHUD(0, false);
       }
+    } else {
+      if (this.player) {
+        this.player.targetAngle = undefined;
+      }
+      if (this.player2) {
+        this.player2.targetAngle = undefined;
+      }
+      if (window.ui) {
+        window.ui.mouseManuallyUnlocked = false;
+        if (typeof window.ui.releaseMousePointer === 'function') {
+          window.ui.releaseMousePointer();
+        }
+      }
     }
     if (this.engine3d) {
       this.engine3d.set3DMode(this.is3DMode);
@@ -2697,6 +2714,8 @@ class GameEngine {
         if (window.ui && typeof window.ui.updatePerspectiveButtonsState === 'function') {
           window.ui.updatePerspectiveButtonsState('third_person');
         }
+      } else if (!this.is3DMode && window.ui && typeof window.ui.updatePerspectiveButtonsState === 'function') {
+        window.ui.updatePerspectiveButtonsState('normal');
       }
     }
     if (typeof saveManager !== 'undefined' && saveManager.data) {
@@ -2716,8 +2735,9 @@ class GameEngine {
     }
     if (!this.engine3d) {
       try {
-        this.engine3d = new Game3DEngine('arena-canvas-wrapper', this.canvasId || 'gameCanvas');
+        this.engine3d = new Game3DEngine('arena-canvas-wrapper', this.canvasId || 'game-canvas');
         if (this.engine3d) {
+          this.engine3d.gameEngine = this;
           this.engine3d.set3DMode(true);
           this.engine3d.applyMapConfig(this.mapThemeId, this.mapSizeId);
         }

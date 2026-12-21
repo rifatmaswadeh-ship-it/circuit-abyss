@@ -1835,14 +1835,30 @@ class UIManager {
       lastAimMousePos = { x: e.clientX, y: e.clientY };
 
       const rect = canvas.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+
+      // In 2D or top-down 3D mode, never leave targetAngle locked from 1P/3P or joystick
+      if (window.game.player) {
+        window.game.player.targetAngle = undefined;
+      }
+
       const scaleX = canvas.width / rect.width;
       const scaleY = canvas.height / rect.height;
       let mx = (e.clientX - rect.left) * scaleX;
       let my = (e.clientY - rect.top) * scaleY;
 
-      // Inverse coordinate transform for 2D zoom & world-space aim
-      if (!window.game.is3DMode && window.game.player) {
-        const effZoom = (typeof window.game.get2DEffectiveZoom === 'function') ? window.game.get2DEffectiveZoom() : 1.0;
+      const isActively3D = !!(window.game.is3DMode && window.game.engine3d && window.game.engine3d.enabled);
+      if (isActively3D && typeof window.game.engine3d.screenToWorldNormal3D === 'function') {
+        const worldPt = window.game.engine3d.screenToWorldNormal3D(e.clientX, e.clientY, rect, 2.0);
+        if (worldPt) {
+          window.game.aimPos = worldPt;
+          return;
+        }
+      }
+
+      // Inverse coordinate transform for 2D zoom & world-space aim (also covers 3D->2D fallback)
+      if (window.game.player) {
+        const effZoom = (!isActively3D && typeof window.game.get2DEffectiveZoom === 'function') ? window.game.get2DEffectiveZoom() : 1.0;
         const cx = canvas.width / 2;
         const cy = canvas.height / 2;
         mx = window.game.player.x + (mx - cx) / effZoom;
@@ -1890,7 +1906,6 @@ class UIManager {
     });
 
     window.addEventListener('mousemove', (e) => updateAimFromEvent(e));
-    canvas.addEventListener('mousemove', (e) => updateAimFromEvent(e));
     canvas.addEventListener('mouseenter', (e) => {
       lastAimMousePos = { x: e.clientX, y: e.clientY };
       updateAimFromEvent(e);
@@ -1901,8 +1916,8 @@ class UIManager {
     });
 
     canvas.addEventListener('mousedown', (e) => {
-      if (this.mouseManuallyUnlocked) return;
       if (window.game && window.game.state === 'PLAYING') {
+        this.mouseManuallyUnlocked = false;
         if (e.button === 0) {
           window.game.isShooting = true;
           window.game.isMouseDown = true;
@@ -2165,12 +2180,24 @@ class UIManager {
 
         const rect = canvas.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
+          if (window.game.player) {
+            window.game.player.targetAngle = undefined;
+          }
+          const isActively3D = !!(window.game.is3DMode && window.game.engine3d && window.game.engine3d.enabled);
+          if (isActively3D && typeof window.game.engine3d.screenToWorldNormal3D === 'function') {
+            const worldPt = window.game.engine3d.screenToWorldNormal3D(touch.clientX, touch.clientY, rect, 2.0);
+            if (worldPt) {
+              window.game.aimPos = worldPt;
+              window.game.isShooting = true;
+              return;
+            }
+          }
           const scaleX = canvas.width / rect.width;
           const scaleY = canvas.height / rect.height;
           let mx = (touch.clientX - rect.left) * scaleX;
           let my = (touch.clientY - rect.top) * scaleY;
-          if (!window.game.is3DMode && window.game.player) {
-            const effZoom = (typeof window.game.get2DEffectiveZoom === 'function') ? window.game.get2DEffectiveZoom() : 1.0;
+          if (window.game.player) {
+            const effZoom = (!isActively3D && typeof window.game.get2DEffectiveZoom === 'function') ? window.game.get2DEffectiveZoom() : 1.0;
             mx = window.game.player.x + (mx - canvas.width / 2) / effZoom;
             my = window.game.player.y + (my - canvas.height / 2) / effZoom;
             const maxX = window.game.arenaWidth || canvas.width;

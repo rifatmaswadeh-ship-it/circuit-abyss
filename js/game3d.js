@@ -3987,6 +3987,31 @@ class Game3DEngine {
     };
   }
 
+  screenToWorldNormal3D(clientX, clientY, rect, planeY = 2.0) {
+    if (!this.camera || !rect || rect.width <= 0 || rect.height <= 0 || typeof THREE === 'undefined' || !THREE.Vector3) {
+      return null;
+    }
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const nearVec = new THREE.Vector3(ndcX, ndcY, -1).unproject(this.camera);
+    const farVec = new THREE.Vector3(ndcX, ndcY, 1).unproject(this.camera);
+    const dir = farVec.sub(nearVec);
+    if (Math.abs(dir.y) < 1e-5) return null;
+    const t = (planeY - nearVec.y) / dir.y;
+    if (!isFinite(t) || t < 0) return null;
+    const hitX = nearVec.x + dir.x * t;
+    const hitZ = nearVec.z + dir.z * t;
+    const wScale = this.worldScale || 0.1;
+    const halfW = ((this.arenaWidth || 6400) * wScale) / 2;
+    const halfH = ((this.arenaHeight || 3600) * wScale) / 2;
+    const worldX = (hitX + halfW) / wScale;
+    const worldY = (hitZ + halfH) / wScale;
+    return {
+      x: Math.max(0, Math.min(this.arenaWidth || 6400, worldX)),
+      y: Math.max(0, Math.min(this.arenaHeight || 3600, worldY))
+    };
+  }
+
   getBridgeElevationAt(x, y) {
     const wScale = this.worldScale || 0.1;
     const halfW = ((this.arenaWidth || 6400) * wScale) / 2;
