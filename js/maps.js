@@ -667,12 +667,97 @@ function getVolcanicTerrainHeight3D(x3D, z3D, halfW, halfH) {
     hills += Math.exp(-dSq / h.radSq) * h.hillH;
   }
 
-  // 3. Sunken Glowing Magma Lakes & Lava Channel Basins
-  const centerPoolDip = (1 - _sancSmooth(0.06, 0.16, Math.hypot(nx + 0.02, nz - 0.02))) * 3.2;
+  // 3. Sunken Glowing Magma Lakes & Lava Channel Basins (safe distance from 0,0 spawn!)
+  const centerPoolDip = (1 - _sancSmooth(0.055, 0.14, Math.hypot(nx + 0.18, nz + 0.16))) * 3.4;
   const eastLakeDip = (1 - _sancSmooth(0.11, 0.23, Math.hypot(nx - 0.34, nz - 0.42))) * 4.0;
   const westCoveDip = (1 - _sancSmooth(0.08, 0.18, Math.hypot(nx + 0.52, nz - 0.34))) * 3.4;
 
   return Math.max(-1.6, basePlate + vMax + hills * 0.65 - centerPoolDip - eastLakeDip - westCoveDip);
+}
+
+/**
+ * Shared Volcanic Lava Pools, Calderas & Lava River Geometry (in 3D scene units)
+ */
+function getVolcanicLavaZones(arenaWidth, arenaHeight, worldScale = 0.1) {
+  const aw = arenaWidth || 6400;
+  const ah = arenaHeight || 3600;
+  const halfW = (aw * worldScale) / 2;
+  const halfH = (ah * worldScale) / 2;
+
+  const pools = [
+    { x: -halfW * 0.18, z: -halfH * 0.16, r: halfW * 0.11, kind: 'lava_pool' },
+    { x: halfW * 0.34, z: halfH * 0.42, r: halfW * 0.185, kind: 'lava_pool' },
+    { x: -halfW * 0.52, z: halfH * 0.34, r: halfW * 0.125, kind: 'lava_pool' }
+  ];
+
+  const layout = getVolcanicMountainLayout();
+  const calderas = (layout && layout.mountains)
+    ? layout.mountains.map(m => ({
+        x: m.nx * halfW,
+        z: m.nz * halfH,
+        r: Math.max(5.5, m.craterR * Math.min(halfW, halfH) * 0.78),
+        kind: 'lava_crater'
+      }))
+    : [];
+
+  const riverPoints = [];
+  const riverSteps = 18;
+  for (let i = 0; i <= riverSteps; i++) {
+    const t = i / riverSteps;
+    const rx = (-0.24 + Math.sin(t * Math.PI * 2.0) * 0.08 + Math.sin(t * Math.PI) * 0.14 + t * 0.58) * halfW;
+    const rz = (-0.38 + t * 0.80) * halfH;
+    riverPoints.push({ x: rx, z: rz, r: 5.2 });
+  }
+
+  return { halfW, halfH, pools, calderas, riverPoints };
+}
+
+/**
+ * Returns lava hazard info when (x, y) stands directly on boiling volcanic lava
+ * (returns null if jumping high over it or standing safely on the basalt arch bridge).
+ */
+function isPointOnVolcanicLava(x, y, arenaWidth, arenaHeight, worldScale = 0.1, jumpY = 0) {
+  if (jumpY > 1.8) return null;
+  const { halfW, halfH, pools, calderas, riverPoints } = getVolcanicLavaZones(arenaWidth, arenaHeight, worldScale);
+  const x3D = (x * worldScale) - halfW;
+  const z3D = (y * worldScale) - halfH;
+
+  // Safe stone deck check: Natural Curved Basalt Stone Arch Bridge spanning the east magma lake
+  const archCX = halfW * 0.32;
+  const archCZ = halfH * 0.36;
+  if (Math.abs(x3D - archCX) <= 22.0 && Math.abs(z3D - archCZ) <= 5.5) {
+    return null;
+  }
+
+  for (let i = 0; i < pools.length; i++) {
+    const p = pools[i];
+    if (Math.hypot(x3D - p.x, z3D - p.z) <= p.r * 0.94) {
+      return { onLava: true, kind: p.kind, damage: 12 };
+    }
+  }
+
+  for (let i = 0; i < calderas.length; i++) {
+    const c = calderas[i];
+    if (Math.hypot(x3D - c.x, z3D - c.z) <= c.r * 0.9) {
+      return { onLava: true, kind: c.kind, damage: 15 };
+    }
+  }
+
+  for (let i = 0; i < riverPoints.length - 1; i++) {
+    const a = riverPoints[i];
+    const b = riverPoints[i + 1];
+    const abx = b.x - a.x;
+    const abz = b.z - a.z;
+    const lenSq = abx * abx + abz * abz || 1;
+    const proj = Math.max(0, Math.min(1, ((x3D - a.x) * abx + (z3D - a.z) * abz) / lenSq));
+    const cx = a.x + abx * proj;
+    const cz = a.z + abz * proj;
+    if (Math.hypot(x3D - cx, z3D - cz) <= a.r) {
+      return { onLava: true, kind: 'lava_river', damage: 10 };
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -759,6 +844,8 @@ if (typeof module !== 'undefined' && module.exports) {
     resolveOrbitalCollision2D,
     getVolcanicTerrainHeight3D,
     getVolcanicWalkableHeight3D,
-    resolveVolcanicCollision2D
+    resolveVolcanicCollision2D,
+    getVolcanicLavaZones,
+    isPointOnVolcanicLava
   };
 }

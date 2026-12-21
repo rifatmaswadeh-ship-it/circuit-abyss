@@ -1984,6 +1984,31 @@ class GameEngine {
       }
     }
 
+    // 4b. Volcanic Magma Lava Burn Hazard (Standing on boiling lava pools, calderas or lava rivers damages player)
+    if (this.mapThemeId === 'volcanic_foundry' && typeof isPointOnVolcanicLava === 'function') {
+      const nowLava = performance.now();
+      const lavaHit = isPointOnVolcanicLava(player.x, player.y, this.arenaWidth, this.arenaHeight, 0.1, player.jumpY || 0);
+      if (lavaHit && nowLava - (this._lastLavaBurnTime || 0) >= 450) {
+        this._lastLavaBurnTime = nowLava;
+        player.takeDamage(lavaHit.damage);
+        if (typeof particleSystem !== 'undefined') {
+          particleSystem.createSparks(player.x, player.y, '#ff5500', 10);
+          particleSystem.createFloatingText(player.x, player.y - 24, `🔥 -${lavaHit.damage}`, '#ff6600', 16);
+        }
+      }
+      if (this.gameMode === 'pvp_duel' && this.player2 && !this.player2.dead) {
+        const lavaHit2 = isPointOnVolcanicLava(this.player2.x, this.player2.y, this.arenaWidth, this.arenaHeight, 0.1, this.player2.jumpY || 0);
+        if (lavaHit2 && nowLava - (this._lastLavaBurnTimeP2 || 0) >= 450) {
+          this._lastLavaBurnTimeP2 = nowLava;
+          this.player2.takeDamage(lavaHit2.damage);
+          if (typeof particleSystem !== 'undefined') {
+            particleSystem.createSparks(this.player2.x, this.player2.y, '#ff5500', 10);
+            particleSystem.createFloatingText(this.player2.x, this.player2.y - 24, `🔥 -${lavaHit2.damage}`, '#ff6600', 16);
+          }
+        }
+      }
+    }
+
     // 5. Player vs Pickups (with Magnetic Loot Pull within 185px)
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
@@ -4574,46 +4599,104 @@ class GameEngine {
         }
       }
 
-      // Winding Glowing Lava Rivers
+      // Winding Glowing Lava River (synced 1:1 with getVolcanicLavaZones)
       ctx.save();
-      ctx.strokeStyle = 'rgba(255, 85, 0, 0.68)';
-      ctx.lineWidth = Math.max(72, aw * 0.02);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(aw * 0.36, ah * 0.28);
-      ctx.bezierCurveTo(aw * 0.44, ah * 0.44, aw * 0.46, ah * 0.54, aw * 0.68, ah * 0.72);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
-      ctx.lineWidth = Math.max(26, aw * 0.007);
-      ctx.stroke();
+      const vZones = (typeof getVolcanicLavaZones === 'function') ? getVolcanicLavaZones(aw, ah, 0.1) : null;
+      const to2DX = (x3) => (x3 + (vZones ? vZones.halfW : aw * 0.05)) * 10;
+      const to2DY = (z3) => (z3 + (vZones ? vZones.halfH : ah * 0.05)) * 10;
 
-      // Stratified Erupting Calderas & Three Molten Magma Lakes
-      const pulse = Math.sin(now * 0.008) * 8;
-      const vLayout = (typeof getVolcanicMountainLayout === 'function') ? getVolcanicMountainLayout() : null;
-      const vCalderas = (vLayout && vLayout.mountains)
-        ? vLayout.mountains.map((m) => ({ x: (m.nx * 0.5 + 0.5) * aw, y: (m.nz * 0.5 + 0.5) * ah, r: 135, isMtn: true }))
-        : [
-            { x: aw * 0.33, y: ah * 0.26, r: 155, isMtn: true },
-            { x: aw * 0.58, y: ah * 0.19, r: 130, isMtn: true },
-            { x: aw * 0.75, y: ah * 0.39, r: 125, isMtn: true }
-          ];
-      vCalderas.concat([
-        { x: aw * 0.48, y: ah * 0.52, r: aw * 0.07, isMtn: false },
-        { x: aw * 0.67, y: ah * 0.71, r: aw * 0.105, isMtn: false },
-        { x: aw * 0.24, y: ah * 0.67, r: aw * 0.07, isMtn: false }
-      ]).forEach((c) => {
-        if (c.isMtn) {
-          // Basalt outer mountain contour ring (walkable slope!)
+      if (vZones && vZones.riverPoints && vZones.riverPoints.length > 1) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        vZones.riverPoints.forEach((pt, idx) => {
+          const px = to2DX(pt.x);
+          const py = to2DY(pt.z);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = '#241f21';
+        ctx.lineWidth = 128;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 85, 0, 0.85)';
+        ctx.lineWidth = 102;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 36;
+        ctx.stroke();
+      }
+
+      // Photo-Faithful Craggy Basalt Magma Lakes, Calderas, Cooled Crust Plates & Boiling Lava Bubbles
+      const pulse = Math.sin(now * 0.008) * 6;
+      const renderCraterPool = (cx, cy, r, isMtn, idxSeed) => {
+        if (isMtn) {
           ctx.fillStyle = 'rgba(41, 34, 36, 0.55)';
-          ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 2.1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, r * 2.1, 0, Math.PI * 2); ctx.fill();
         }
-        const g = ctx.createRadialGradient(c.x, c.y, 12, c.x, c.y, c.r + pulse);
-        g.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
-        g.addColorStop(0.55, 'rgba(234, 88, 12, 0.62)');
-        g.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        // 1. Rugged dark charcoal volcanic rock crater wall rim
+        ctx.fillStyle = '#211d1f';
+        ctx.beginPath();
+        const wallSteps = 16;
+        for (let w = 0; w < wallSteps; w++) {
+          const ang = (w / wallSteps) * Math.PI * 2;
+          const jag = r * (1.06 + Math.sin(w * 2.7 + idxSeed) * 0.08);
+          const wx = cx + Math.cos(ang) * jag;
+          const wy = cy + Math.sin(ang) * jag;
+          if (w === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Incandescent blazing molten lava base & bright orange/yellow edge
+        const g = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r + pulse);
+        g.addColorStop(0.0, '#b91c00');
+        g.addColorStop(0.62, '#ff4d00');
+        g.addColorStop(0.88, '#ff9900');
+        g.addColorStop(1.0, '#ffe46b');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(c.x, c.y, c.r + pulse, 0, Math.PI * 2); ctx.fill();
-      });
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+
+        // 3. Dark cooled basalt crust islands floating over glowing cracks
+        ctx.fillStyle = '#282124';
+        ctx.strokeStyle = 'rgba(255, 136, 0, 0.8)';
+        ctx.lineWidth = 2;
+        for (let isl = 0; isl < 5; isl++) {
+          const ang = (isl / 5) * Math.PI * 2 + idxSeed * 0.7;
+          const dist = (isl === 0) ? r * 0.14 : r * 0.48;
+          const ix = cx + Math.cos(ang) * dist;
+          const iy = cy + Math.sin(ang) * dist;
+          const ir = r * (isl === 0 ? 0.34 : 0.22);
+          ctx.beginPath();
+          ctx.ellipse(ix, iy, ir, ir * 0.72, ang * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 4. Boiling yellow-white molten lava bubbles & ripple rings
+        for (let b = 0; b < 3; b++) {
+          const bPhase = ((now * 0.0012 + b * 0.33 + idxSeed * 0.19) % 1.0);
+          const bAng = b * 2.1 + idxSeed;
+          const bx = cx + Math.cos(bAng) * (r * 0.46);
+          const by = cy + Math.sin(bAng) * (r * 0.46);
+          ctx.strokeStyle = 'rgba(255, 224, 102, ' + (0.75 * (1 - bPhase)).toFixed(2) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bx, by, 6 + bPhase * 18, 0, Math.PI * 2);
+          ctx.stroke();
+          if (bPhase < 0.78) {
+            ctx.fillStyle = '#fff5b3';
+            ctx.beginPath();
+            ctx.arc(bx, by, 4 + bPhase * 7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      };
+
+      if (vZones) {
+        vZones.calderas.forEach((c, idx) => renderCraterPool(to2DX(c.x), to2DY(c.z), c.r * 10, true, idx + 1));
+        vZones.pools.forEach((p, idx) => renderCraterPool(to2DX(p.x), to2DY(p.z), p.r * 10, false, idx + 10));
+      }
 
       // Natural Arched Basalt Rock Bridge Over Lower-Right Magma Lake
       const ax = aw * 0.66;
