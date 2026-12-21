@@ -1471,50 +1471,32 @@ class Game3DEngine {
         ctx.fillRect(vx, vy, 3, 3);
       }
 
-      // 3. Glowing Molten Lava Fissure Rivers
-      function drawLavaFissure(startX, startY, length, width) {
-        let cx = startX;
-        let cy = startY;
-        const steps = 9 + Math.floor(Math.random() * 8);
-
-        // Outer fiery heat aura
+      // 3. Dark rugged basalt rock fractures & ash patches (no small scattered lava puddles!)
+      for (let i = 0; i < 40; i++) {
+        let cx = Math.random() * 2048;
+        let cy = Math.random() * 2048;
         ctx.beginPath();
         ctx.moveTo(cx, cy);
-        for (let s = 0; s < steps; s++) {
-          cx += (Math.random() - 0.5) * 55;
-          cy += (Math.random() - 0.5) * 55;
+        for (let s = 0; s < 7; s++) {
+          cx += (Math.random() - 0.5) * 60;
+          cy += (Math.random() - 0.5) * 60;
           ctx.lineTo(cx, cy);
         }
-        ctx.strokeStyle = '#b91c1c';
-        ctx.lineWidth = width * 2.8;
+        ctx.strokeStyle = '#0c0b0d';
+        ctx.lineWidth = 4.5;
         ctx.stroke();
-
-        // Mid blazing magma
-        ctx.strokeStyle = '#ea580c';
-        ctx.lineWidth = width * 1.6;
+        ctx.strokeStyle = 'rgba(72, 66, 68, 0.35)';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
-
-        // White-hot molten core
-        ctx.strokeStyle = '#fef08a';
-        ctx.shadowColor = '#ff4400';
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = width * 0.7;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
       }
 
-      for (let i = 0; i < 35; i++) {
-        drawLavaFissure(Math.random() * 2048, Math.random() * 2048, 160, 4.5);
-      }
-
-      // 4. Blazing Ember Sparks & Magma Droplets
-      const emberColors = ['#ff2200', '#ff6600', '#ffcc00', '#ffffff'];
-      for (let i = 0; i < 650; i++) {
+      // 4. Volcanic mineral ash & basalt gravel specks
+      for (let i = 0; i < 450; i++) {
         const ex = Math.random() * 2048;
         const ey = Math.random() * 2048;
-        ctx.fillStyle = emberColors[Math.floor(Math.random() * emberColors.length)];
+        ctx.fillStyle = (i % 4 === 0) ? 'rgba(92, 82, 56, 0.45)' : 'rgba(54, 48, 52, 0.65)';
         ctx.beginPath();
-        ctx.arc(ex, ey, 1.5 + Math.random() * 3, 0, Math.PI * 2);
+        ctx.arc(ex, ey, 2 + Math.random() * 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -2930,27 +2912,27 @@ class Game3DEngine {
       }
     });
 
-    // 2. Sunken Molten Magma Lakes with Craggy Basalt Crater Rim, Cooled Crust Plates & Boiling Lava Bubbles (matching photo!)
+    // 2. STRICTLY LARGE Sunken Molten Magma Lakes with Craggy Basalt Crater Rim, Cooled Crust Plates & Boiling Lava Bubbles
     const zones = (typeof getVolcanicLavaZones === 'function')
       ? getVolcanicLavaZones(this.arenaWidth, this.arenaHeight, this.worldScale)
       : {
           pools: [
-            { x: -halfW * 0.18, z: -halfH * 0.16, r: halfW * 0.11 },
-            { x: halfW * 0.34, z: halfH * 0.42, r: halfW * 0.185 },
-            { x: -halfW * 0.52, z: halfH * 0.34, r: halfW * 0.125 }
+            { x: -halfW * 0.26, z: -halfH * 0.28, r: halfW * 0.19 },
+            { x: halfW * 0.36, z: halfH * 0.38, r: halfW * 0.24 },
+            { x: -halfW * 0.50, z: halfH * 0.28, r: halfW * 0.20 }
           ],
           riverPoints: []
         };
 
-    const rimBoulderGeo = new THREE.DodecahedronGeometry(2.6, 0);
-    const bubbleDomeGeo = new THREE.SphereGeometry(1.4, 8, 6);
-    const bubbleRingGeo = new THREE.RingGeometry(1.2, 2.2, 16);
+    const rimBoulderGeo = new THREE.DodecahedronGeometry(3.4, 0);
+    const bubbleDomeGeo = new THREE.SphereGeometry(1.9, 8, 6);
+    const bubbleRingGeo = new THREE.RingGeometry(1.6, 2.9, 18);
 
     zones.pools.forEach((p, pIdx) => {
       const surfaceY = 0.42;
 
       // Crusted molten magma pool disc
-      const lake = new THREE.Mesh(new THREE.CircleGeometry(p.r, this.isMobile ? 18 : 28), craterPoolMat);
+      const lake = new THREE.Mesh(new THREE.CircleGeometry(p.r, this.isMobile ? 22 : 32), craterPoolMat);
       lake.rotation.x = -Math.PI / 2;
       lake.rotation.z = pIdx * 1.1;
       lake.position.set(p.x, surfaceY, p.z);
@@ -2958,26 +2940,26 @@ class Game3DEngine {
       this.envDecorGroup.add(lake);
 
       // Jagged dark charcoal basalt crater wall stones + sulfur-stained rim rocks around circumference
-      const rimCount = this.isMobile ? 14 : 24;
+      const rimCount = this.isMobile ? 18 : 30;
       for (let rIdx = 0; rIdx < rimCount; rIdx++) {
         const ang = (rIdx / rimCount) * Math.PI * 2 + (pIdx * 0.3);
         const rx = p.x + Math.cos(ang) * (p.r * 0.99);
         const rz = p.z + Math.sin(ang) * (p.r * 0.99);
         // Leave clear stone bridge approach on East lake arch axis
-        if (pIdx === 1 && Math.abs(rz - halfH * 0.36) < 6.0) continue;
+        if (pIdx === 1 && Math.abs(rz - halfH * 0.36) < 6.5) continue;
         const useSulfur = (rIdx % 7 === 0);
         const boulder = new THREE.Mesh(rimBoulderGeo, useSulfur ? sulfurMat : lavaWallMat);
-        const scX = 0.95 + (rIdx % 3) * 0.42;
-        const scY = 0.65 + (rIdx % 4) * 0.32;
-        const scZ = 0.95 + ((rIdx + 1) % 3) * 0.40;
+        const scX = 1.05 + (rIdx % 3) * 0.45;
+        const scY = 0.72 + (rIdx % 4) * 0.35;
+        const scZ = 1.05 + ((rIdx + 1) % 3) * 0.42;
         boulder.scale.set(scX, scY, scZ);
-        boulder.position.set(rx, surfaceY + scY * 0.6, rz);
+        boulder.position.set(rx, surfaceY + scY * 0.7, rz);
         boulder.rotation.set(rIdx * 0.6, ang, rIdx * 0.4);
         this.envDecorGroup.add(boulder);
       }
 
-      // 3-5 Animated Boiling Molten Lava Domes + Splashes + Concentric Ripples
-      const bCount = this.isMobile ? 3 : 5;
+      // 4-6 Animated Boiling Molten Lava Domes + Splashes + Concentric Ripples
+      const bCount = this.isMobile ? 4 : 6;
       for (let b = 0; b < bCount; b++) {
         const ang = (b / bCount) * Math.PI * 2 + pIdx * 0.8;
         const dist = p.r * (0.28 + (b % 3) * 0.18);
@@ -2985,19 +2967,19 @@ class Game3DEngine {
         const bz = p.z + Math.sin(ang) * dist;
 
         const bDome = new THREE.Mesh(bubbleDomeGeo, bubbleMat);
-        bDome.position.set(bx, surfaceY + 0.1, bz);
+        bDome.position.set(bx, surfaceY + 0.12, bz);
         this.envDecorGroup.add(bDome);
 
         const bRing = new THREE.Mesh(bubbleRingGeo, this.matCache.volcanicSpark);
         bRing.rotation.x = -Math.PI / 2;
-        bRing.position.set(bx, surfaceY + 0.14, bz);
+        bRing.position.set(bx, surfaceY + 0.16, bz);
         this.envDecorGroup.add(bRing);
 
         this.volcanicBubbles.push({
           dome: bDome,
           ring: bRing,
           baseX: bx,
-          baseY: surfaceY + 0.08,
+          baseY: surfaceY + 0.10,
           baseZ: bz,
           phase: (b / bCount) + pIdx * 0.31,
           speed: 0.42 + (b % 3) * 0.12
@@ -3005,45 +2987,17 @@ class Game3DEngine {
       }
 
       // Soft heat-haze steam drifting off the crater edge (like photo top-right rim!)
-      const stCount = this.isMobile ? 2 : 4;
+      const stCount = this.isMobile ? 3 : 5;
       for (let st = 0; st < stCount; st++) {
         const ang = (st / stCount) * Math.PI * 2 + 0.4;
-        const sx = p.x + Math.cos(ang) * (p.r * 0.72);
-        const sz = p.z + Math.sin(ang) * (p.r * 0.72);
-        const stMesh = new THREE.Mesh(new THREE.SphereGeometry(2.6 + (st % 2) * 1.2, 6, 6), steamMat);
-        stMesh.position.set(sx, surfaceY + 1.5, sz);
-        stMesh.userData = { baseX: sx, baseY: surfaceY + 1.2, baseZ: sz, phase: st / stCount + pIdx * 0.2 };
+        const sx = p.x + Math.cos(ang) * (p.r * 0.75);
+        const sz = p.z + Math.sin(ang) * (p.r * 0.75);
+        const stMesh = new THREE.Mesh(new THREE.SphereGeometry(3.2 + (st % 2) * 1.4, 6, 6), steamMat);
+        stMesh.position.set(sx, surfaceY + 1.6, sz);
+        stMesh.userData = { baseX: sx, baseY: surfaceY + 1.4, baseZ: sz, phase: st / stCount + pIdx * 0.2 };
         this.envDecorGroup.add(stMesh);
         this.volcanicRimSteam.push(stMesh);
       }
-    });
-
-    // Winding Glowing Lava River (synced 1:1 with getVolcanicLavaZones riverPoints!)
-    const rp = zones.riverPoints || [];
-    for (let i = 0; i < rp.length - 1; i++) {
-      const a = rp[i];
-      const b = rp[i + 1];
-      const segLen = Math.hypot(b.x - a.x, b.z - a.z) + 2.5;
-      const midX = (a.x + b.x) * 0.5;
-      const midZ = (a.z + b.z) * 0.5;
-      const riverGeo = new THREE.PlaneGeometry(10.2, segLen);
-      riverGeo.rotateX(-Math.PI / 2);
-      const seg = new THREE.Mesh(riverGeo, craterPoolMat);
-      seg.position.set(midX, Math.max(0.34, gY(midX, midZ) + 0.22), midZ);
-      seg.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
-      seg.renderOrder = 10;
-      this.envDecorGroup.add(seg);
-    }
-
-    // Cascading Lava Falls Pouring Off Grand Volcano & Front Rim Cliffs
-    [
-      { x: -halfW * 0.16, z: -halfH * 0.22, w: 9, h: 14 },
-      { x: -halfW * 0.56, z: halfH * 0.16, w: 8, h: 11 }
-    ].forEach((lf) => {
-      const baseY = Math.max(-0.4, gY(lf.x, lf.z) - 0.8);
-      const lSheet = new THREE.Mesh(new THREE.PlaneGeometry(lf.w, lf.h), magma);
-      lSheet.position.set(lf.x, baseY + lf.h * 0.5, lf.z);
-      this.envDecorGroup.add(lSheet);
     });
 
     // 3. Natural Curved Basalt Stone Arch Bridge Over Lower-Right Magma Lake (Walkable!)
