@@ -743,11 +743,14 @@ class Game3DEngine {
     // 1. Arena Floor (Massive Battlefield or Displaced 3D Sanctuary Heightmap)
     const floorGeo = this.buildFloorGeometryForTheme(this.currentThemeId, halfW, halfH);
     const initialTex = this.getOrCreateFloorTexture(this.currentThemeId);
+    const initialBump = this.getOrCreateFloorBumpTexture(this.currentThemeId);
     const floorMat = new THREE.MeshStandardMaterial({
       map: initialTex,
+      bumpMap: initialBump,
+      bumpScale: initialBump ? (this.currentThemeId === 'orbital_station' ? 0.72 : (this.currentThemeId === 'ruined_city' ? 0.92 : 0.85)) : 0,
       color: 0xffffff,
-      metalness: 0.1,
-      roughness: 0.8,
+      metalness: this.currentThemeId === 'orbital_station' ? 0.68 : (this.currentThemeId === 'ruined_city' ? 0.18 : 0.06),
+      roughness: this.currentThemeId === 'orbital_station' ? 0.34 : (this.currentThemeId === 'ruined_city' ? 0.72 : 0.86),
       emissive: 0x0a140d,
       emissiveIntensity: 0.2,
       vertexColors: (this.currentThemeId === 'nature_grass' || this.currentThemeId === 'ruined_city' || this.currentThemeId === 'orbital_station' || this.currentThemeId === 'volcanic_foundry')
@@ -940,27 +943,36 @@ class Game3DEngine {
     };
 
     if (themeId === 'nature_grass') {
-      // Living Grassland Sanctuary (512 on mobile, 2048 on desktop)
+      // Photorealistic Living Grassland Sanctuary (Layered Moss, Humus, Granite Outcrops & Pebble Trails)
       const { canvas, ctx } = createScaledTexCanvas();
 
-      // 1. Lush multi-tone emerald gradient
+      // 1. Rich multi-tone natural forest meadow base
       const grad = ctx.createLinearGradient(0, 0, 2048, 2048);
-      grad.addColorStop(0.0, '#2e7d32');
-      grad.addColorStop(0.25, '#1b5e20');
-      grad.addColorStop(0.5, '#388e3c');
-      grad.addColorStop(0.75, '#256e1b');
-      grad.addColorStop(1.0, '#1e5e20');
+      grad.addColorStop(0.0, '#2b6a27');
+      grad.addColorStop(0.25, '#194d1d');
+      grad.addColorStop(0.5, '#347c2d');
+      grad.addColorStop(0.75, '#215c1b');
+      grad.addColorStop(1.0, '#184b1c');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 2048, 2048);
 
-      // 2. Rich humus soil & moss loam patches
-      for (let i = 0; i < 90; i++) {
+      // 2. Organic forest floor biomes: damp humus loam, sunlit olive clover, pine needle litter
+      for (let i = 0; i < 160; i++) {
         const px = Math.random() * 2048;
         const py = Math.random() * 2048;
-        const pr = 50 + Math.random() * 110;
+        const pr = 36 + Math.random() * 115;
         const sGrad = ctx.createRadialGradient(px, py, 0, px, py, pr);
-        sGrad.addColorStop(0, 'rgba(42, 28, 14, 0.40)');
-        sGrad.addColorStop(0.5, 'rgba(18, 52, 16, 0.25)');
+        const typeRoll = i % 3;
+        if (typeRoll === 0) {
+          sGrad.addColorStop(0, 'rgba(54, 38, 22, 0.52)');
+          sGrad.addColorStop(0.55, 'rgba(34, 46, 20, 0.28)');
+        } else if (typeRoll === 1) {
+          sGrad.addColorStop(0, 'rgba(92, 148, 52, 0.34)');
+          sGrad.addColorStop(0.55, 'rgba(42, 92, 34, 0.18)');
+        } else {
+          sGrad.addColorStop(0, 'rgba(20, 44, 18, 0.44)');
+          sGrad.addColorStop(0.6, 'rgba(28, 62, 22, 0.22)');
+        }
         sGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = sGrad;
         ctx.beginPath();
@@ -968,16 +980,35 @@ class Game3DEngine {
         ctx.fill();
       }
 
-      // 3. Natural grass blades (Scaled for fast mobile generation)
-      const bladeColors = ['#43b929', '#5ce03f', '#2e8b1d', '#72ef52', '#1e6616', '#3cb043', '#86efac', '#a7f3d0'];
-      ctx.lineWidth = this.isMobile ? 3.0 : 1.8;
+      // 3. Natural granite rock scree & mossy slate patches along terrain ridges
+      for (let r = 0; r < 110; r++) {
+        const rx = Math.random() * 2048;
+        const ry = Math.random() * 2048;
+        const rw = 10 + Math.random() * 28;
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(Math.random() * Math.PI);
+        ctx.fillStyle = r % 2 === 0 ? 'rgba(96, 102, 108, 0.48)' : 'rgba(72, 78, 82, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rw, rw * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(74, 130, 56, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(-rw * 0.2, -rw * 0.12, rw * 0.55, rw * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. Dense layered grass blades + shaded grass root bases
+      const bladeColors = ['#47a832', '#5ed142', '#287a1d', '#7ae658', '#1d5715', '#3ea342', '#86efac', '#366e24'];
+      ctx.lineWidth = this.isMobile ? 2.6 : 1.5;
       ctx.lineCap = 'round';
-      const natureBladeCount = this.isMobile ? 2000 : 24000;
+      const natureBladeCount = this.isMobile ? 2600 : 32000;
       for (let i = 0; i < natureBladeCount; i++) {
         const bx = Math.random() * 2048;
         const by = Math.random() * 2048;
-        const blen = 8 + Math.random() * 18;
-        const bAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.8;
+        const blen = 7 + Math.random() * 17;
+        const bAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
         ctx.strokeStyle = bladeColors[Math.floor(Math.random() * bladeColors.length)];
         ctx.beginPath();
         ctx.moveTo(bx, by);
@@ -985,43 +1016,57 @@ class Game3DEngine {
         ctx.stroke();
       }
 
-      // 4. Wildflower clusters (buttercups, daisies, forget-me-nots)
+      // 5. Detailed wildflower clusters (tiny petals + dark leaf rosettes)
       const flowerColors = ['#ffe600', '#ffffff', '#70d6ff', '#ff99c8', '#e7c6ff', '#fde047'];
-      for (let i = 0; i < 600; i++) {
+      for (let i = 0; i < 720; i++) {
         const fx = Math.random() * 2048;
         const fy = Math.random() * 2048;
+        ctx.fillStyle = 'rgba(20, 60, 18, 0.7)';
+        ctx.beginPath(); ctx.arc(fx, fy + 1.5, 3.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = flowerColors[Math.floor(Math.random() * flowerColors.length)];
-        ctx.beginPath();
-        ctx.arc(fx, fy, 2.2 + Math.random() * 2.8, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(fx, fy, 1.9 + Math.random() * 2.2, 0, Math.PI * 2); ctx.fill();
       }
 
-      // 5. River pebbles & clover patches
-      ctx.fillStyle = 'rgba(120, 130, 120, 0.55)';
-      for (let i = 0; i < 220; i++) {
-        const rx = Math.random() * 2048;
-        const ry = Math.random() * 2048;
+      // 6. Photorealistic Winding Earth & Cobblestone Sanctuary Footpaths (Verge -> Packed Loam -> Wheel Ruts -> Stepping Stones)
+      const traceSanctuaryTrails = () => {
         ctx.beginPath();
-        ctx.ellipse(rx, ry, 3.5 + Math.random() * 4, 2.5 + Math.random() * 3, Math.random() * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 6. Winding Sanctuary Dirt Footpaths (1:1 world alignment across island trails)
+        ctx.moveTo(2048 * 0.19, 2048 * 0.24);
+        ctx.quadraticCurveTo(2048 * 0.36, 2048 * 0.39, 2048 * 0.50, 2048 * 0.50);
+        ctx.quadraticCurveTo(2048 * 0.66, 2048 * 0.55, 2048 * 0.77, 2048 * 0.54);
+        ctx.moveTo(2048 * 0.68, 2048 * 0.25);
+        ctx.quadraticCurveTo(2048 * 0.60, 2048 * 0.40, 2048 * 0.50, 2048 * 0.50);
+        ctx.moveTo(2048 * 0.50, 2048 * 0.50);
+        ctx.quadraticCurveTo(2048 * 0.58, 2048 * 0.72, 2048 * 0.68, 2048 * 0.78);
+      };
       ctx.save();
-      ctx.strokeStyle = 'rgba(196, 152, 98, 0.72)';
-      ctx.lineWidth = 42;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(2048 * 0.19, 2048 * 0.24);
-      ctx.quadraticCurveTo(2048 * 0.36, 2048 * 0.39, 2048 * 0.50, 2048 * 0.50);
-      ctx.quadraticCurveTo(2048 * 0.66, 2048 * 0.55, 2048 * 0.77, 2048 * 0.54);
-      ctx.moveTo(2048 * 0.68, 2048 * 0.25);
-      ctx.quadraticCurveTo(2048 * 0.60, 2048 * 0.40, 2048 * 0.50, 2048 * 0.50);
-      ctx.moveTo(2048 * 0.50, 2048 * 0.50);
-      ctx.quadraticCurveTo(2048 * 0.58, 2048 * 0.72, 2048 * 0.68, 2048 * 0.78);
+      // Outer damp earth verge
+      traceSanctuaryTrails();
+      ctx.strokeStyle = 'rgba(66, 46, 28, 0.78)';
+      ctx.lineWidth = 54;
+      ctx.stroke();
+      // Main compacted golden-ochre soil bed
+      traceSanctuaryTrails();
+      ctx.strokeStyle = 'rgba(154, 114, 70, 0.88)';
+      ctx.lineWidth = 38;
+      ctx.stroke();
+      // Sun-bleached center trail wear highlight
+      traceSanctuaryTrails();
+      ctx.strokeStyle = 'rgba(196, 158, 112, 0.55)';
+      ctx.lineWidth = 18;
       ctx.stroke();
       ctx.restore();
+
+      // Embedded gravel & flat river pebbles scattered naturally across floor & trails
+      for (let i = 0; i < 420; i++) {
+        const rx = Math.random() * 2048;
+        const ry = Math.random() * 2048;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(148, 144, 136, 0.65)' : 'rgba(98, 92, 84, 0.58)';
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, 2.5 + Math.random() * 4.5, 1.8 + Math.random() * 3, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       return finalize4KTexture(canvas, 1, 1);
     }
@@ -1085,44 +1130,73 @@ class Game3DEngine {
     }
 
     if (themeId === 'ruined_city') {
-      // Cracked Asphalt Warzone
+      // Photorealistic Cracked Warzone Concrete, Asphalt Avenues, Puddles & Neon Fissures
       const { canvas, ctx } = createScaledTexCanvas();
 
-      // 1. Dark weathered concrete asphalt base
-      ctx.fillStyle = '#1e1f24';
+      // 1. Weathered Urban Concrete & Tarmac Asphalt Base
+      ctx.fillStyle = '#1b1d23';
       ctx.fillRect(0, 0, 2048, 2048);
 
-      // 2. Concrete aggregate noise
-      const noiseCount = this.isMobile ? 1500 : 18000;
+      // Concrete Sidewalk Blocks & Urban Expansion Joint Grid
+      ctx.strokeStyle = 'rgba(10, 12, 16, 0.72)';
+      ctx.lineWidth = 3;
+      for (let g = 0; g <= 2048; g += 256) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 2048); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(2048, g); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(130, 138, 150, 0.14)';
+      ctx.lineWidth = 1.5;
+      for (let g = 128; g < 2048; g += 256) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 2048); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(2048, g); ctx.stroke();
+      }
+
+      // 2. Fine Asphalt Mineral Aggregate Grain & Oil Wear Stains
+      const noiseCount = this.isMobile ? 2000 : 26000;
       for (let i = 0; i < noiseCount; i++) {
         const nx = Math.random() * 2048;
         const ny = Math.random() * 2048;
-        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.12)';
-        ctx.fillRect(nx, ny, 2.5, 2.5);
+        ctx.fillStyle = Math.random() > 0.45 ? 'rgba(255, 255, 255, 0.065)' : 'rgba(0, 0, 0, 0.18)';
+        ctx.fillRect(nx, ny, 2.4, 2.4);
       }
 
-      // 3. Worn yellow hazard dashed highway road lanes
-      ctx.strokeStyle = 'rgba(245, 166, 35, 0.70)';
-      ctx.lineWidth = 11;
-      ctx.setLineDash([85, 45]);
+      // Asphalt Highway Strips + Crosswalks + Tire Skid Marks
+      ctx.fillStyle = 'rgba(14, 16, 22, 0.62)';
+      ctx.fillRect(0, 560, 2048, 160);
+      ctx.fillRect(0, 1328, 2048, 160);
+      ctx.fillRect(940, 0, 168, 2048);
+
+      ctx.strokeStyle = 'rgba(245, 166, 35, 0.72)';
+      ctx.lineWidth = 9;
+      ctx.setLineDash([78, 42]);
       ctx.beginPath();
-      ctx.moveTo(0, 640);
-      ctx.lineTo(2048, 640);
-      ctx.moveTo(0, 1408);
-      ctx.lineTo(2048, 1408);
+      ctx.moveTo(0, 640); ctx.lineTo(2048, 640);
+      ctx.moveTo(0, 1408); ctx.lineTo(2048, 1408);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.strokeStyle = 'rgba(220, 225, 235, 0.55)';
-      ctx.lineWidth = 7;
-      ctx.setLineDash([55, 60]);
-      ctx.beginPath();
-      ctx.moveTo(0, 1024);
-      ctx.lineTo(2048, 1024);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      // Faded Pedestrian Crosswalk Stripes near Plaza Intersection
+      ctx.fillStyle = 'rgba(215, 222, 232, 0.34)';
+      for (let cw = 955; cw <= 1095; cw += 24) {
+        ctx.fillRect(cw, 568, 14, 48);
+        ctx.fillRect(cw, 1432, 14, 48);
+      }
 
-      // 4. Branching deep asphalt fractures & fissures
+      // 3. Rainwater Puddles Reflecting Faint Cyan/Pink Neon Sheen
+      for (let p = 0; p < 24; p++) {
+        const px = Math.random() * 2048;
+        const py = Math.random() * 2048;
+        const rx = 28 + Math.random() * 68;
+        const ry = 18 + Math.random() * 44;
+        const pGrad = ctx.createRadialGradient(px, py, 4, px, py, rx);
+        pGrad.addColorStop(0, p % 2 === 0 ? 'rgba(14, 52, 74, 0.75)' : 'rgba(54, 18, 52, 0.72)');
+        pGrad.addColorStop(0.7, 'rgba(10, 16, 28, 0.65)');
+        pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = pGrad;
+        ctx.beginPath(); ctx.ellipse(px, py, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 4. Deep Branching Concrete Fractures & Pale Bevel Edges
       function drawBranchingCrack(startX, startY, length, depth) {
         if (depth <= 0) return;
         let cx = startX;
@@ -1138,46 +1212,42 @@ class Game3DEngine {
             drawBranchingCrack(cx, cy, length * 0.6, depth - 1);
           }
         }
-        ctx.strokeStyle = '#08080a';
-        ctx.lineWidth = depth * 2.2;
+        ctx.strokeStyle = '#07080b';
+        ctx.lineWidth = depth * 2.5;
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(140, 145, 155, 0.40)';
-        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = 'rgba(165, 175, 190, 0.36)';
+        ctx.lineWidth = 1.1;
         ctx.stroke();
       }
-
-      for (let i = 0; i < 45; i++) {
-        drawBranchingCrack(Math.random() * 2048, Math.random() * 2048, 140, 3);
+      for (let i = 0; i < 65; i++) {
+        drawBranchingCrack(Math.random() * 2048, Math.random() * 2048, 150, 3);
       }
 
-      // 5. Blast crater scorch marks
-      for (let i = 0; i < 28; i++) {
+      // 5. Blast Crater Soot Marks & Shattered Slab Rubble
+      for (let i = 0; i < 34; i++) {
         const crx = Math.random() * 2048;
         const cry = Math.random() * 2048;
-        const crRadius = 50 + Math.random() * 110;
+        const crRadius = 46 + Math.random() * 110;
         const cGrad = ctx.createRadialGradient(crx, cry, 0, crx, cry, crRadius);
-        cGrad.addColorStop(0, 'rgba(10, 8, 6, 0.95)');
-        cGrad.addColorStop(0.35, 'rgba(30, 20, 16, 0.68)');
-        cGrad.addColorStop(0.75, 'rgba(48, 40, 36, 0.28)');
+        cGrad.addColorStop(0, 'rgba(6, 5, 5, 0.96)');
+        cGrad.addColorStop(0.38, 'rgba(28, 22, 18, 0.72)');
+        cGrad.addColorStop(0.75, 'rgba(54, 46, 42, 0.32)');
         cGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = cGrad;
-        ctx.beginPath();
-        ctx.arc(crx, cry, crRadius, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(crx, cry, crRadius, 0, Math.PI * 2); ctx.fill();
       }
 
-      // 6. Concrete rubble debris & exposed rebar specks
-      for (let i = 0; i < 1500; i++) {
+      for (let i = 0; i < 1800; i++) {
         const rx = Math.random() * 2048;
         const ry = Math.random() * 2048;
-        ctx.fillStyle = Math.random() > 0.4 ? '#4a4d53' : '#71757e';
-        ctx.fillRect(rx, ry, 3 + Math.random() * 6, 3 + Math.random() * 6);
+        ctx.fillStyle = i % 5 === 0 ? 'rgba(62, 92, 42, 0.55)' : (Math.random() > 0.4 ? '#4a4e57' : '#737985');
+        ctx.fillRect(rx, ry, 2.5 + Math.random() * 6, 2.5 + Math.random() * 5.5);
       }
 
-      // 7. Glowing Neon Cyber Road Strips & Flooded Circuit Fissures (for Neon Ruined City)
+      // 6. Glowing Encased Cyber Road Strips & Subterranean Neon Fissures
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.75)';
-      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+      ctx.lineWidth = 18;
       ctx.beginPath();
       ctx.moveTo(2048 * 0.19, 2048 * 0.24);
       ctx.quadraticCurveTo(2048 * 0.36, 2048 * 0.39, 2048 * 0.50, 2048 * 0.50);
@@ -1186,7 +1256,11 @@ class Game3DEngine {
       ctx.quadraticCurveTo(2048 * 0.60, 2048 * 0.40, 2048 * 0.50, 2048 * 0.50);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255, 0, 127, 0.65)';
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.85)';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 0, 127, 0.75)';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(2048 * 0.50, 2048 * 0.50);
@@ -1278,52 +1352,103 @@ class Game3DEngine {
     }
 
     if (themeId === 'orbital_station') {
-      // Deep Space Orbital Titanium Hull
+      // Photorealistic Brushed Aerospace Titanium Hull, Deck Grating, Rivets & Slotted Plasma Conduits
       const { canvas, ctx } = createScaledTexCanvas();
 
-      // 1. Deep titanium alloy platform base
-      ctx.fillStyle = '#100d1e';
+      // 1. Deep Aerospace Gunmetal Titanium Base + Directional Brushed Steel Grain
+      const hullGrad = ctx.createLinearGradient(0, 0, 2048, 2048);
+      hullGrad.addColorStop(0.0, '#161b28');
+      hullGrad.addColorStop(0.5, '#1d2436');
+      hullGrad.addColorStop(1.0, '#121622');
+      ctx.fillStyle = hullGrad;
       ctx.fillRect(0, 0, 2048, 2048);
 
-      // 2. Titanium Hull Plates (256x256 large industrial tiles)
-      ctx.strokeStyle = '#2d2448';
-      ctx.lineWidth = 4.0;
-      for (let p = 0; p <= 2048; p += 256) {
-        ctx.beginPath();
-        ctx.moveTo(p, 0); ctx.lineTo(p, 2048);
-        ctx.moveTo(0, p); ctx.lineTo(2048, p);
-        ctx.stroke();
+      const grainCount = this.isMobile ? 800 : 4500;
+      for (let g = 0; g < grainCount; g++) {
+        const gx = Math.random() * 2048;
+        const gy = Math.random() * 2048;
+        ctx.fillStyle = g % 2 === 0 ? 'rgba(148, 163, 184, 0.045)' : 'rgba(4, 6, 12, 0.14)';
+        ctx.fillRect(gx, gy, 28 + Math.random() * 90, 2);
       }
 
-      // 3. Heavy Titanium Fastener Rivets
-      ctx.fillStyle = '#6b5b95';
-      for (let rx = 16; rx < 2048; rx += 256) {
-        for (let ry = 16; ry < 2048; ry += 256) {
-          ctx.beginPath(); ctx.arc(rx, ry, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(rx + 224, ry, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(rx, ry + 224, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(rx + 224, ry + 224, 3.5, 0, Math.PI * 2); ctx.fill();
+      // 2. Interlocking Armor Deck Plates (256x256) with Alternating Metallic Tone + Double Bevel Seams
+      for (let py = 0; py < 2048; py += 256) {
+        for (let px = 0; px < 2048; px += 256) {
+          const isAlt = ((px + py) / 256) % 2 === 0;
+          ctx.fillStyle = isAlt ? 'rgba(30, 38, 56, 0.42)' : 'rgba(15, 20, 32, 0.42)';
+          ctx.fillRect(px + 6, py + 6, 244, 244);
+
+          // Industrial Anti-Slip Steel Grate Bay inside alternating plates
+          if (isAlt) {
+            ctx.fillStyle = '#090c14';
+            ctx.fillRect(px + 54, py + 54, 148, 148);
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+            ctx.lineWidth = 2;
+            for (let s = 64; s < 200; s += 16) {
+              ctx.beginPath();
+              ctx.moveTo(px + s, py + 58); ctx.lineTo(px + s, py + 198);
+              ctx.moveTo(px + 58, py + s); ctx.lineTo(px + 198, py + s);
+              ctx.stroke();
+            }
+          } else {
+            // Recessed Maintenance Hatch & Caution Corners
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 34, py + 34, 188, 188);
+          }
+
+          // Bright metallic top-left specular bevel & deep shadow groove
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 3, py + 3, 250, 250);
+          ctx.strokeStyle = '#05070c';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(px, py, 256, 256);
+
+          // Countersunk Titanium Rivets along corners
+          [20, 236].forEach(ox => {
+            [20, 236].forEach(oy => {
+              ctx.fillStyle = '#05070c';
+              ctx.beginPath(); ctx.arc(px + ox, py + oy, 5.5, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = '#8b9bb4';
+              ctx.beginPath(); ctx.arc(px + ox - 0.8, py + oy - 0.8, 3.6, 0, Math.PI * 2); ctx.fill();
+            });
+          });
         }
       }
 
-      // 4. Glowing Deep-Space Plasma Conduits (Purple & Violet)
-      ctx.strokeStyle = '#a855f7';
-      ctx.shadowColor = '#c084fc';
-      ctx.shadowBlur = 12;
-      ctx.lineWidth = 4.0;
-      ctx.beginPath();
-      ctx.moveTo(0, 512); ctx.lineTo(2048, 512);
-      ctx.moveTo(0, 1536); ctx.lineTo(2048, 1536);
-      ctx.moveTo(512, 0); ctx.lineTo(512, 2048);
-      ctx.moveTo(1536, 0); ctx.lineTo(1536, 2048);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      // 3. Encased Glowing Deep-Space Plasma Conduits with Protective Steel Grate Bars
+      const conduitCoords = [512, 1536];
+      conduitCoords.forEach((pos) => {
+        // Dark trench
+        ctx.fillStyle = '#06080f';
+        ctx.fillRect(0, pos - 14, 2048, 28);
+        ctx.fillRect(pos - 14, 0, 28, 2048);
 
-      // 5. Caution Hazard Stripes on Deck Edges
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
-      for (let y = 0; y < 2048; y += 40) {
-        ctx.fillRect(0, y, 24, 18);
-        ctx.fillRect(2024, y, 24, 18);
+        // Glowing Violet-Cyan Plasma Core inside trench
+        ctx.strokeStyle = '#c084fc';
+        ctx.shadowColor = '#a855f7';
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(0, pos); ctx.lineTo(2048, pos);
+        ctx.moveTo(pos, 0); ctx.lineTo(pos, 2048);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Protective cross-grille ribs over conduit
+        ctx.fillStyle = '#334155';
+        for (let b = 0; b < 2048; b += 48) {
+          ctx.fillRect(b, pos - 12, 10, 24);
+          ctx.fillRect(pos - 12, b, 24, 10);
+        }
+      });
+
+      // 4. Weathered Amber & Black Hazard Stripes + Docking Bay Chevrons
+      for (let y = 0; y < 2048; y += 44) {
+        ctx.fillStyle = (y % 88 === 0) ? 'rgba(250, 204, 21, 0.55)' : 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(6, y, 22, 24);
+        ctx.fillRect(2020, y, 22, 24);
       }
 
       return finalize4KTexture(canvas, 12, 7);
@@ -1409,6 +1534,127 @@ class Game3DEngine {
     });
     this.textureCache[themeId] = fallbackTex;
     return fallbackTex;
+  }
+
+  /**
+   * Procedural Grayscale Bump / Surface Relief Map for Ultra-Realistic 3D Ground Lighting
+   */
+  getOrCreateFloorBumpTexture(themeId) {
+    if (themeId !== 'orbital_station' && themeId !== 'nature_grass' && themeId !== 'ruined_city') {
+      return null;
+    }
+    if (!this.bumpCache) this.bumpCache = {};
+    if (this.bumpCache[themeId]) return this.bumpCache[themeId];
+
+    const size = this.isMobile ? 256 : 1024;
+    const scale = size / 1024;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    let repX = 1;
+    let repY = 1;
+
+    if (themeId === 'orbital_station') {
+      repX = 12;
+      repY = 7;
+      ctx.fillStyle = '#969696';
+      ctx.fillRect(0, 0, 1024, 1024);
+      // Recessed deck armor panel seams & anti-slip steel grate grooves
+      for (let py = 0; py < 1024; py += 128) {
+        for (let px = 0; px < 1024; px += 128) {
+          const isAlt = ((px + py) / 128) % 2 === 0;
+          ctx.strokeStyle = '#1a1a1a';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(px, py, 128, 128);
+          ctx.strokeStyle = '#e0e0e0';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(px + 2, py + 2, 124, 124);
+          if (isAlt) {
+            ctx.fillStyle = '#383838';
+            ctx.fillRect(px + 28, py + 28, 72, 72);
+            ctx.strokeStyle = '#b8b8b8';
+            ctx.lineWidth = 2;
+            for (let s = 34; s < 98; s += 8) {
+              ctx.beginPath();
+              ctx.moveTo(px + s, py + 30); ctx.lineTo(px + s, py + 98);
+              ctx.moveTo(px + 30, py + s); ctx.lineTo(px + 98, py + s);
+              ctx.stroke();
+            }
+          }
+          [10, 118].forEach(ox => {
+            [10, 118].forEach(oy => {
+              ctx.fillStyle = '#ededed';
+              ctx.beginPath(); ctx.arc(px + ox, py + oy, 3, 0, Math.PI * 2); ctx.fill();
+            });
+          });
+        }
+      }
+      // Deep plasma conduit floor trenches
+      [256, 768].forEach((pos) => {
+        ctx.fillStyle = '#121212';
+        ctx.fillRect(0, pos - 7, 1024, 14);
+        ctx.fillRect(pos - 7, 0, 14, 1024);
+      });
+    } else if (themeId === 'ruined_city') {
+      ctx.fillStyle = '#888888';
+      ctx.fillRect(0, 0, 1024, 1024);
+      // Concrete slab expansion grooves
+      ctx.strokeStyle = '#1e1e1e';
+      ctx.lineWidth = 2.5;
+      for (let g = 0; g <= 1024; g += 128) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 1024); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(1024, g); ctx.stroke();
+      }
+      // Aggregate grit & jagged cracks + craters
+      for (let i = 0; i < (this.isMobile ? 900 : 6000); i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#b2b2b2' : '#585858';
+        ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+      }
+      for (let c = 0; c < 42; c++) {
+        let cx = Math.random() * 1024;
+        let cy = Math.random() * 1024;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        for (let s = 0; s < 6; s++) {
+          cx += (Math.random() - 0.5) * 32;
+          cy += (Math.random() - 0.5) * 32;
+          ctx.lineTo(cx, cy);
+        }
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    } else {
+      // nature_grass organic turf grain + carved soil footpath ruts + pebble relief
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < (this.isMobile ? 900 : 7500); i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#ababab' : '#555555';
+        ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 2.5, 2.5);
+      }
+      // Carved soil footpath depression
+      ctx.strokeStyle = '#404040';
+      ctx.lineWidth = 24;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(1024 * 0.19, 1024 * 0.24);
+      ctx.quadraticCurveTo(1024 * 0.36, 1024 * 0.39, 1024 * 0.50, 1024 * 0.50);
+      ctx.quadraticCurveTo(1024 * 0.66, 1024 * 0.55, 1024 * 0.77, 1024 * 0.54);
+      ctx.moveTo(1024 * 0.68, 1024 * 0.25);
+      ctx.quadraticCurveTo(1024 * 0.60, 1024 * 0.40, 1024 * 0.50, 1024 * 0.50);
+      ctx.stroke();
+    }
+
+    const bump = new THREE.CanvasTexture(canvas);
+    bump.wrapS = THREE.RepeatWrapping;
+    bump.wrapT = THREE.RepeatWrapping;
+    bump.repeat.set(repX, repY);
+    bump.generateMipmaps = true;
+    bump.minFilter = THREE.LinearMipmapLinearFilter;
+    this.bumpCache[themeId] = bump;
+    return bump;
   }
 
   createTreeMesh(variation, index) {
@@ -2433,9 +2679,11 @@ class Game3DEngine {
 
     } else if (themeId === 'nature_grass') {
       this.buildDioramaScene(false, halfW, halfH);
+      this.buildGroundSurfaceDetails('nature_grass', halfW, halfH);
 
     } else if (themeId === 'ruined_city') {
       this.buildDioramaScene(true, halfW, halfH);
+      this.buildGroundSurfaceDetails('ruined_city', halfW, halfH);
 
       // Additional Warzone Props seated accurately on 3D slopes & hills
       const barrierGeo = new THREE.BoxGeometry(2.6, 0.95, 0.65);
@@ -2493,9 +2741,105 @@ class Game3DEngine {
 
     } else if (themeId === 'orbital_station') {
       this.buildOrbitalStationDiorama(halfW, halfH);
+      this.buildGroundSurfaceDetails('orbital_station', halfW, halfH);
 
     } else if (themeId === 'volcanic_foundry') {
       this.buildVolcanicDiorama(halfW, halfH);
+    }
+  }
+
+  /**
+   * Physical 3D Micro-Surface Ground Props for Nature Sanctuary, Ruined City, and Orbital Station:
+   * Stepping stones & grassy stone slabs; broken concrete plates, manhole covers & reflective puddles;
+   * recessed titanium deck grate pads & plasma floor conduit plates.
+   */
+  buildGroundSurfaceDetails(themeId, halfW, halfH) {
+    const getH = (wx, wz) => {
+      if (themeId === 'orbital_station' && typeof getOrbitalTerrainHeight3D === 'function') {
+        return getOrbitalTerrainHeight3D(wx, wz, halfW, halfH);
+      }
+      if ((themeId === 'nature_grass' || themeId === 'ruined_city') && typeof getSanctuaryTerrainHeight3D === 'function') {
+        return getSanctuaryTerrainHeight3D(wx, wz, halfW, halfH);
+      }
+      return 0;
+    };
+
+    if (themeId === 'nature_grass') {
+      const stoneMat = this.matCache.rockStone || this.matCache.sanctuaryCliff;
+      const mossMat = this.matCache.foliagePine || this.matCache.foliageEmerald;
+      const count = this.isMobile ? 20 : 48;
+      for (let i = 0; i < count; i++) {
+        const ang = i * 2.39996;
+        const rad = Math.sqrt((i + 0.5) / count) * 0.82;
+        const px = Math.cos(ang) * halfW * rad;
+        const pz = Math.sin(ang) * halfH * rad;
+        const py = getH(px, pz);
+        if (py < 0.25) continue; // skip lagoon basin water
+        const slab = new THREE.Mesh(new THREE.CylinderGeometry(1.4 + (i % 3) * 0.5, 1.8 + (i % 3) * 0.5, 0.35, 7), stoneMat);
+        slab.position.set(px, py + 0.08, pz);
+        slab.rotation.y = ang;
+        this.envDecorGroup.add(slab);
+
+        if (i % 2 === 0) {
+          const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(0.9 + (i % 3) * 0.25, 0), mossMat);
+          moss.scale.set(1.3, 0.45, 1.1);
+          moss.position.set(px + 1.1, py + 0.12, pz + 0.8);
+          this.envDecorGroup.add(moss);
+        }
+      }
+    } else if (themeId === 'ruined_city') {
+      const slabMat = this.matCache.concreteDark || this.matCache.concreteRuined;
+      const puddleMat = new THREE.MeshStandardMaterial({
+        color: 0x0a1c2a,
+        metalness: 0.92,
+        roughness: 0.08,
+        emissive: 0x004d66,
+        emissiveIntensity: 0.35,
+        transparent: true,
+        opacity: 0.85
+      });
+      const count = this.isMobile ? 16 : 36;
+      for (let i = 0; i < count; i++) {
+        const ang = i * 2.39996;
+        const rad = Math.sqrt((i + 0.5) / count) * 0.80;
+        const px = Math.cos(ang) * halfW * rad;
+        const pz = Math.sin(ang) * halfH * rad;
+        const py = getH(px, pz);
+        if (py < 0.25) continue;
+        if (i % 3 === 0) {
+          // Glossy shallow rainwater puddle reflecting cyan/pink neon sky
+          const pud = new THREE.Mesh(new THREE.CircleGeometry(3.2 + (i % 4) * 1.1, 12), puddleMat);
+          pud.rotation.x = -Math.PI / 2;
+          pud.position.set(px, py + 0.08, pz);
+          this.envDecorGroup.add(pud);
+        } else {
+          // Shattered concrete road slab & rebar chunk
+          const chunk = new THREE.Mesh(new THREE.BoxGeometry(2.8 + (i % 3), 0.36, 1.8 + (i % 2)), slabMat);
+          chunk.position.set(px, py + 0.12, pz);
+          chunk.rotation.set(0.06, ang, -0.05);
+          this.envDecorGroup.add(chunk);
+        }
+      }
+    } else if (themeId === 'orbital_station') {
+      const padFrameMat = this.matCache.steelBeam || this.matCache.metalDark;
+      const padGlowMat = this.getGlowMaterial('#a855f7');
+      const cyanGlowMat = this.getGlowMaterial('#38bdf8');
+      const count = this.isMobile ? 12 : 24;
+      for (let i = 0; i < count; i++) {
+        const ang = i * 2.39996;
+        const rad = Math.sqrt((i + 0.8) / count) * 0.78;
+        const px = Math.cos(ang) * halfW * rad;
+        const pz = Math.sin(ang) * halfH * rad;
+        const py = getH(px, pz);
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.28, 7.2), padFrameMat);
+        pad.position.set(px, py + 0.08, pz);
+        this.envDecorGroup.add(pad);
+
+        const trim = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.8, 8), i % 2 === 0 ? padGlowMat : cyanGlowMat);
+        trim.rotation.x = -Math.PI / 2;
+        trim.position.set(px, py + 0.24, pz);
+        this.envDecorGroup.add(trim);
+      }
     }
   }
 
@@ -3562,8 +3906,11 @@ class Game3DEngine {
       this.arenaFloor.geometry = this.buildFloorGeometryForTheme(currentTheme, halfW, halfH);
 
       const floorTex = this.getOrCreateFloorTexture(currentTheme);
+      const floorBump = this.getOrCreateFloorBumpTexture(currentTheme);
       if (this.arenaFloor.material) {
         this.arenaFloor.material.map = floorTex;
+        this.arenaFloor.material.bumpMap = floorBump;
+        this.arenaFloor.material.bumpScale = floorBump ? (currentTheme === 'orbital_station' ? 0.72 : (currentTheme === 'ruined_city' ? 0.92 : 0.85)) : 0;
         this.arenaFloor.material.vertexColors = (currentTheme === 'nature_grass' || currentTheme === 'ruined_city' || currentTheme === 'orbital_station' || currentTheme === 'volcanic_foundry');
         if (themeCfg) {
           const fColor = themeCfg.floorColor3D !== undefined ? themeCfg.floorColor3D : (themeCfg.floorColor || 0xffffff);
@@ -3573,8 +3920,10 @@ class Game3DEngine {
           this.arenaFloor.material.emissive.set(this.getColor(fEmissive));
 
           this.arenaFloor.material.emissiveIntensity = themeCfg.floorEmissiveIntensity !== undefined ? themeCfg.floorEmissiveIntensity : 0.2;
-          this.arenaFloor.material.roughness = themeCfg.roughness !== undefined ? themeCfg.roughness : (themeCfg.floorRoughness || 0.8);
-          this.arenaFloor.material.metalness = themeCfg.metalness !== undefined ? themeCfg.metalness : (themeCfg.floorMetalness || 0.1);
+          const defRough = currentTheme === 'orbital_station' ? 0.34 : (currentTheme === 'ruined_city' ? 0.72 : (themeCfg.roughness !== undefined ? themeCfg.roughness : (themeCfg.floorRoughness || 0.8)));
+          const defMetal = currentTheme === 'orbital_station' ? 0.68 : (currentTheme === 'ruined_city' ? 0.18 : (themeCfg.metalness !== undefined ? themeCfg.metalness : (themeCfg.floorMetalness || 0.1)));
+          this.arenaFloor.material.roughness = defRough;
+          this.arenaFloor.material.metalness = defMetal;
         }
         this.arenaFloor.material.needsUpdate = true;
       }

@@ -4425,15 +4425,38 @@ class GameEngine {
       const aw = this.arenaWidth;
       const ah = this.arenaHeight;
 
-      // 1. Meadow checkerboard OR Warzone cracked asphalt blocks (viewport-culled)
-      ctx.fillStyle = isNeonRuined ? 'rgba(0, 240, 255, 0.03)' : 'rgba(74, 222, 128, 0.05)';
+      // 1. Photorealistic 2D Floor: Concrete Sidewalk Slabs, Puddles & Fractures (Ruined City) OR Lush Moss, Stones & Trails (Nature Sanctuary)
       const patchSize = 300;
       const startPX = Math.floor(visLeft / patchSize) * patchSize;
       const startPY = Math.floor(visTop / patchSize) * patchSize;
       for (let px = startPX; px < visRight; px += patchSize) {
         for (let py = startPY; py < visBottom; py += patchSize) {
-          if ((px + py) % (patchSize * 2) === 0) {
+          const isAlt = ((px + py) % (patchSize * 2) === 0);
+          if (isNeonRuined) {
+            ctx.fillStyle = isAlt ? 'rgba(28, 32, 42, 0.52)' : 'rgba(18, 21, 28, 0.42)';
+            ctx.fillRect(px + 3, py + 3, patchSize - 6, patchSize - 6);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px, py, patchSize, patchSize);
+            // Asphalt fractures, faded lane dashes & reflective rainwater puddles
+            if ((Math.abs(px * 7 + py * 13) % 5) === 0) {
+              ctx.fillStyle = 'rgba(10, 46, 68, 0.48)';
+              ctx.beginPath(); ctx.ellipse(px + 145, py + 150, 62, 34, 0.35, 0, Math.PI * 2); ctx.fill();
+            }
+            if ((Math.abs(px * 3 + py * 11) % 3) === 0) {
+              ctx.strokeStyle = 'rgba(245, 166, 35, 0.38)';
+              ctx.lineWidth = 5;
+              ctx.beginPath(); ctx.moveTo(px + 40, py + 150); ctx.lineTo(px + 135, py + 150); ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = isAlt ? 'rgba(74, 222, 128, 0.05)' : 'rgba(26, 68, 28, 0.08)';
             ctx.fillRect(px, py, patchSize, patchSize);
+            // Organic moss & humus soil patches + granite pebbles + wildflowers
+            const hash = Math.abs((px * 31 + py * 17) | 0);
+            ctx.fillStyle = (hash % 2 === 0) ? 'rgba(54, 38, 22, 0.16)' : 'rgba(120, 130, 120, 0.18)';
+            ctx.beginPath(); ctx.ellipse(px + 95, py + 110, 38, 24, (hash % 5) * 0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = (hash % 3 === 0) ? 'rgba(253, 224, 71, 0.5)' : 'rgba(255, 255, 255, 0.42)';
+            ctx.beginPath(); ctx.arc(px + 210, py + 85, 3, 0, Math.PI * 2); ctx.fill();
           }
         }
       }
@@ -4723,13 +4746,42 @@ class GameEngine {
       ctx.stroke();
 
     } else if (this.mapThemeId === 'orbital_station') {
-      // Orbital Space Station 2D Plasma Hub View
+      // Orbital Space Station 2D Brushed Titanium Hull Plates, Deck Grates & Plasma Hub View
       const now = performance.now();
       const aw = this.arenaWidth;
       const ah = this.arenaHeight;
 
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
-      ctx.lineWidth = 2.5;
+      const tile = 260;
+      const stX = Math.floor(visLeft / tile) * tile;
+      const stY = Math.floor(visTop / tile) * tile;
+      for (let px = stX; px < visRight; px += tile) {
+        for (let py = stY; py < visBottom; py += tile) {
+          const isAlt = ((Math.round(px / tile) + Math.round(py / tile)) % 2 === 0);
+          ctx.fillStyle = isAlt ? 'rgba(24, 31, 48, 0.65)' : 'rgba(15, 19, 31, 0.65)';
+          ctx.fillRect(px + 3, py + 3, tile - 6, tile - 6);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(px + 3, py + 3, tile - 6, tile - 6);
+          if (isAlt) {
+            // Slotted deck grate bay + corner titanium rivets
+            ctx.fillStyle = 'rgba(8, 10, 18, 0.65)';
+            ctx.fillRect(px + 54, py + 54, tile - 108, tile - 108);
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.30)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let s = 70; s < tile - 60; s += 20) {
+              ctx.moveTo(px + s, py + 56); ctx.lineTo(px + s, py + tile - 56);
+            }
+            ctx.stroke();
+          }
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.48)';
+          ctx.beginPath(); ctx.arc(px + 14, py + 14, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(px + tile - 14, py + tile - 14, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.32)';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       for (let px = 500; px < aw; px += 1000) {
         ctx.moveTo(px, 0); ctx.lineTo(px, ah);
