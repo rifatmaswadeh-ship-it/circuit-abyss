@@ -3648,56 +3648,55 @@ class Player {
       return;
     }
 
-    // Special Blue Lock Anime Striker Chassis (Reo Mikage #9)
+    // Special Blue Lock Tactical Chameleon Chassis (Reo Mikage)
     if (this.skinId === 'reo_mikage') {
-      // 1. Manshine City White & Navy Torso
+      // 1. Dark Charcoal-Violet Spec-Ops Shirt + Deep Plum Plate Carrier Vest
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#262335';
       ctx.fill();
       ctx.strokeStyle = '#a855f7';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.shadowColor = '#a855f7';
       ctx.shadowBlur = 15;
       ctx.stroke();
 
-      // #9 Violet Number
-      ctx.fillStyle = '#a855f7';
-      ctx.font = 'bold 9px Outfit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('9', -r * 0.15, 3);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#302944';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#201c2d';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
 
-      // Weapon
+      // Weapon + Matte Black Tactical Gloves
       const gunX = r * 0.2 - recoil;
       this.drawEquippedWeapon2D(ctx, gunX, recoil, '#a855f7');
 
-      // Hands
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#13151a';
       ctx.beginPath();
-      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
-      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 4, -4, 3.2, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Tied Purple Ponytail Hair
+      // Tied Violet High Ponytail Hair + Knot
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = '#8b5cf6';
+      ctx.fillStyle = '#6d3b96';
       ctx.fill();
-      ctx.strokeStyle = '#c084fc';
+      ctx.strokeStyle = '#a855f7';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Ponytail knot at back
-      ctx.fillStyle = '#6d28d9';
+      ctx.fillStyle = '#13151a';
       ctx.beginPath();
-      ctx.arc(-r * 0.45, 0, 5, 0, Math.PI * 2);
+      ctx.arc(-r * 0.45, 0, 4.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Glowing Violet Eyes
       ctx.beginPath();
       ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.fillStyle = '#c084fc';
-      ctx.shadowColor = '#a855f7';
+      ctx.fillStyle = '#a855f7';
+      ctx.shadowColor = '#7e22ce';
       ctx.shadowBlur = 14;
       ctx.fill();
       return;

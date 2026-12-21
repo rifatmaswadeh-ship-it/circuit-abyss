@@ -8879,6 +8879,354 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Chameleon Reo Mikage Model matching the uploaded statue photo:
+   * - Dark Charcoal-Violet tactical zipped combat shirt (rolled cuffs + shoulder patches) & Dark Indigo-Slate cargo pants
+   * - Deep Plum-Slate Plate Carrier Vest with 4 front mag pouches, duty belt, right drop-leg holster + twin straps & matte black gloves/boots
+   * - Fair smiling face with bright violet eyes, tied back Violet high ponytail + side framing locks & compact earpiece boom mic
+   * - Translucent Violet-Purple hexagonal honeycomb chameleon shield plates rising from 'BLUELOCK / REO MIKAGE' steel base
+   */
+  createTacticalReoMesh(skin) {
+    const group = new THREE.Group();
+
+    const suitVioletMat = new THREE.MeshStandardMaterial({ color: 0x262335, roughness: 0.68, metalness: 0.14 });
+    const vestPlumMat = new THREE.MeshStandardMaterial({ color: 0x302944, roughness: 0.60, metalness: 0.22 });
+    const vestDarkMat = new THREE.MeshStandardMaterial({ color: 0x201c2d, roughness: 0.52, metalness: 0.28 });
+    const cuffVioletMat = new THREE.MeshStandardMaterial({ color: 0x3e3556, roughness: 0.62, metalness: 0.16 });
+    const padDarkMat = new THREE.MeshStandardMaterial({ color: 0x1b1e25, roughness: 0.48, metalness: 0.35 });
+    const bootBlackMat = new THREE.MeshStandardMaterial({ color: 0x13151a, roughness: 0.62, metalness: 0.22 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2d2, roughness: 0.50, metalness: 0.02 });
+    const hairPurpleMat = new THREE.MeshStandardMaterial({ color: 0x6d3b96, roughness: 0.36, metalness: 0.12 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 });
+    const eyeVioletMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.72, roughness: 0.2 });
+    const hexVioletMat = new THREE.MeshStandardMaterial({
+      color: 0xa855f7,
+      emissive: 0x7e22ce,
+      emissiveIntensity: 0.78,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.68
+    });
+    const hexLavenderMat = new THREE.MeshStandardMaterial({
+      color: 0xd8b4fe,
+      emissive: 0x9333ea,
+      emissiveIntensity: 0.55,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.52
+    });
+
+    // 1. Circular Steel Grate Base + 'BLUELOCK / REO MIKAGE' Plaque
+    group.add(this.createBlueLockStatueBase('BLUELOCK', 'REO MIKAGE', false));
+    this.reoBaseReady = true;
+
+    // 2. Dark Charcoal-Violet Cargo Pelvis, Belt & Side Utility Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.88, 0.88, 12), suitVioletMat);
+    pelvisMesh.scale.set(1.06, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.24, 14), vestDarkMat);
+    dutyBelt.scale.set(1.06, 1.0, 0.86);
+    dutyBelt.position.y = 2.86;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), padDarkMat);
+    buckle.position.set(0, 2.86, 0.76);
+    pelvisGroup.add(buckle);
+
+    [-0.95, 0.95].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.36), vestPlumMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Dark Charcoal-Violet Zipped Shirt + Deep Plum Plate Carrier Vest + 4 Chest Mag Pouches
+    const torsoGroup = new THREE.Group();
+    const shirtMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.76, 1.88, 14), suitVioletMat);
+    shirtMesh.scale.set(1.12, 1.0, 0.78);
+    shirtMesh.position.y = 3.92;
+    torsoGroup.add(shirtMesh);
+
+    const highCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.32, 12), suitVioletMat);
+    highCollar.position.y = 4.78;
+    torsoGroup.add(highCollar);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.44, 1.24), vestPlumMat);
+    vestBody.position.set(0, 3.94, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.40, 1.28), vestDarkMat);
+    chestVelcro.position.set(0, 4.30, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.50, 0.50].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 1.02), vestPlumMat);
+      strap.position.set(sx, 4.72, 0);
+      torsoGroup.add(strap);
+    });
+
+    [-0.45, -0.15, 0.15, 0.45].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.24), vestPlumMat);
+      pouch.position.set(mx, 3.50, 0.68);
+      torsoGroup.add(pouch);
+    });
+    group.add(torsoGroup);
+
+    // 4. Reo Head: Violet Hair Crown, High Tied Ponytail, Parted Bangs, Violet Eyes & Earpiece Mic
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, 0.55, 12), skinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.67, 18, 18), skinMat);
+    cranium.scale.set(0.95, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.19, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    // Expressive Bright Violet Eyes + Confident Slight Smirk
+    [-0.24, 0.24].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.16, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.42, 0.64);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.15, 0.06), eyeVioletMat);
+      iris.position.set(eyeX, 5.42, 0.66);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.07), hairPurpleMat);
+      brow.position.set(eyeX, 5.55, 0.66);
+      brow.rotation.z = eyeX < 0 ? -0.08 : 0.08;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 5), skinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    const smirk = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.035, 0.04), vestPlumMat);
+    smirk.position.set(0, 5.08, 0.64);
+    smirk.rotation.z = 0.06;
+    headGroup.add(smirk);
+
+    // Purple Hair Crown + Tied High Back Ponytail + Framing Side Bangs
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.73, 16, 14), hairPurpleMat);
+    hairCrown.scale.set(1.03, 0.92, 1.05);
+    hairCrown.position.set(0, 5.86, -0.05);
+    headGroup.add(hairCrown);
+
+    const hairTie = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 6, 12), bootBlackMat);
+    hairTie.position.set(0, 5.98, -0.78);
+    hairTie.rotation.x = 0.35;
+    headGroup.add(hairTie);
+
+    const tailGeo = new THREE.ConeGeometry(0.20, 0.92, 6);
+    [
+      [0, 6.08, -1.04, -1.05, 0],
+      [-0.22, 6.02, -0.96, -1.18, -0.26],
+      [0.22, 6.02, -0.96, -1.18, 0.26],
+      [0, 5.76, -0.92, -1.45, 0]
+    ].forEach(([tx, ty, tz, rx, rz]) => {
+      const tail = new THREE.Mesh(tailGeo, hairPurpleMat);
+      tail.position.set(tx, ty, tz);
+      tail.rotation.set(rx, 0, rz);
+      headGroup.add(tail);
+    });
+
+    const bangGeo = new THREE.ConeGeometry(0.14, 0.72, 5);
+    [
+      [-0.48, 5.62, 0.42, 2.86, -0.18],
+      [-0.22, 5.68, 0.52, 2.84, -0.12],
+      [0.22, 5.68, 0.52, 2.84, 0.12],
+      [0.48, 5.62, 0.42, 2.86, 0.18],
+      [-0.60, 5.28, 0.24, 3.00, -0.10],
+      [0.60, 5.28, 0.24, 3.00, 0.10]
+    ].forEach(([bx, by, bz, rx, rz]) => {
+      const bang = new THREE.Mesh(bangGeo, hairPurpleMat);
+      bang.position.set(bx, by, bz);
+      bang.rotation.set(rx, 0, rz);
+      headGroup.add(bang);
+    });
+
+    // Slim Tactical Earpiece & Boom Mic (left cheek)
+    const earNode = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.10, 10), padDarkMat);
+    earNode.rotation.z = Math.PI / 2;
+    earNode.position.set(-0.68, 5.36, -0.02);
+    headGroup.add(earNode);
+
+    const boomMic = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 6), bootBlackMat);
+    boomMic.position.set(-0.50, 5.14, 0.32);
+    boomMic.rotation.set(1.12, 0, -0.52);
+    headGroup.add(boomMic);
+    group.add(headGroup);
+
+    // 5. Rolled-Sleeve Charcoal-Violet Arms with Violet Cuffs, Exposed Forearms & Full Black Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.14, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.72, 10), suitVioletMat);
+    leftUpperSleeve.position.set(0, -0.32, 0.08);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.26, 0.16, 10), cuffVioletMat);
+    leftCuff.position.set(0, -0.62, 0.08);
+    leftArmGroup.add(leftCuff);
+
+    const leftElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), padDarkMat);
+    leftElbowPad.position.set(-0.08, -0.78, -0.04);
+    leftArmGroup.add(leftElbowPad);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 1.0, 10), skinMat);
+    leftForearmSkin.position.set(0.20, -0.78, 0.54);
+    leftForearmSkin.rotation.set(Math.PI / 2.5, 0, -0.35);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftGlove = this.createHumanHandMesh(bootBlackMat, true);
+    leftGlove.position.set(0.42, -0.72, 1.02);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.14, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.72, 10), suitVioletMat);
+    rightUpperSleeve.position.set(0, -0.32, 0.08);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.26, 0.16, 10), cuffVioletMat);
+    rightCuff.position.set(0, -0.62, 0.08);
+    rightArmGroup.add(rightCuff);
+
+    const rightElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), padDarkMat);
+    rightElbowPad.position.set(0.08, -0.78, -0.04);
+    rightArmGroup.add(rightElbowPad);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 1.0, 10), skinMat);
+    rightForearmSkin.position.set(-0.1, -0.68, 0.60);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.14);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightGlove = this.createHumanHandMesh(bootBlackMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.15);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Dark Charcoal-Violet Cargo Pants, Right Drop-Leg Pistol Holster, Knee Pads & Black Combat Boots
+    const buildReoLeg = (side, hasHolster) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.54, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 1.15, 12), suitVioletMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      if (hasHolster) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.60, 0.36), padDarkMat);
+        holster.position.set(0.42, -0.55, 0.06);
+        legGroup.add(holster);
+
+        [-0.36, -0.70].forEach(sy => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 6, 16), padDarkMat);
+          strap.rotation.x = Math.PI / 2;
+          strap.position.y = sy;
+          legGroup.add(strap);
+        });
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.24), padDarkMat);
+      kneePad.position.set(0, 0.02, 0.32);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.26, 0.62, 12), suitVioletMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.68, 12), bootBlackMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, 0.90), bootBlackMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildReoLeg(-1, false);
+    const rightLeg = buildReoLeg(1, true);
+
+    // 7. Translucent Violet-Purple Hexagonal Honeycomb Chameleon Shield Plates Around Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    const hexGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.08, 6);
+    for (let h = 0; h < 12; h++) {
+      const side = (h < 6) ? -1 : 1;
+      const idx = h % 6;
+      const ang = (side > 0 ? -0.32 : Math.PI + 0.32) - side * (idx * 0.24);
+      const rad = 1.72 + (idx % 2) * 0.22;
+      const hex = new THREE.Mesh(hexGeo, (idx % 2 === 0) ? hexVioletMat : hexLavenderMat);
+      hex.position.set(Math.cos(ang) * rad, 0.56 + idx * 0.36, Math.sin(ang) * rad - 0.35);
+      hex.rotation.set(Math.PI / 2 - 0.18, ang * 0.5, side * 0.18);
+      group.add(hex);
+      wildcardFlamesList.push(hex);
+    }
+
+    for (let t = -1; t <= 1; t += 2) {
+      const hexArc = new THREE.Mesh(new THREE.TorusGeometry(1.96, 0.11, 6, 18, Math.PI * 0.65), hexVioletMat);
+      hexArc.rotation.y = t * 0.85;
+      hexArc.rotation.x = Math.PI / 2.5;
+      hexArc.position.set(t * 0.45, 0.58, -0.45);
+      group.add(hexArc);
+      tendrilsList.push(hexArc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'reo_mikage',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.14,
+      baseArmY: 4.48,
+      baseLegX: 0.54,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -8907,6 +9255,9 @@ class Game3DEngine {
     }
     if (skinId === 'kaiser_michael') {
       return this.createTacticalKaiserMesh(skin);
+    }
+    if (skinId === 'reo_mikage') {
+      return this.createTacticalReoMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);
