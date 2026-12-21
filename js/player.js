@@ -3468,6 +3468,65 @@ class Player {
       return;
     }
 
+    // Special Blue Lock Tactical Panther Chassis (Hyoma Chigiri)
+    if (this.skinId === 'chigiri_panther') {
+      // Matte Black & Deep Burgundy-Crimson Shoulders + Compact Black Chest Rig
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#1a1c22';
+      ctx.fill();
+      ctx.strokeStyle = '#7c1c32';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 14;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#14161b';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#7c1c32';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+
+      const gunX = r * 0.2 - recoil;
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#f43f5e');
+
+      // Crimson-accented fingerless gloves
+      ctx.fillStyle = '#7c1c32';
+      ctx.beginPath();
+      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flowing Crimson-Rose Rear Ponytail + Full Over-Ear Headset + Rose Eyes
+      ctx.fillStyle = '#c9304d';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, -3);
+      ctx.lineTo(-r * 1.15, 0);
+      ctx.lineTo(-r * 0.35, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#22262e';
+      ctx.fillRect(-3, -r * 0.64, 6, r * 1.28);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.54, 0, Math.PI * 2);
+      ctx.fillStyle = '#c9304d';
+      ctx.fill();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.fillStyle = '#f43f5e';
+      ctx.shadowColor = '#fb7185';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      return;
+    }
+
     // Special Blue Lock Anime Striker Chassis (Itoshi Sae)
     if (this.skinId === 'sae_itoshi') {
       // 1. Sae Torso (Crisp White/Gold/Crimson World 11 #10 Jersey)

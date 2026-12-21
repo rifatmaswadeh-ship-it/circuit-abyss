@@ -7374,6 +7374,364 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Panther Hyoma Chigiri Model matching the uploaded statue photo:
+   * - Matte Black & Deep Burgundy-Crimson rolled-sleeve combat shirt with burgundy arm stripe, elbow pads & crimson-trimmed fingerless gloves
+   * - Compact Matte Black tactical plate carrier vest, riggers belt + side pouches, right thigh drop-leg holster + twin straps
+   * - Sleek Black cargo trousers, charcoal armored knee pads & matte black lace combat boots
+   * - Flowing Crimson-Rose red hair with rear high ponytail & cheek-framing side bangs, over-ear charcoal headset & rose-magenta eyes
+   * - Translucent Rose-Pink-to-White speed dash wing flames behind boots on 'BLUELOCK / HYOMA CHIGIRI' steel grate base
+   */
+  createTacticalChigiriMesh(skin) {
+    const group = new THREE.Group();
+
+    const blackClothMat = new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.70, metalness: 0.14 });
+    const burgundyMat = new THREE.MeshStandardMaterial({ color: 0x7c1c32, roughness: 0.58, metalness: 0.18 });
+    const vestBlackMat = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.62, metalness: 0.25 });
+    const padCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.48, metalness: 0.35 });
+    const bootBlackMat = new THREE.MeshStandardMaterial({ color: 0x121418, roughness: 0.62, metalness: 0.22 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2d2, roughness: 0.52, metalness: 0.02 });
+    const hairRoseMat = new THREE.MeshStandardMaterial({ color: 0xc9304d, roughness: 0.34, metalness: 0.12 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    const eyeRoseMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.72, roughness: 0.2 });
+    const speedPinkMat = new THREE.MeshStandardMaterial({
+      color: 0xf43f5e,
+      emissive: 0xfb7185,
+      emissiveIntensity: 0.85,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.74
+    });
+    const speedWhiteMat = new THREE.MeshStandardMaterial({
+      color: 0xfce7f3,
+      emissive: 0xf9a8d4,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.58
+    });
+
+    // 1. Circular Steel Grate Base + 'BLUELOCK / HYOMA CHIGIRI' Plaque
+    group.add(this.createBlueLockStatueBase('BLUELOCK', 'HYOMA CHIGIRI', false));
+    this.chigiriBaseReady = true;
+
+    // 2. Matte Black Cargo Pelvis, Belt & Side Utility Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.86, 0.86, 12), blackClothMat);
+    pelvisMesh.scale.set(1.06, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.86, 0.24, 14), vestBlackMat);
+    dutyBelt.scale.set(1.06, 1.0, 0.86);
+    dutyBelt.position.y = 2.86;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), padCharcoalMat);
+    buckle.position.set(0, 2.86, 0.74);
+    pelvisGroup.add(buckle);
+
+    [-0.94, 0.94].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.40, 0.34), vestBlackMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Black & Burgundy-Crimson Combat Shirt + Compact Black Chest Rig
+    const torsoGroup = new THREE.Group();
+    const shirtLower = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.74, 1.82, 14), blackClothMat);
+    shirtLower.scale.set(1.12, 1.0, 0.76);
+    shirtLower.position.y = 3.92;
+    torsoGroup.add(shirtLower);
+
+    // Deep Burgundy-Crimson Upper Shoulder & Chest Panel Yoke (exact photo look!)
+    const burgundyYoke = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.84, 0.88, 14), burgundyMat);
+    burgundyYoke.scale.set(1.14, 1.0, 0.78);
+    burgundyYoke.position.y = 4.38;
+    torsoGroup.add(burgundyYoke);
+
+    const chestRig = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.32, 1.20), vestBlackMat);
+    chestRig.position.set(0, 3.88, 0);
+    torsoGroup.add(chestRig);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.40, 1.24), padCharcoalMat);
+    chestVelcro.position.set(0, 4.24, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.50, 0.50].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 1.00), vestBlackMat);
+      strap.position.set(sx, 4.72, 0);
+      torsoGroup.add(strap);
+    });
+
+    [-0.36, 0, 0.36].forEach(mx => {
+      const magP = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.22), vestBlackMat);
+      magP.position.set(mx, 3.48, 0.66);
+      torsoGroup.add(magP);
+    });
+    group.add(torsoGroup);
+
+    // 4. Chigiri Head: Flowing Crimson-Rose Hair + High Ponytail + Over-Ear Headset + Rose Eyes
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, 0.55, 12), skinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.67, 18, 18), skinMat);
+    cranium.scale.set(0.95, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.19, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    // Sharp Rose-Crimson Anime Eyes
+    [-0.24, 0.24].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.16, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.42, 0.64);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.15, 0.06), eyeRoseMat);
+      iris.position.set(eyeX, 5.42, 0.66);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.07), hairRoseMat);
+      brow.position.set(eyeX, 5.54, 0.66);
+      brow.rotation.z = eyeX < 0 ? -0.12 : 0.12;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 5), skinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.04, 0.04), padCharcoalMat);
+    mouth.position.set(0, 5.08, 0.64);
+    headGroup.add(mouth);
+
+    // Crimson-Rose Hair Crown + Long Cheek-Framing Bangs + Dynamic Swept Back Ponytail
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.74, 16, 14), hairRoseMat);
+    hairCrown.scale.set(1.03, 0.92, 1.06);
+    hairCrown.position.set(0, 5.84, -0.05);
+    headGroup.add(hairCrown);
+
+    const bangGeo = new THREE.ConeGeometry(0.15, 0.84, 5);
+    [
+      [-0.48, 5.58, 0.44, 2.86, -0.18],
+      [-0.24, 5.66, 0.54, 2.82, -0.12],
+      [0.06, 5.68, 0.56, 2.84, 0.14],
+      [0.32, 5.64, 0.50, 2.80, 0.18],
+      [0.52, 5.52, 0.40, 2.88, 0.20],
+      [-0.62, 5.28, 0.28, 3.02, -0.12],
+      [0.62, 5.28, 0.28, 3.02, 0.12]
+    ].forEach(([bx, by, bz, rx, rz]) => {
+      const sp = new THREE.Mesh(bangGeo, hairRoseMat);
+      sp.position.set(bx, by, bz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+
+    // Dynamic Sweeping Crimson-Rose Ponytail streaming back!
+    const tailGeo = new THREE.ConeGeometry(0.24, 1.45, 6);
+    [
+      [0, 5.75, -1.12, -1.18, 0],
+      [-0.26, 5.68, -1.04, -1.24, -0.25],
+      [0.26, 5.68, -1.04, -1.24, 0.25],
+      [0, 5.42, -1.02, -1.42, 0]
+    ].forEach(([tx, ty, tz, rx, rz]) => {
+      const tail = new THREE.Mesh(tailGeo, hairRoseMat);
+      tail.position.set(tx, ty, tz);
+      tail.rotation.set(rx, 0, rz);
+      headGroup.add(tail);
+    });
+
+    // Full Over-Ear Charcoal Tactical Comms Headset + Headband Over Hair
+    const headsetArch = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.06, 6, 18, Math.PI), padCharcoalMat);
+    headsetArch.position.set(0, 5.78, -0.04);
+    headsetArch.rotation.x = 0.08;
+    headGroup.add(headsetArch);
+
+    [-0.75, 0.75].forEach(hx => {
+      const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.17, 12), padCharcoalMat);
+      earCup.rotation.z = Math.PI / 2;
+      earCup.position.set(hx, 5.38, -0.04);
+      headGroup.add(earCup);
+
+      const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.04, 6, 12), bootBlackMat);
+      cupRing.rotation.y = Math.PI / 2;
+      cupRing.position.set(hx * 0.93, 5.38, -0.04);
+      headGroup.add(cupRing);
+    });
+
+    const boomMic = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.54, 6), bootBlackMat);
+    boomMic.position.set(-0.55, 5.14, 0.34);
+    boomMic.rotation.set(1.12, 0, -0.52);
+    headGroup.add(boomMic);
+    group.add(headGroup);
+
+    // 5. Black & Burgundy Rolled-Sleeve Arms, Armbands, Elbow Pads & Crimson-Accented Fingerless Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.14, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.72, 10), blackClothMat);
+    leftUpperSleeve.position.set(0, -0.32, 0.08);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftPatch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.28), burgundyMat);
+    leftPatch.position.set(-0.26, -0.26, 0.06);
+    leftArmGroup.add(leftPatch);
+
+    const leftElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), padCharcoalMat);
+    leftElbowPad.position.set(-0.08, -0.78, -0.04);
+    leftArmGroup.add(leftElbowPad);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 1.0, 10), skinMat);
+    leftForearmSkin.position.set(0.20, -0.78, 0.54);
+    leftForearmSkin.rotation.set(Math.PI / 2.5, 0, -0.35);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftGlove = this.createHumanHandMesh(burgundyMat, true);
+    leftGlove.position.set(0.42, -0.72, 1.02);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.14, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.72, 10), blackClothMat);
+    rightUpperSleeve.position.set(0, -0.32, 0.08);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightBand = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.28, 0.18, 12), burgundyMat);
+    rightBand.position.set(0, -0.42, 0.08);
+    rightArmGroup.add(rightBand);
+
+    const rightElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), padCharcoalMat);
+    rightElbowPad.position.set(0.08, -0.78, -0.04);
+    rightArmGroup.add(rightElbowPad);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 1.0, 10), skinMat);
+    rightForearmSkin.position.set(-0.1, -0.68, 0.60);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.14);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightGlove = this.createHumanHandMesh(burgundyMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.15);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Black Tactical Speed Pants, Right Drop-Leg Holster, Knee Pads & Black Combat Boots
+    const buildChigiriLeg = (side, hasHolster) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.54, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 1.15, 12), blackClothMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      if (hasHolster) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.60, 0.36), vestBlackMat);
+        holster.position.set(0.42, -0.55, 0.06);
+        legGroup.add(holster);
+
+        [-0.38, -0.72].forEach(sy => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 6, 16), padCharcoalMat);
+          strap.rotation.x = Math.PI / 2;
+          strap.position.y = sy;
+          legGroup.add(strap);
+        });
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.24), padCharcoalMat);
+      kneePad.position.set(0, 0.02, 0.32);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.26, 0.62, 12), blackClothMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.68, 12), bootBlackMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, 0.90), bootBlackMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildChigiriLeg(-1, false);
+    const rightLeg = buildChigiriLeg(1, true);
+
+    // 7. Translucent Rose-Pink-to-White Speed Dash Wing Flames Behind Boots & Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    for (let s = -1; s <= 1; s += 2) {
+      for (let k = 0; k < 5; k++) {
+        const ang = (s > 0 ? -0.35 : Math.PI + 0.35) - s * (k * 0.20);
+        const rad = 1.65 + (k % 2) * 0.24;
+        const fin = new THREE.Mesh(
+          new THREE.ConeGeometry(0.32 - k * 0.02, 2.1 + (k % 3) * 0.55, 5),
+          k % 2 === 0 ? speedPinkMat : speedWhiteMat
+        );
+        fin.position.set(Math.cos(ang) * rad, 0.88 + k * 0.22, Math.sin(ang) * rad - 0.55);
+        fin.rotation.x = -0.72 - k * 0.08;
+        fin.rotation.z = s * -0.25;
+        group.add(fin);
+        wildcardFlamesList.push(fin);
+      }
+      const trailArc = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.12, 6, 18, Math.PI * 0.65), speedPinkMat);
+      trailArc.rotation.y = s * 0.9;
+      trailArc.rotation.x = Math.PI / 2.5;
+      trailArc.position.set(s * 0.45, 0.68, -0.55);
+      group.add(trailArc);
+      tendrilsList.push(trailArc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'chigiri_panther',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.14,
+      baseArmY: 4.48,
+      baseLegX: 0.54,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -7390,6 +7748,9 @@ class Game3DEngine {
     }
     if (skinId === 'barou_king') {
       return this.createTacticalBarouMesh(skin);
+    }
+    if (skinId === 'chigiri_panther') {
+      return this.createTacticalChigiriMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);
