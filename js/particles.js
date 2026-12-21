@@ -495,58 +495,84 @@ class ParticleSystem {
   }
 
   /**
-   * Dramatic initial earth-crack rupture burst when a robot begins clawing out of the ground.
+   * Dramatic initial earth-crack rupture burst matching the video:
+   * orange magma fissure sparks, billowing white/gray smoke clouds, and flying rocks/dirt clods.
    */
   createEmergeBurst(x, y, accentColor = '#ff5500', isBoss = false) {
-    const clodColors = ['#3b2f2f', '#574133', '#292524', accentColor || '#ff5500'];
-    const count = isBoss ? 26 : 14;
+    const clodColors = ['#292524', '#44352c', '#574133', '#ff5500', '#ffaa22', '#ffffff'];
+    const count = isBoss ? 34 : 20;
     for (let i = 0; i < count; i++) {
       if (this.particles.length >= this.MAX_PARTICLES) this.particles.shift();
-      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-      const spd = (isBoss ? 5.2 : 3.4) * (0.55 + Math.random() * 0.85);
-      const col = clodColors[i % clodColors.length];
-      const p = new Particle(x, y, col, spd, isBoss ? 5.2 : 3.4, 0.65 + Math.random() * 0.35, i % 4 === 3);
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+      const isSpark = (i % 3 === 0);
+      const spd = (isBoss ? 5.8 : 4.2) * (isSpark ? (0.9 + Math.random() * 0.9) : (0.5 + Math.random() * 0.75));
+      const col = isSpark ? (i % 6 === 0 ? '#ff4500' : '#ffbb33') : clodColors[i % 3];
+      const p = new Particle(x, y, col, spd, isSpark ? (isBoss ? 3.8 : 2.6) : (isBoss ? 5.4 : 3.6), isSpark ? 0.55 : (0.7 + Math.random() * 0.35), isSpark);
       p.vx = Math.cos(ang) * spd;
-      p.vy = Math.sin(ang) * spd - (0.6 + Math.random() * 1.4);
+      p.vy = Math.sin(ang) * spd - (isSpark ? 2.2 : 1.0 + Math.random() * 1.4);
       this.particles.push(p);
     }
+    const smokeBurst = isBoss ? 8 : 5;
+    for (let s = 0; s < smokeBurst; s++) {
+      if (this.smokePuffs.length >= this.MAX_SMOKE) this.smokePuffs.shift();
+      const sm = new SmokePuff(
+        x + (Math.random() - 0.5) * (isBoss ? 46 : 26),
+        y + (Math.random() - 0.5) * (isBoss ? 24 : 14),
+        -Math.PI / 2 + (Math.random() - 0.5) * 1.6,
+        1.8 + Math.random() * 0.9,
+        (isBoss ? 11 : 7) + Math.random() * 5
+      );
+      sm.color = 'rgba(205, 213, 224, ';
+      this.smokePuffs.push(sm);
+    }
     if (this.decals.length >= this.MAX_DECALS) this.decals.shift();
-    this.decals.push(new GroundDecal(x, y, isBoss ? 48 : 26));
+    this.decals.push(new GroundDecal(x, y, isBoss ? 52 : 28));
     if (isBoss) {
-      this.createShockwave(x, y, 120, 6, 0, accentColor || '#ff0055');
-      this.triggerScreenShake(10, 320);
+      this.createShockwave(x, y, 130, 6, 0, accentColor || '#ff4500');
+      this.triggerScreenShake(11, 350);
     } else {
-      this.triggerScreenShake(3.5, 130);
+      this.triggerScreenShake(4.2, 160);
     }
   }
 
   /**
-   * Continuous rising dirt clods, dust puffs, and sparks as a robot tears its way out of the grave.
+   * Continuous rising dirt clods, twin-exhaust white/gray smoke plumes, and electrical sparks
+   * as a robot punches its hand up and crawls out of the glowing fissured earth.
    */
   createEmergeStepDebris(x, y, progress = 0.5, accentColor = '#ff5500') {
-    const dustCount = 2;
+    const dustCount = progress > 0.35 ? 3 : 2;
     for (let i = 0; i < dustCount; i++) {
       if (this.smokePuffs.length >= this.MAX_SMOKE) this.smokePuffs.shift();
+      // Alternate left/right exhaust & fissure plumes once shoulders begin emerging
+      const sideSpread = progress > 0.45 ? ((i % 2 === 0 ? -1 : 1) * 14 + (Math.random() - 0.5) * 8) : (Math.random() - 0.5) * 16;
       const sm = new SmokePuff(
-        x + (Math.random() - 0.5) * 18,
-        y + (Math.random() - 0.5) * 12,
-        -Math.PI / 2 + (Math.random() - 0.5) * 1.2,
-        1.4,
-        5 + Math.random() * 4
+        x + sideSpread,
+        y + (Math.random() - 0.5) * 10 - progress * 8,
+        -Math.PI / 2 + (Math.random() - 0.5) * 0.85,
+        1.5 + Math.random() * 0.7,
+        6 + Math.random() * 5.5
       );
-      sm.color = 'rgba(110, 92, 78, ';
+      sm.color = progress > 0.4 ? 'rgba(214, 222, 232, ' : 'rgba(130, 114, 102, ';
       this.smokePuffs.push(sm);
     }
-    const clodCount = progress > 0.7 ? 3 : 2;
+    const clodCount = progress > 0.55 ? 4 : 3;
     for (let j = 0; j < clodCount; j++) {
       if (this.particles.length >= this.MAX_PARTICLES) this.particles.shift();
       const ang = Math.random() * Math.PI * 2;
-      const spd = 1.6 + Math.random() * 2.8;
-      const isSpark = (j === 0 && Math.random() < 0.45);
-      const col = isSpark ? (accentColor || '#ffaa00') : ((j % 2 === 0) ? '#44352c' : '#6b5344');
-      const p = new Particle(x + Math.cos(ang) * 8, y + Math.sin(ang) * 6, col, spd, isSpark ? 2.4 : 3.6, 0.45, isSpark);
+      const isSpark = (j <= 1 && Math.random() < 0.72);
+      const spd = isSpark ? (2.4 + Math.random() * 3.4) : (1.5 + Math.random() * 2.4);
+      const col = isSpark ? (j === 0 ? '#ffbb33' : '#ff5500') : ((j % 2 === 0) ? '#3b2e26' : '#5e493c');
+      const p = new Particle(
+        x + Math.cos(ang) * (isSpark ? 10 : 7),
+        y + Math.sin(ang) * 6 - progress * 6,
+        col,
+        spd,
+        isSpark ? 2.5 : 3.5,
+        isSpark ? 0.38 : 0.48,
+        isSpark
+      );
       p.vx = Math.cos(ang) * spd;
-      p.vy = Math.sin(ang) * spd - 0.9;
+      p.vy = Math.sin(ang) * spd - (isSpark ? 1.8 : 0.9);
       this.particles.push(p);
     }
   }

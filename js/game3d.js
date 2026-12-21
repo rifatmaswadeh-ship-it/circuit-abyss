@@ -6677,35 +6677,326 @@ class Game3DEngine {
     const group = new THREE.Group();
     const soilMat = this.matCache.sanctuaryEarthDeep || this.matCache.volcanicBasalt;
     const clodMat = this.matCache.sanctuaryEarthTop || this.matCache.sanctuaryCliff;
-    const glowMat = this.getGlowMaterial(colorHex || '#ff5500');
+    const magmaMat = this.getGlowMaterial('#ff4500');
+    const emberMat = this.getGlowMaterial('#ffbb33');
+    const smokeMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.42, depthWrite: false });
 
-    // 1. Dark upturned soil pit rim
-    const craterRing = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 0.55, 10), soilMat);
+    // 1. Dark overturned soil pit rim
+    const craterRing = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 4.4, 0.58, 12), soilMat);
     craterRing.position.y = 0.25;
     group.add(craterRing);
 
-    // 2. Glowing subterranean fissure core tearing open
-    const core = new THREE.Mesh(new THREE.CircleGeometry(2.2, 10), glowMat);
+    // 2. Glowing subterranean magma fissure core tearing open (matching video)
+    const core = new THREE.Mesh(new THREE.CircleGeometry(2.0, 12), magmaMat);
     core.rotation.x = -Math.PI / 2;
     core.position.y = 0.56;
     group.add(core);
 
+    const cracks = [];
+    const crackGeo = new THREE.BoxGeometry(0.24, 0.08, 3.8);
+    for (let f = 0; f < 5; f++) {
+      const fMesh = new THREE.Mesh(crackGeo, f % 2 === 0 ? magmaMat : emberMat);
+      fMesh.position.y = 0.58;
+      fMesh.rotation.y = (f / 5) * Math.PI * 2 + 0.2;
+      group.add(fMesh);
+      cracks.push(fMesh);
+    }
+
     // 3. Uplifted jagged earth clods bursting around the grave edge
     const clods = [];
-    const clodGeo = new THREE.DodecahedronGeometry(0.9, 0);
-    for (let k = 0; k < 7; k++) {
-      const ang = (k / 7) * Math.PI * 2;
+    const clodGeo = new THREE.DodecahedronGeometry(0.95, 0);
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2;
       const clod = new THREE.Mesh(clodGeo, clodMat);
       clod.position.set(Math.cos(ang) * 2.5, 0.65, Math.sin(ang) * 2.5);
       clod.rotation.set(k * 0.7, ang, k * 0.5);
-      clod.userData = { baseAng: ang, baseDist: 2.3 + (k % 2) * 0.5 };
+      clod.userData = { baseAng: ang, baseDist: 2.3 + (k % 2) * 0.55 };
       group.add(clod);
       clods.push(clod);
     }
 
-    const baseScale = isBoss ? 2.15 : 1.05;
+    // 4. Rising smoke plumes & flying magma/electrical sparks around crater
+    const smokePuffs = [];
+    const smokeGeo = new THREE.SphereGeometry(0.85, 7, 7);
+    for (let s = 0; s < 6; s++) {
+      const puff = new THREE.Mesh(smokeGeo, smokeMat);
+      puff.userData = { phase: s / 6, side: (s % 2 === 0 ? -1 : 1) };
+      group.add(puff);
+      smokePuffs.push(puff);
+    }
+
+    const sparks = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.16, 0);
+    for (let sp = 0; sp < 8; sp++) {
+      const spMesh = new THREE.Mesh(sparkGeo, emberMat);
+      spMesh.userData = { phase: sp / 8, ang: (sp / 8) * Math.PI * 2 };
+      group.add(spMesh);
+      sparks.push(spMesh);
+    }
+
+    const baseScale = isBoss ? 2.15 : 1.08;
     group.scale.set(baseScale, baseScale, baseScale);
-    group.userData = { core, clods, baseScale };
+    group.userData = { core, cracks, clods, smokePuffs, sparks, baseScale };
+    return group;
+  }
+
+  /**
+   * Exact 1:1 Terminator-style Endo-Reaper Claw Robot matching the user video:
+   * - Battle-scarred metallic skeletal skull with glowing crimson right eye & metallic jaw grille
+   * - Twin angled shoulder exhaust stacks billowing smoke + shoulder sparks
+   * - Exposed hydraulic ribcage & piston arms ending in giant 5-finger claws (Hands-Only Melee!)
+   */
+  buildEndoClawMesh(colorHex) {
+    const group = new THREE.Group();
+    group.userData.isHumanoid = true;
+    group.userData.isEndoClaw = true;
+
+    const steelDark = new THREE.MeshStandardMaterial({ color: 0x262b33, metalness: 0.86, roughness: 0.44 });
+    const steelMid = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.88, roughness: 0.34 });
+    const chromeSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.94, roughness: 0.22 });
+    const cableDark = new THREE.MeshStandardMaterial({ color: 0x0b0e14, metalness: 0.2, roughness: 0.85 });
+    const redEyeMat = this.getGlowMaterial(colorHex || '#ff1a1a');
+    const dimEyeMat = this.getGlowMaterial('#5c0a0a');
+    const sparkMat = this.getGlowMaterial('#ffaa22');
+    const smokeMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.42, depthWrite: false });
+
+    const endoGroup = new THREE.Group();
+    endoGroup.scale.set(1.12, 1.12, 1.12);
+
+    // 1. Skeletal Pelvis & Mechanical Hip Pistons
+    const pelvis = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.55, 0.85), steelDark);
+    pelvis.position.y = 2.4;
+    endoGroup.add(pelvis);
+
+    const spineBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 1.0, 8), chromeSteel);
+    spineBase.position.y = 2.85;
+    endoGroup.add(spineBase);
+
+    // 2. Exposed Hydraulic Endoskeleton Torso & Ribcage
+    const torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, 3.55, 0);
+
+    const innerSpine = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.7, 8), steelDark);
+    torsoGroup.add(innerSpine);
+
+    // Hydraulic abdominal rods
+    [-0.36, 0.36].forEach(hx => {
+      const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.25, 6), chromeSteel);
+      piston.position.set(hx, -0.3, 0.18);
+      torsoGroup.add(piston);
+    });
+
+    // Armored Ribcage Plates
+    for (let rIdx = 0; rIdx < 3; rIdx++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(1.55 - rIdx * 0.14, 0.24, 0.96 - rIdx * 0.06), steelMid);
+      rib.position.set(0, 0.48 - rIdx * 0.34, 0.04);
+      torsoGroup.add(rib);
+    }
+
+    // Chest Sternum Core & Collar Guard
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.92), steelDark);
+    collar.position.set(0, 0.82, 0);
+    torsoGroup.add(collar);
+
+    // Twin Angled Shoulder Exhaust Smokestacks (exact video silhouette!)
+    const exhaustPuffs = [];
+    const smokeGeo = new THREE.SphereGeometry(0.34, 6, 6);
+    [-1, 1].forEach(side => {
+      const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.55, 8), steelDark);
+      stack.position.set(side * 0.85, 1.25, -0.42);
+      stack.rotation.z = side * -0.48;
+      stack.rotation.x = -0.36;
+      torsoGroup.add(stack);
+
+      const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 6, 10), chromeSteel);
+      capRing.rotation.x = Math.PI / 2;
+      capRing.position.y = 0.78;
+      stack.add(capRing);
+
+      for (let p = 0; p < 3; p++) {
+        const puff = new THREE.Mesh(smokeGeo, smokeMat);
+        puff.userData = { side, phase: p / 3, baseX: side * 1.15, baseY: 1.85, baseZ: -0.72 };
+        torsoGroup.add(puff);
+        exhaustPuffs.push(puff);
+      }
+    });
+
+    // Shoulder Welding/Electrical Spark Emitters
+    const shoulderSparks = [];
+    const spGeo = new THREE.OctahedronGeometry(0.15, 0);
+    [-1, 1].forEach(side => {
+      for (let k = 0; k < 2; k++) {
+        const sp = new THREE.Mesh(spGeo, sparkMat);
+        sp.position.set(side * 0.95, 0.88, 0.2);
+        sp.userData = { side, idx: k };
+        torsoGroup.add(sp);
+        shoulderSparks.push(sp);
+      }
+    });
+
+    // 3. Battle-Scarred Terminator Skeletal Skull Head (with Glowing Right Red Eye + Teeth Grille)
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.38, 0.08);
+
+    const neckHydraulics = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.55, 8), chromeSteel);
+    neckHydraulics.position.set(0, -0.32, 0);
+    headGroup.add(neckHydraulics);
+
+    // Dangling severed wires from neck/jaw
+    [-0.18, 0.14].forEach((wx, idx) => {
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 5), cableDark);
+      wire.position.set(wx, -0.45, 0.25);
+      wire.rotation.z = idx === 0 ? 0.15 : -0.22;
+      headGroup.add(wire);
+    });
+
+    // Metal Cranium & Brow Ridge
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), steelMid);
+    cranium.scale.set(0.92, 1.08, 1.05);
+    cranium.position.set(0, 0.16, -0.02);
+    headGroup.add(cranium);
+
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 0.34), steelDark);
+    brow.position.set(0, 0.2, 0.34);
+    headGroup.add(brow);
+
+    // Sunken Dark Eye Socket Recess
+    const eyeRecess = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.18), cableDark);
+    eyeRecess.position.set(0, 0.08, 0.38);
+    headGroup.add(eyeRecess);
+
+    // Blazing Crimson Right Eye (viewer's left / skull's right) + Red Lens Flare Disc
+    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), redEyeMat);
+    rightEye.position.set(-0.18, 0.08, 0.44);
+    headGroup.add(rightEye);
+
+    const eyeFlare = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.04), redEyeMat);
+    eyeFlare.position.set(-0.18, 0.08, 0.48);
+    headGroup.add(eyeFlare);
+
+    // Left Eye Socket (Dim/damaged ember red matching the video!)
+    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), dimEyeMat);
+    leftEye.position.set(0.18, 0.08, 0.43);
+    headGroup.add(leftEye);
+
+    // Cheekbone Plates & Skeletal Jaw + Metallic Teeth Grille
+    [-0.28, 0.28].forEach(cx => {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.32), steelMid);
+      cheek.position.set(cx, -0.06, 0.28);
+      headGroup.add(cheek);
+    });
+
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.3, 0.38), steelDark);
+    jaw.position.set(0, -0.22, 0.24);
+    headGroup.add(jaw);
+
+    const teethPlate = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.08), chromeSteel);
+    teethPlate.position.set(0, -0.18, 0.44);
+    headGroup.add(teethPlate);
+
+    torsoGroup.add(headGroup);
+
+    // 4. Muscular Exposed Piston Arms & 5-Finger Mechanical Claws (NO Weapons — Hands Only!)
+    const buildClawArm = (side) => {
+      const armGroup = new THREE.Group();
+      armGroup.position.set(side * 1.08, 0.66, 0);
+
+      const shoulderBall = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), steelDark);
+      armGroup.add(shoulderBall);
+
+      const pauldron = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.28, 0.62), steelMid);
+      pauldron.position.set(side * 0.1, 0.16, 0);
+      pauldron.rotation.z = side * -0.22;
+      armGroup.add(pauldron);
+
+      // Dual-rod upper arm
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 1.0, 8), steelDark);
+      upperArm.position.set(side * 0.05, -0.5, 0.04);
+      armGroup.add(upperArm);
+
+      const upperPiston = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6), chromeSteel);
+      upperPiston.position.set(side * 0.18, -0.48, 0.12);
+      armGroup.add(upperPiston);
+
+      // Elbow joint & angled forearm extending forward with ready claws
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 1.05, 8), steelMid);
+      forearm.position.set(side * -0.05, -1.08, 0.46);
+      forearm.rotation.x = Math.PI / 3.2;
+      armGroup.add(forearm);
+
+      // Articulated 5-Finger Steel Claw Hand
+      const handGroup = new THREE.Group();
+      handGroup.position.set(side * -0.08, -1.26, 0.96);
+
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.34), steelDark);
+      handGroup.add(palm);
+
+      const clawGeo = new THREE.ConeGeometry(0.045, 0.48, 5);
+      for (let f = -1.5; f <= 1.5; f += 1) {
+        const finger = new THREE.Mesh(clawGeo, chromeSteel);
+        finger.rotation.x = Math.PI * 0.56;
+        finger.rotation.z = f * -0.14;
+        finger.position.set(f * 0.09, -0.04, 0.34);
+        handGroup.add(finger);
+      }
+      // Opposable claw thumb
+      const thumb = new THREE.Mesh(clawGeo, chromeSteel);
+      thumb.rotation.x = Math.PI * 0.45;
+      thumb.rotation.z = side * 0.55;
+      thumb.position.set(-side * 0.2, 0.05, 0.22);
+      handGroup.add(thumb);
+
+      armGroup.add(handGroup);
+      return armGroup;
+    };
+
+    const leftArmGroup = buildClawArm(-1);
+    const rightArmGroup = buildClawArm(1);
+    torsoGroup.add(leftArmGroup);
+    torsoGroup.add(rightArmGroup);
+
+    endoGroup.add(torsoGroup);
+
+    // 5. Skeletal Endoskeleton Legs & Steel Claw Boots
+    const buildEndoLeg = (side) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.48, 2.2, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 1.1, 8), steelMid);
+      thigh.position.y = -0.55;
+      legGroup.add(thigh);
+
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), chromeSteel);
+      knee.position.set(0, -1.08, 0.08);
+      legGroup.add(knee);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 1.05, 8), steelDark);
+      shin.position.y = -1.6;
+      legGroup.add(shin);
+
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.72), steelDark);
+      foot.position.set(0, -2.14, 0.14);
+      legGroup.add(foot);
+
+      return legGroup;
+    };
+
+    const leftLegGroup = buildEndoLeg(-1);
+    const rightLegGroup = buildEndoLeg(1);
+    endoGroup.add(leftLegGroup);
+    endoGroup.add(rightLegGroup);
+
+    endoGroup.userData.leftLeg = leftLegGroup;
+    endoGroup.userData.rightLeg = rightLegGroup;
+    endoGroup.userData.leftArm = leftArmGroup;
+    endoGroup.userData.rightArm = rightArmGroup;
+    endoGroup.userData.head = headGroup;
+    endoGroup.userData.torso = torsoGroup;
+    endoGroup.userData.exhaustPuffs = exhaustPuffs;
+    endoGroup.userData.shoulderSparks = shoulderSparks;
+    endoGroup.userData.eyeFlare = eyeFlare;
+
+    group.add(endoGroup);
     return group;
   }
 
@@ -6714,6 +7005,11 @@ class Game3DEngine {
 
     if (isBoss) {
       return this.createBossRobotMesh(enemyType, colorHex, currentTheme);
+    }
+
+    // 0. Exact Video Terminator Endoskeleton Hands-Only Brawler (Endo-Reaper Claw)
+    if (enemyType === 'endo_claw') {
+      return this.buildEndoClawMesh(colorHex);
     }
 
     // 1. Realistic Supersonic Fighter Aircraft for Flying Drone / Aerial Enemies (الروبوت الطيار)
@@ -8647,32 +8943,41 @@ class Game3DEngine {
         const isFlyingEnemy = enemy.isFlying || (enemy.type === 'scout' || enemy.type === 'nano' || enemy.type === 'kamikaze');
         const flightHover = isFlyingEnemy ? (2.8 + Math.sin(performance.now() * 0.004 + i) * 0.35) : 0;
 
-        // Dramatic Zombie-Style Underground Emergence Offset & Earth Tremor
+        // Exact 5-Phase Video Underground Emergence Sequence applied to ALL robots:
+        // 0.00-0.14 Earth Crack -> 0.14-0.42 One Hand Punches Up -> 0.42-0.68 2nd Hand + Head/Exhausts Surface -> 0.68-0.88 Push-Up Heave -> 0.88-1.00 Standing Ready
         let emergeRiseY = 0;
         let emergeJitterX = 0;
         let emergeJitterZ = 0;
         let emergeTiltX = 0;
         const emP = enemy.isEmerging ? Math.max(0, Math.min(1, enemy.emergeProgress || 0)) : 1.0;
         if (enemy.isEmerging) {
-          const depthMult = enemy.isBoss ? 1.7 : 1.0;
-          if (emP < 0.28) {
-            // Phase 1: Seismic dirt bulge & head/arms breaking through soil
-            const t1 = emP / 0.28;
-            emergeRiseY = (-6.4 + t1 * 2.5) * depthMult - flightHover * (1 - emP);
-          } else if (emP < 0.78) {
-            // Phase 2: Straining lurching pulls tearing out of the grave
-            const t2 = (emP - 0.28) / 0.50;
-            const heave = Math.sin(t2 * Math.PI * 3.0) * 0.24;
-            emergeRiseY = (-3.9 + t2 * 3.4 + heave) * depthMult - flightHover * (1 - emP);
+          const depthMult = enemy.isBoss ? 1.65 : 1.0;
+          if (emP < 0.14) {
+            // Phase 1: Seismic earth split & magma crack opening underground
+            const t1 = emP / 0.14;
+            emergeRiseY = (-6.8 + t1 * 1.4) * depthMult - flightHover * (1 - emP);
+          } else if (emP < 0.42) {
+            // Phase 2: Body stays buried deep so ONE clawed hand punches straight UP out of the soil first!
+            const t2 = (emP - 0.14) / 0.28;
+            emergeRiseY = (-5.4 + t2 * 1.35) * depthMult - flightHover * (1 - emP);
+          } else if (emP < 0.68) {
+            // Phase 3: Second hand slams down on the dirt while skull & twin exhausts push out through smoke
+            const t3 = (emP - 0.42) / 0.26;
+            const heave = Math.sin(t3 * Math.PI * 2.0) * 0.2;
+            emergeRiseY = (-4.05 + t3 * 2.05 + heave) * depthMult - flightHover * (1 - emP);
+          } else if (emP < 0.88) {
+            // Phase 4: Two-hand push-up heave lifting chest & torso out of the crater
+            const t4 = (emP - 0.68) / 0.20;
+            emergeRiseY = (-2.0 + t4 * 1.75) * depthMult - flightHover * (1 - emP);
           } else {
-            // Phase 3: Explosive heave onto boots + impact slam
-            const t3 = (emP - 0.78) / 0.22;
-            emergeRiseY = (-0.5 * (1 - t3)) * depthMult + Math.sin(t3 * Math.PI) * 0.48 - flightHover * (1 - emP);
+            // Phase 5: Rising tall onto boots into menacing combat stance
+            const t5 = (emP - 0.88) / 0.12;
+            emergeRiseY = (-0.25 * (1 - t5)) * depthMult + Math.sin(t5 * Math.PI) * 0.35 - flightHover * (1 - emP);
           }
-          const vibAmp = (1 - emP) * 0.28;
-          emergeJitterX = Math.sin(emP * 42.0 + i) * vibAmp;
+          const vibAmp = (1 - emP) * 0.26;
+          emergeJitterX = Math.sin(emP * 44.0 + i) * vibAmp;
           emergeJitterZ = Math.cos(emP * 38.0 + i) * vibAmp;
-          emergeTiltX = (1 - emP) * 0.32;
+          emergeTiltX = emP < 0.42 ? 0.12 : ((emP < 0.88) ? (0.48 * (1 - (emP - 0.42) / 0.46)) : 0);
         }
 
         eMeshGroup.position.set(
@@ -8683,7 +8988,7 @@ class Game3DEngine {
         eMeshGroup.rotation.y = -enemy.angle + Math.PI / 2;
         eMeshGroup.rotation.x = isFlyingEnemy ? 0 : emergeTiltX;
 
-        // 3D Breaking-Earth Grave Crater Mound synchronization
+        // 3D Breaking-Earth Grave Crater Mound synchronization (Magma Fissures + Rocks + Smoke + Sparks)
         let graveMesh = this.emergeGraveMap.get(enemyId);
         const moundAlpha = enemy.isEmerging ? 1.0 : Math.max(0, enemy.emergeMoundAlpha || 0);
         if (moundAlpha > 0.02) {
@@ -8696,15 +9001,37 @@ class Game3DEngine {
             graveMesh.position.set(e3D.x, eElev + 0.05, e3D.z);
             const gData = graveMesh.userData || {};
             const bs = gData.baseScale || 1.0;
-            const pulse = enemy.isEmerging ? (0.75 + Math.sin(emP * Math.PI * 0.5) * 0.35) : moundAlpha;
+            const pulse = enemy.isEmerging ? (0.8 + Math.sin(emP * Math.PI * 0.5) * 0.38) : moundAlpha;
             graveMesh.scale.set(bs * pulse, bs * Math.max(0.15, moundAlpha), bs * pulse);
             if (gData.clods) {
               for (let c = 0; c < gData.clods.length; c++) {
                 const cl = gData.clods[c];
-                const eruptLift = enemy.isEmerging ? (0.4 + Math.sin(emP * Math.PI) * 1.15) : (0.3 * moundAlpha);
-                const pushOut = cl.userData.baseDist * (0.85 + emP * 0.35);
+                const eruptLift = enemy.isEmerging ? (0.45 + Math.sin(emP * Math.PI) * 1.4) : (0.3 * moundAlpha);
+                const pushOut = cl.userData.baseDist * (0.85 + emP * 0.42);
                 cl.position.set(Math.cos(cl.userData.baseAng) * pushOut, eruptLift, Math.sin(cl.userData.baseAng) * pushOut);
-                cl.rotation.x += 0.04;
+                cl.rotation.x += 0.05;
+              }
+            }
+            if (gData.smokePuffs) {
+              const tNow = performance.now() * 0.0014;
+              for (let s = 0; s < gData.smokePuffs.length; s++) {
+                const pf = gData.smokePuffs[s];
+                const cycle = (tNow + pf.userData.phase) % 1.0;
+                pf.position.set(pf.userData.side * (0.9 + cycle * 1.6), 0.7 + cycle * 3.8, (s - 2.5) * 0.45);
+                const sc = (0.55 + cycle * 1.4) * moundAlpha;
+                pf.scale.set(sc, sc, sc);
+                pf.visible = moundAlpha > 0.12;
+              }
+            }
+            if (gData.sparks) {
+              const tSp = performance.now() * 0.0032;
+              for (let sp = 0; sp < gData.sparks.length; sp++) {
+                const sm = gData.sparks[sp];
+                const cy = (tSp + sm.userData.phase) % 1.0;
+                sm.position.set(Math.cos(sm.userData.ang) * (0.6 + cy * 2.2), 0.7 + cy * 4.5, Math.sin(sm.userData.ang) * (0.6 + cy * 2.2));
+                const sc = enemy.isEmerging ? (1.1 - cy * 0.8) : 0;
+                sm.scale.set(sc, sc, sc);
+                sm.visible = enemy.isEmerging;
               }
             }
             graveMesh.visible = true;
@@ -8721,7 +9048,7 @@ class Game3DEngine {
           // Roll into turn (rotation.z aligns with 3D coordinate system where heading is Y)
           eMeshGroup.rotation.z = -bankRoll * 1.2 + idleWobble;
           // High-G turn pitch pull (nose tilts up slightly during sharp aerodynamic banks)
-          eMeshGroup.rotation.x = enemy.isEmerging ? (-0.65 * (1 - emP)) : (Math.abs(bankRoll) * 0.28);
+          eMeshGroup.rotation.x = enemy.isEmerging ? (-0.75 * (1 - emP)) : (Math.abs(bankRoll) * 0.28);
 
           const planeChild = eMeshGroup.children[0];
           if (planeChild && planeChild.userData && planeChild.userData.afterburners) {
@@ -8732,34 +9059,149 @@ class Game3DEngine {
           }
         }
 
-        // 2. Realistic Human Soldier Walking Stride & Dramatic Zombie Grave Claw-Out Animation
+        // 2. Humanoid / Endo-Claw Walking, Claw Melee Strike & Exact 5-Phase Video Emergence Pose
         const soldierChild = eMeshGroup.children[0];
         const sData = (soldierChild && soldierChild.userData) ? soldierChild.userData : eMeshGroup.userData;
         if (sData && sData.leftLeg && sData.rightLeg) {
           if (enemy.isEmerging) {
-            // Arms reach skyward & claw unevenly out of soil while torso pitches & head thrusts upward
-            const clawWave = Math.sin(emP * Math.PI * 4.5 + i);
-            if (sData.leftArm) sData.leftArm.rotation.x = -1.65 + clawWave * 0.45;
-            if (sData.rightArm) sData.rightArm.rotation.x = -1.45 - clawWave * 0.45;
-            if (sData.torso) {
-              sData.torso.rotation.x = 0.40 * (1 - emP);
-              sData.torso.rotation.y = Math.sin(emP * Math.PI * 3.0) * 0.22;
+            if (emP < 0.42) {
+              // Phase 1-2: Right arm punches straight UP vertically out of the earth! Left arm stays buried.
+              const flex = Math.sin(emP * Math.PI * 8.0) * 0.14;
+              if (sData.rightArm) {
+                sData.rightArm.rotation.x = -Math.PI * 0.94 + flex;
+                sData.rightArm.rotation.z = -0.12;
+              }
+              if (sData.leftArm) {
+                sData.leftArm.rotation.x = 0.25;
+                sData.leftArm.rotation.z = 0;
+              }
+              if (sData.torso) {
+                sData.torso.rotation.x = 0.1;
+                sData.torso.rotation.y = -0.18;
+              }
+              if (sData.head) sData.head.rotation.x = 0.25;
+            } else if (emP < 0.68) {
+              // Phase 3: Second hand slams down on soil beside crater as skull rises!
+              const t3 = (emP - 0.42) / 0.26;
+              if (sData.rightArm) {
+                sData.rightArm.rotation.x = -1.25;
+                sData.rightArm.rotation.z = -0.38;
+              }
+              if (sData.leftArm) {
+                sData.leftArm.rotation.x = -1.15 - (1 - t3) * 0.45;
+                sData.leftArm.rotation.z = 0.38;
+              }
+              if (sData.torso) {
+                sData.torso.rotation.x = 0.52 * (1 - t3 * 0.3);
+                sData.torso.rotation.y = Math.sin(t3 * Math.PI) * 0.15;
+              }
+              if (sData.head) sData.head.rotation.x = -0.25 - t3 * 0.15;
+            } else if (emP < 0.88) {
+              // Phase 4: Push-up heave & head snaps skyward dramatically
+              const t4 = (emP - 0.68) / 0.20;
+              if (sData.rightArm) {
+                sData.rightArm.rotation.x = -1.05 * (1 - t4 * 0.5);
+                sData.rightArm.rotation.z = -0.34;
+              }
+              if (sData.leftArm) {
+                sData.leftArm.rotation.x = -1.05 * (1 - t4 * 0.5);
+                sData.leftArm.rotation.z = 0.34;
+              }
+              if (sData.torso) {
+                sData.torso.rotation.x = 0.35 * (1 - t4);
+                sData.torso.rotation.y = 0;
+              }
+              if (sData.head) sData.head.rotation.x = -0.38 * (1 - t4 * 0.5);
+            } else {
+              // Phase 5: Menacing stand-up with arms spread wide & claws bared
+              const t5 = (emP - 0.88) / 0.12;
+              if (sData.rightArm) {
+                sData.rightArm.rotation.x = -0.45 * (1 - t5);
+                sData.rightArm.rotation.z = -0.28;
+              }
+              if (sData.leftArm) {
+                sData.leftArm.rotation.x = -0.45 * (1 - t5);
+                sData.leftArm.rotation.z = 0.28;
+              }
+              if (sData.torso) {
+                sData.torso.rotation.x = 0;
+                sData.torso.rotation.y = 0;
+              }
+              if (sData.head) sData.head.rotation.x = -0.18 * (1 - t5);
             }
-            if (sData.head) sData.head.rotation.x = -0.35 + Math.sin(emP * Math.PI * 2.5) * 0.22;
-            sData.leftLeg.rotation.x = -0.45 * (1 - emP);
-            sData.rightLeg.rotation.x = 0.35 * (1 - emP);
+            sData.leftLeg.rotation.x = -0.35 * (1 - emP);
+            sData.rightLeg.rotation.x = 0.3 * (1 - emP);
           } else {
             const walkPhase = performance.now() * 0.007 * (enemy.speed || 1.2) + i * 1.5;
             const legSwing = Math.sin(walkPhase) * 0.55;
             sData.leftLeg.rotation.x = legSwing;
             sData.rightLeg.rotation.x = -legSwing;
-            if (sData.leftArm) sData.leftArm.rotation.x = -legSwing * 0.35;
-            if (sData.rightArm) sData.rightArm.rotation.x = legSwing * 0.25;
-            if (sData.torso) {
-              sData.torso.rotation.x = 0;
-              sData.torso.rotation.y = Math.sin(walkPhase) * 0.06;
+
+            // Endo-Reaper Claw heavy hands-only claw slash animation!
+            if (enemy.type === 'endo_claw' && enemy.meleeSwingTimer > 0) {
+              const sw = Math.sin((enemy.meleeSwingTimer / 340) * Math.PI);
+              if (sData.rightArm) {
+                sData.rightArm.rotation.x = enemy.meleeComboSide > 0 ? (-1.95 * sw) : (-0.35);
+                sData.rightArm.rotation.z = enemy.meleeComboSide > 0 ? 0.25 : -0.18;
+              }
+              if (sData.leftArm) {
+                sData.leftArm.rotation.x = enemy.meleeComboSide < 0 ? (-1.95 * sw) : (-0.35);
+                sData.leftArm.rotation.z = enemy.meleeComboSide < 0 ? -0.25 : 0.18;
+              }
+              if (sData.torso) {
+                sData.torso.rotation.x = 0.28 * sw;
+                sData.torso.rotation.y = enemy.meleeComboSide * 0.35 * sw;
+              }
+            } else {
+              if (sData.leftArm) {
+                sData.leftArm.rotation.x = enemy.type === 'endo_claw' ? (-0.42 - legSwing * 0.45) : (-legSwing * 0.35);
+                sData.leftArm.rotation.z = enemy.type === 'endo_claw' ? 0.16 : 0;
+              }
+              if (sData.rightArm) {
+                sData.rightArm.rotation.x = enemy.type === 'endo_claw' ? (-0.42 + legSwing * 0.45) : (legSwing * 0.25);
+                sData.rightArm.rotation.z = enemy.type === 'endo_claw' ? -0.16 : 0;
+              }
+              if (sData.torso) {
+                sData.torso.rotation.x = enemy.type === 'endo_claw' ? 0.12 : 0;
+                sData.torso.rotation.y = Math.sin(walkPhase) * 0.06;
+              }
             }
             if (sData.head) sData.head.rotation.x = 0;
+          }
+
+          // Animate Endo-Claw's twin shoulder exhaust smoke plumes, shoulder sparks & eye flare!
+          if (sData.exhaustPuffs) {
+            const tNow = performance.now() * 0.0016;
+            for (let p = 0; p < sData.exhaustPuffs.length; p++) {
+              const pf = sData.exhaustPuffs[p];
+              const cy = (tNow + pf.userData.phase) % 1.0;
+              pf.position.set(
+                pf.userData.baseX + pf.userData.side * (cy * 0.65),
+                pf.userData.baseY + cy * 1.9,
+                pf.userData.baseZ - cy * 0.75
+              );
+              const sc = 0.45 + cy * 1.35;
+              pf.scale.set(sc, sc, sc);
+            }
+          }
+          if (sData.shoulderSparks) {
+            const spT = performance.now() * 0.02;
+            for (let k = 0; k < sData.shoulderSparks.length; k++) {
+              const sp = sData.shoulderSparks[k];
+              const blink = Math.sin(spT + k * 2.3 + i) > 0.42;
+              sp.visible = blink;
+              if (blink) {
+                sp.position.set(
+                  sp.userData.side * (0.9 + Math.sin(spT * 1.7 + k) * 0.25),
+                  0.86 + Math.abs(Math.cos(spT * 2.1 + k)) * 0.45,
+                  0.15 + Math.sin(spT + k) * 0.2
+                );
+              }
+            }
+          }
+          if (sData.eyeFlare) {
+            const fp = 0.85 + Math.sin(performance.now() * 0.015 + i) * 0.35;
+            sData.eyeFlare.scale.set(fp, 1.0, 1.0);
           }
         }
 

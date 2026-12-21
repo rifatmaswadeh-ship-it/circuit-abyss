@@ -225,6 +225,21 @@ const ENEMY_TYPES = {
     score: 150,
     scrapDrop: 5,
     fireInterval: 2800
+  },
+  ENDO_CLAW: {
+    type: 'endo_claw',
+    nameAr: 'ساحق المخالب الحديدي',
+    nameEn: 'Endo-Reaper Claw',
+    maxHp: 215,
+    speed: 1.95,
+    radius: 17,
+    color: '#ff1f1f', // Blazing Crimson Terminator Eye Red
+    glow: 'rgba(255, 31, 31, 0.96)',
+    damage: 34,
+    score: 125,
+    scrapDrop: 4,
+    fireInterval: 780, // Melee hand/claw swipe cooldown (hands only!)
+    meleeOnly: true
   }
 };
 
@@ -303,6 +318,9 @@ class Enemy {
 
     // Aerial Flight Drone classification: Only flying robots can cross over water!
     this.isFlying = (this.type === 'scout' || this.type === 'nano' || this.type === 'kamikaze');
+    this.meleeOnly = !!(config && config.meleeOnly);
+    this.meleeSwingTimer = 0;
+    this.meleeComboSide = 1;
 
     // HP & Scaling
     this.maxHp = Math.round(config.maxHp * difficultyMultiplier);
@@ -333,13 +351,14 @@ class Enemy {
     this.hitFlash = 0;
     this.animPhase = Math.random() * 10;
 
-    // Dramatic Zombie-Style Underground Emergence Timeline
-    this.emergeDuration = isBoss ? 2100 : (this.isFlying ? 1050 : 1450);
+    // Dramatic Video-Style Underground Emergence Timeline (5 phases: Crack -> Hand Punch -> Head+Exhaust -> Pushup -> Stand)
+    this.emergeDuration = isBoss ? 2450 : (this.isFlying ? 1500 : 2050);
     this.emergeTimer = this.emergeDuration;
     this.isEmerging = true;
     this.emergeProgress = 0;
     this.emergeMoundAlpha = 1.0;
     this._emergeParticleTick = 0;
+    this._emergeBurstFlags = { hand: false, head: false };
 
     // Sniper lock-on targeting
     this.isSniperAiming = false;
@@ -483,14 +502,15 @@ class Enemy {
     if (this.dead) return;
 
     if (this.hitFlash > 0) this.hitFlash--;
+    if (this.meleeSwingTimer > 0) this.meleeSwingTimer = Math.max(0, this.meleeSwingTimer - 16.67);
     this.animPhase += 0.1;
 
     // Fade residual grave crack mound smoothly once emerged
     if (!this.isEmerging && this.emergeMoundAlpha > 0) {
-      this.emergeMoundAlpha = Math.max(0, this.emergeMoundAlpha - 0.025);
+      this.emergeMoundAlpha = Math.max(0, this.emergeMoundAlpha - 0.02);
     }
 
-    // Dramatic Zombie-Style Underground Emergence Sequence (crawling/bursting up through broken soil)
+    // Dramatic Video-Style Underground Emergence Sequence
     if (this.isEmerging) {
       const emergeStep = (player && player.skinId === 'time_emperor') ? 10 : 16.67;
       this.emergeTimer = Math.max(0, this.emergeTimer - emergeStep);
@@ -506,13 +526,22 @@ class Enemy {
       }
 
       this._emergeParticleTick = (this._emergeParticleTick || 0) + 1;
-      if (typeof particleSystem !== 'undefined' && typeof particleSystem.createEmergeStepDebris === 'function') {
-        if (this._emergeParticleTick % 4 === 0) {
+      if (typeof particleSystem !== 'undefined') {
+        if (!this._emergeBurstFlags) this._emergeBurstFlags = { hand: false, head: false };
+        if (this.emergeProgress >= 0.14 && !this._emergeBurstFlags.hand && typeof particleSystem.createEmergeBurst === 'function') {
+          this._emergeBurstFlags.hand = true;
+          particleSystem.createEmergeBurst(this.x, this.y, '#ff5500', false);
+        }
+        if (this.emergeProgress >= 0.50 && !this._emergeBurstFlags.head && typeof particleSystem.createEmergeStepDebris === 'function') {
+          this._emergeBurstFlags.head = true;
+          particleSystem.createEmergeStepDebris(this.x, this.y, 0.75, '#ffaa22');
+        }
+        if (this._emergeParticleTick % 3 === 0 && typeof particleSystem.createEmergeStepDebris === 'function') {
           particleSystem.createEmergeStepDebris(this.x, this.y, this.emergeProgress, this.color);
         }
       }
 
-      // Delay first shot cleanly until fully standing above ground
+      // Delay first shot / melee swing cleanly until standing above ground
       this.lastShotTime = performance.now() + 350;
 
       if (this.emergeTimer <= 0) {
@@ -523,6 +552,25 @@ class Enemy {
         }
       }
       return;
+    }
+
+    // Continuous subtle exhaust smoke & shoulder sparks for Endo-Reaper Claw robot
+    if (this.type === 'endo_claw' && typeof particleSystem !== 'undefined') {
+      this._endoFxTick = (this._endoFxTick || 0) + 1;
+      if (this._endoFxTick % 14 === 0 && particleSystem.smokePuffs && particleSystem.smokePuffs.length < particleSystem.MAX_SMOKE && typeof SmokePuff !== 'undefined') {
+        const perpX = -Math.sin(this.angle);
+        const perpY = Math.cos(this.angle);
+        [-1, 1].forEach(side => {
+          const sx = this.x + perpX * side * (this.radius * 0.55) - Math.cos(this.angle) * 5;
+          const sy = this.y + perpY * side * (this.radius * 0.55) - Math.sin(this.angle) * 5;
+          const sm = new SmokePuff(sx, sy, -Math.PI / 2 + (Math.random() - 0.5) * 0.6, 1.1, 4.5 + Math.random() * 2.5);
+          sm.color = 'rgba(205, 214, 224, ';
+          particleSystem.smokePuffs.push(sm);
+        });
+      }
+      if (this._endoFxTick % 22 === 0 && typeof particleSystem.createSparks === 'function') {
+        particleSystem.createSparks(this.x, this.y, '#ffaa22', 2);
+      }
     }
 
     const prevX = this.x;
@@ -650,6 +698,45 @@ class Enemy {
     if (this.type === 'scout' || this.type === 'nano') {
       this.x += (Math.cos(this.angle) * moveSpeed) + repX;
       this.y += (Math.sin(this.angle) * moveSpeed) + repY;
+    }
+
+    // ==========================================
+    // 1b. ENDO-REAPER CLAW (Hands-Only Melee Brawler — NO Weapons/Projectiles!)
+    // ==========================================
+    else if (this.type === 'endo_claw') {
+      const chaseAngle = isCrossingRiver ? moveAngle : this.angle;
+      const meleeReach = this.radius + 36;
+      const lungeMult = (!isCrossingRiver && distToPlayer < 140) ? 1.26 : 1.05;
+      if (distToPlayer > meleeReach * 0.65 || isCrossingRiver) {
+        this.x += (Math.cos(chaseAngle) * moveSpeed * lungeMult) + repX;
+        this.y += (Math.sin(chaseAngle) * moveSpeed * lungeMult) + repY;
+      } else {
+        this.x += repX * 0.4;
+        this.y += repY * 0.4;
+      }
+
+      if (!isCrossingRiver && distToPlayer <= meleeReach + 12 && now - this.lastShotTime >= effectiveFireInterval) {
+        this.lastShotTime = now;
+        this.meleeSwingTimer = 340;
+        this.meleeComboSide *= -1;
+        // Lunge slightly into the claw strike
+        this.x += Math.cos(this.angle) * 8;
+        this.y += Math.sin(this.angle) * 8;
+        player.takeDamage(this.damage);
+        if (typeof particleSystem !== 'undefined') {
+          const hitX = player.x - Math.cos(this.angle) * 6;
+          const hitY = player.y - Math.sin(this.angle) * 6;
+          if (typeof particleSystem.createSparks === 'function') {
+            particleSystem.createSparks(hitX, hitY, '#ff3322', 10);
+          }
+          if (typeof particleSystem.createFloatingText === 'function') {
+            particleSystem.createFloatingText(hitX, hitY - 14, '🩸 CLAW!', '#ff3333', 14);
+          }
+        }
+        if (window.audio && typeof audio.playRobotHit === 'function') {
+          audio.playRobotHit();
+        }
+      }
     }
 
     // ==========================================
@@ -1304,18 +1391,29 @@ class Enemy {
       ctx.ellipse(0, 0, crackR * 1.15, crackR * 0.65, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Glowing subterranean fissures cracking open
-      ctx.strokeStyle = this.color || '#ff5500';
-      ctx.lineWidth = emerging ? 2.4 : 1.4;
-      ctx.shadowColor = this.color || '#ff5500';
-      ctx.shadowBlur = emerging ? 12 : 4;
+      // Glowing magma fissures cracking open underneath (exact video fissure look)
+      ctx.strokeStyle = '#ff4500';
+      ctx.lineWidth = emerging ? 2.8 : 1.4;
+      ctx.shadowColor = '#ff7700';
+      ctx.shadowBlur = emerging ? 14 : 4;
       ctx.beginPath();
       for (let c = 0; c < 6; c++) {
         const ang = (c / 6) * Math.PI * 2 + 0.3;
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(ang) * crackR * 0.92, Math.sin(ang) * crackR * 0.5);
+        ctx.lineTo(Math.cos(ang) * crackR * 0.96, Math.sin(ang) * crackR * 0.54);
       }
       ctx.stroke();
+
+      // Inner bright molten core crack
+      if (emerging) {
+        ctx.strokeStyle = '#ffbb33';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-crackR * 0.38, -2);
+        ctx.lineTo(0, 3);
+        ctx.lineTo(crackR * 0.42, -1);
+        ctx.stroke();
+      }
 
       // Uplifted soil clods around rim
       ctx.shadowBlur = 0;
@@ -1363,16 +1461,51 @@ class Enemy {
       ctx.restore();
     }
 
-    // 3. Robot Body & Geometry (Dramatic Grave-Rise Clip & Lurching Tremor While Emerging)
+    // 3. Robot Body & Geometry (Video 5-Phase Grave-Rise: Hand First -> Head+Exhaust -> Stand)
+    if (emerging && emP >= 0.08 && emP < 0.58) {
+      // Phase 2 (Video 00:02 - 00:04): Single clawed mechanical arm punches straight UP out of the smoking crack first!
+      const handReach = Math.sin(Math.min(1, (emP - 0.08) / 0.34) * Math.PI * 0.5);
+      const handFade = emP > 0.45 ? Math.max(0, 1 - (emP - 0.45) / 0.13) : 1.0;
+      const tremor = Math.sin(emP * Math.PI * 18) * 1.8;
+      ctx.save();
+      ctx.translate(this.x + tremor, this.y + (this.isBoss ? 8 : 3));
+      ctx.globalAlpha = handFade;
+      const armH = r * (1.55 * handReach);
+      // Exposed steel forearm piston punching up
+      ctx.fillStyle = '#3f4752';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(-3.5, -armH, 7, armH);
+      ctx.strokeRect(-3.5, -armH, 7, armH);
+      // 4 articulated steel claws reaching skyward
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      for (let f = -1.5; f <= 1.5; f += 1) {
+        ctx.beginPath();
+        ctx.moveTo(f * 2.4, -armH);
+        ctx.lineTo(f * 3.6, -armH - r * 0.42);
+        ctx.stroke();
+      }
+      // Welding/short-circuit spark flare at forearm joint
+      ctx.beginPath();
+      ctx.arc(2.5, -armH * 0.45, 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffbb33';
+      ctx.shadowColor = '#ff5500';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.save();
     if (emerging) {
-      // Clip cleanly at horizontal soil tear-line so torso rises literally out of the earth
+      // Clip cleanly at horizontal soil tear-line so torso rises literally out of the earth after hand punches up
       ctx.beginPath();
       ctx.rect(this.x - r * 3.2, this.y - r * 3.6, r * 6.4, r * 4.3);
       ctx.clip();
       const lurchJitter = Math.sin(emP * Math.PI * 14) * (1 - emP) * 3.2;
-      const easeRise = 1 - Math.pow(1 - emP, 2.2);
-      const buryDepthY = (1 - easeRise) * (r * 2.2);
+      const bodyPhase = Math.max(0, Math.min(1, (emP - 0.18) / 0.82));
+      const easeRise = 1 - Math.pow(1 - bodyPhase, 2.1);
+      const buryDepthY = (1 - easeRise) * (r * 2.45);
       ctx.translate(this.x + lurchJitter, this.y + buryDepthY);
       const riseScale = 0.72 + easeRise * 0.28;
       ctx.scale(riseScale, riseScale);
@@ -1397,7 +1530,10 @@ class Enemy {
     // Determine active map theme
     const activeTheme = mapThemeId || (typeof window !== 'undefined' && window.game ? window.game.mapThemeId : 'nature_grass');
 
-    if (activeTheme === 'nature_grass') {
+    if (this.type === 'endo_claw') {
+      // Always render exact Terminator Endoskeleton Claw look from the video across all maps
+      this.drawEndoClaw(ctx, r);
+    } else if (activeTheme === 'nature_grass') {
       this.drawNatureAnimal(ctx, r);
     } else if (activeTheme === 'ruined_city') {
       this.drawRuinedWarzoneBot(ctx, r);
@@ -1478,8 +1614,8 @@ class Enemy {
       ctx.restore();
     }
 
-    // 4. Overhead Health Bar for Heavy, Mortar, Shield, Assault, Rocket, and Sniper
-    if (this.type === 'titan' || this.type === 'shield' || this.type === 'mirror_shield' || this.type === 'mortar' || this.type === 'assault' || this.type === 'rocket' || this.type === 'sniper') {
+    // 4. Overhead Health Bar for Heavy, Mortar, Shield, Assault, Rocket, Endo-Claw, and Sniper
+    if (this.type === 'titan' || this.type === 'shield' || this.type === 'mirror_shield' || this.type === 'mortar' || this.type === 'assault' || this.type === 'rocket' || this.type === 'sniper' || this.type === 'endo_claw') {
       const hpRatio = Math.max(0, this.hp / this.maxHp);
       const barW = this.radius * 2;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -2013,6 +2149,155 @@ class Enemy {
   /* --- 10. Heavy Titan Soldier (المدرع البشري الثقيل) --- */
   drawTitan(ctx, r) {
     this.drawRealisticHumanSoldier(ctx, r, 'titan');
+  }
+
+  /* --- 11. Endo-Reaper Claw (روبوت الهيكل الفولاذي بمخالب اليد فقط - مطابق للفيديو) --- */
+  drawEndoClaw(ctx, r) {
+    ctx.save();
+    const walkSwing = Math.sin(this.animPhase * 3.8) * 0.25;
+    const isSlashing = (this.meleeSwingTimer > 0);
+    const slashRatio = isSlashing ? Math.sin((this.meleeSwingTimer / 340) * Math.PI) : 0;
+
+    // 1. Twin Angled Steel Shoulder Exhaust Smokestacks (-X behind shoulders)
+    [-1, 1].forEach(side => {
+      ctx.save();
+      ctx.translate(-r * 0.48, side * r * 0.62);
+      ctx.rotate(side * -0.42);
+      ctx.fillStyle = '#272c33';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(-r * 0.45, -3.2, r * 0.55, 6.4);
+      ctx.strokeRect(-r * 0.45, -3.2, r * 0.55, 6.4);
+      // Soft animated exhaust smoke plume from stack mouth
+      const puffPulse = (Math.sin(this.animPhase * 2.5 + side) + 1) * 0.5;
+      ctx.beginPath();
+      ctx.arc(-r * 0.55 - puffPulse * 4, 0, 4 + puffPulse * 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.38)';
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // 2. Skeletal Gunmetal Shoulders & Hydraulic Ribcage Torso
+    ctx.fillStyle = '#1f242b';
+    ctx.strokeStyle = '#6b7280';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.05, 0, r * 0.58, r * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ribbed metallic sternum plates
+    ctx.strokeStyle = '#9ca3af';
+    ctx.lineWidth = 1.4;
+    for (let rib = -1; rib <= 1; rib++) {
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.25, rib * r * 0.22);
+      ctx.lineTo(r * 0.22, rib * r * 0.28);
+      ctx.stroke();
+    }
+
+    // Shoulder short-circuit spark flickers
+    if (Math.sin(performance.now() * 0.035) > 0.35) {
+      ctx.beginPath();
+      ctx.arc(r * 0.05, -r * 0.65, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffbb33';
+      ctx.shadowColor = '#ff5500';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // 3. Exposed Mechanical Piston Arms & Giant 5-Finger Steel Claw Hands (Hands-Only!)
+    [-1, 1].forEach(side => {
+      const activeSlash = (isSlashing && side === this.meleeComboSide) ? slashRatio * (r * 0.65) : 0;
+      const armExtend = r * 0.62 + activeSlash + (side * walkSwing * 4);
+      const armY = side * (r * 0.72 - activeSlash * 0.25);
+
+      // Upper/forearm mechanical strut
+      ctx.strokeStyle = '#4b5563';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(0, side * r * 0.68);
+      ctx.lineTo(armExtend, armY);
+      ctx.stroke();
+
+      // Inner chrome piston rod
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.08, side * r * 0.62);
+      ctx.lineTo(armExtend, armY);
+      ctx.stroke();
+
+      // Mechanical palm block
+      ctx.fillStyle = '#272c33';
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(armExtend, armY, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4 splayed metallic claw fingers + thumb
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.8;
+      for (let f = -2; f <= 2; f++) {
+        const fAng = (f * 0.24) + (side * -0.1);
+        ctx.beginPath();
+        ctx.moveTo(armExtend, armY);
+        ctx.lineTo(armExtend + Math.cos(fAng) * (r * 0.44), armY + Math.sin(fAng) * (r * 0.44));
+        ctx.stroke();
+      }
+    });
+
+    // Active crimson claw slash arc FX on strike
+    if (isSlashing) {
+      ctx.save();
+      ctx.strokeStyle = '#ff2222';
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = '#ff0000';
+      ctx.shadowBlur = 14;
+      ctx.globalAlpha = Math.max(0.2, slashRatio);
+      ctx.beginPath();
+      ctx.arc(r * 0.45, 0, r * 1.15, -0.95, 0.95);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Battle-Scarred Terminator Skeletal Skull Head
+    ctx.beginPath();
+    ctx.arc(r * 0.14, 0, r * 0.46, 0, Math.PI * 2);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Dark skull eye-socket shadow band
+    ctx.fillStyle = '#090d14';
+    ctx.fillRect(r * 0.16, -r * 0.34, r * 0.34, r * 0.68);
+
+    // Metallic jaw/teeth grill front
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(r * 0.42, -r * 0.18, 3.2, r * 0.36);
+
+    // Right Eye: Blazing Crimson Laser-Red Core + Glow Flare (matching video!)
+    ctx.beginPath();
+    ctx.arc(r * 0.36, r * 0.16, 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff1a1a';
+    ctx.shadowColor = '#ff0000';
+    ctx.shadowBlur = 14;
+    ctx.fill();
+
+    // Left Eye: Dim/damaged flickering red socket
+    ctx.shadowBlur = 4;
+    ctx.beginPath();
+    ctx.arc(r * 0.36, -r * 0.16, 1.9, 0, Math.PI * 2);
+    ctx.fillStyle = Math.sin(performance.now() * 0.02) > 0 ? '#991b1b' : '#3f0d0d';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
   }
 
   /* --- 10. Epic Multi-Tier Boss --- */

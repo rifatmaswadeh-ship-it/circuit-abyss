@@ -515,7 +515,8 @@ class GameEngine {
           const roll = Math.random();
           if (roll < 0.06) this.waveRobotsToSpawn.push(ENEMY_TYPES.SCOUT);
           else if (roll < 0.10) this.waveRobotsToSpawn.push(ENEMY_TYPES.NANO);
-          else if (roll < 0.56) this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
+          else if (roll < 0.28) this.waveRobotsToSpawn.push(ENEMY_TYPES.ENDO_CLAW);
+          else if (roll < 0.58) this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
           else if (roll < 0.80) this.waveRobotsToSpawn.push(ENEMY_TYPES.SPIDER);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
         }
@@ -524,8 +525,9 @@ class GameEngine {
           const roll = Math.random();
           if (roll < 0.05) this.waveRobotsToSpawn.push(ENEMY_TYPES.SCOUT);
           else if (roll < 0.09) this.waveRobotsToSpawn.push(ENEMY_TYPES.KAMIKAZE);
-          else if (roll < 0.40) this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
-          else if (roll < 0.62) this.waveRobotsToSpawn.push(ENEMY_TYPES.SPIDER);
+          else if (roll < 0.25) this.waveRobotsToSpawn.push(ENEMY_TYPES.ENDO_CLAW);
+          else if (roll < 0.45) this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
+          else if (roll < 0.64) this.waveRobotsToSpawn.push(ENEMY_TYPES.SPIDER);
           else if (roll < 0.78) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
           else if (roll < 0.90) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.ROCKET);
@@ -541,19 +543,21 @@ class GameEngine {
         for (let i = 0; i < supportCount; i++) {
           const roll = Math.random();
           if (roll < 0.12) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
-          else if (roll < 0.36) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
-          else if (roll < 0.56) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
-          else if (roll < 0.74) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
+          else if (roll < 0.30) this.waveRobotsToSpawn.push(ENEMY_TYPES.ENDO_CLAW);
+          else if (roll < 0.44) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
+          else if (roll < 0.60) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
+          else if (roll < 0.76) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
           else if (roll < 0.88) this.waveRobotsToSpawn.push(ENEMY_TYPES.ROCKET);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
         }
       } else if (waveNum === 4) {
         for (let i = 0; i < count; i++) {
           const roll = Math.random();
-          if (roll < 0.20) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
-          else if (roll < 0.34) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
-          else if (roll < 0.54) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
-          else if (roll < 0.70) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
+          if (roll < 0.18) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
+          else if (roll < 0.34) this.waveRobotsToSpawn.push(ENEMY_TYPES.ENDO_CLAW);
+          else if (roll < 0.44) this.waveRobotsToSpawn.push(ENEMY_TYPES.SNIPER);
+          else if (roll < 0.58) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
+          else if (roll < 0.72) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
           else if (roll < 0.84) this.waveRobotsToSpawn.push(ENEMY_TYPES.SPIDER);
           else if (roll < 0.93) this.waveRobotsToSpawn.push(ENEMY_TYPES.MIRROR_SHIELD);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.ASSAULT);
@@ -561,9 +565,10 @@ class GameEngine {
       } else if (waveNum === 5) {
         for (let i = 0; i < count; i++) {
           const roll = Math.random();
-          if (roll < 0.18) this.waveRobotsToSpawn.push(ENEMY_TYPES.VORTEX);
-          else if (roll < 0.36) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
-          else if (roll < 0.52) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
+          if (roll < 0.16) this.waveRobotsToSpawn.push(ENEMY_TYPES.VORTEX);
+          else if (roll < 0.32) this.waveRobotsToSpawn.push(ENEMY_TYPES.ENDO_CLAW);
+          else if (roll < 0.44) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
+          else if (roll < 0.56) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
           else if (roll < 0.68) this.waveRobotsToSpawn.push(ENEMY_TYPES.ROCKET);
           else if (roll < 0.80) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHIELD);
           else if (roll < 0.90) this.waveRobotsToSpawn.push(ENEMY_TYPES.MORTAR);
@@ -579,11 +584,12 @@ class GameEngine {
         const supportCount = count - 1;
         for (let i = 0; i < supportCount; i++) {
           const roll = Math.random();
-          if (roll < 0.15) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
-          else if (roll < 0.30) this.waveRobotsToSpawn.push(ENEMY_TYPES.VORTEX);
-          else if (roll < 0.45) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
-          else if (roll < 0.60) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
-          else if (roll < 0.75) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
+          if (roll < 0.14) this.waveRobotsToSpawn.push(ENEMY_TYPES.KING_SNIPER);
+          else if (roll < 0.28) this.waveRobotsToSpawn.push(ENEMY_TYPES.ENDO_CLAW);
+          else if (roll < 0.40) this.waveRobotsToSpawn.push(ENEMY_TYPES.VORTEX);
+          else if (roll < 0.52) this.waveRobotsToSpawn.push(ENEMY_TYPES.HOMING);
+          else if (roll < 0.64) this.waveRobotsToSpawn.push(ENEMY_TYPES.SHOTGUN);
+          else if (roll < 0.76) this.waveRobotsToSpawn.push(ENEMY_TYPES.TESLA);
           else if (roll < 0.88) this.waveRobotsToSpawn.push(ENEMY_TYPES.ROCKET);
           else this.waveRobotsToSpawn.push(ENEMY_TYPES.TITAN);
         }
@@ -623,11 +629,11 @@ class GameEngine {
 
         const supportCount = totalCount - 1;
         for (let i = 0; i < supportCount; i++) {
-          const types = [ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.SHIELD, ENEMY_TYPES.SCOUT];
+          const types = [ENEMY_TYPES.ENDO_CLAW, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.SHIELD, ENEMY_TYPES.SCOUT];
           this.waveRobotsToSpawn.push(types[Math.floor(Math.random() * types.length)]);
         }
       } else {
-        const pool = [ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.SCOUT];
+        const pool = [ENEMY_TYPES.ENDO_CLAW, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.SCOUT];
         if (waveNum >= 2) pool.push(ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.SPIDER);
         if (waveNum >= 3) pool.push(ENEMY_TYPES.SHIELD, ENEMY_TYPES.MIRROR_SHIELD, ENEMY_TYPES.HOMING);
         if (waveNum >= 4) pool.push(ENEMY_TYPES.KING_SNIPER);
@@ -663,7 +669,7 @@ class GameEngine {
       const totalWaveCount = zoneTotalTarget;
       this.resetPillarsForWave(waveNum, totalWaveCount);
       const supportCount = totalWaveCount - 1;
-      const groundSupportPool = [ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.ROCKET];
+      const groundSupportPool = [ENEMY_TYPES.ENDO_CLAW, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.ROCKET];
       for (let i = 0; i < supportCount; i++) {
         this.waveRobotsToSpawn.push(groundSupportPool[i % groundSupportPool.length]);
       }
@@ -1018,7 +1024,7 @@ class GameEngine {
   refillTimeAttackWave() {
     const diff = DIFFICULTY_CONFIG[this.difficulty] || DIFFICULTY_CONFIG.medium;
     const swarmCount = Math.round(14 * diff.countMultiplier);
-    const pool = [ENEMY_TYPES.SCOUT, ENEMY_TYPES.NANO, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.KAMIKAZE, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.MIRROR_SHIELD];
+    const pool = [ENEMY_TYPES.ENDO_CLAW, ENEMY_TYPES.SCOUT, ENEMY_TYPES.NANO, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.KAMIKAZE, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.MIRROR_SHIELD];
     for (let i = 0; i < swarmCount; i++) {
       this.waveRobotsToSpawn.push(pool[Math.floor(Math.random() * pool.length)]);
     }
@@ -1117,39 +1123,44 @@ class GameEngine {
     if (waveNum === 1) {
       if (r < 0.07) picked = ENEMY_TYPES.SCOUT;
       else if (r < 0.12) picked = ENEMY_TYPES.NANO;
-      else if (r < 0.55) picked = ENEMY_TYPES.ASSAULT;
+      else if (r < 0.30) picked = ENEMY_TYPES.ENDO_CLAW;
+      else if (r < 0.58) picked = ENEMY_TYPES.ASSAULT;
       else if (r < 0.80) picked = ENEMY_TYPES.SPIDER;
       else picked = ENEMY_TYPES.SHOTGUN;
     } else if (waveNum === 2) {
       if (r < 0.05) picked = ENEMY_TYPES.SCOUT;
       else if (r < 0.09) picked = ENEMY_TYPES.KAMIKAZE;
-      else if (r < 0.40) picked = ENEMY_TYPES.ASSAULT;
-      else if (r < 0.62) picked = ENEMY_TYPES.SPIDER;
+      else if (r < 0.25) picked = ENEMY_TYPES.ENDO_CLAW;
+      else if (r < 0.44) picked = ENEMY_TYPES.ASSAULT;
+      else if (r < 0.64) picked = ENEMY_TYPES.SPIDER;
       else if (r < 0.78) picked = ENEMY_TYPES.SHOTGUN;
       else if (r < 0.90) picked = ENEMY_TYPES.TESLA;
       else picked = ENEMY_TYPES.ROCKET;
     } else if (waveNum === 3) {
-      if (r < 0.25) picked = ENEMY_TYPES.SNIPER;
-      else if (r < 0.45) picked = ENEMY_TYPES.SHOTGUN;
-      else if (r < 0.65) picked = ENEMY_TYPES.HOMING;
-      else if (r < 0.85) picked = ENEMY_TYPES.ROCKET;
+      if (r < 0.22) picked = ENEMY_TYPES.SNIPER;
+      else if (r < 0.40) picked = ENEMY_TYPES.ENDO_CLAW;
+      else if (r < 0.56) picked = ENEMY_TYPES.SHOTGUN;
+      else if (r < 0.72) picked = ENEMY_TYPES.HOMING;
+      else if (r < 0.88) picked = ENEMY_TYPES.ROCKET;
       else picked = ENEMY_TYPES.ASSAULT;
     } else if (waveNum === 4) {
-      if (r < 0.20) picked = ENEMY_TYPES.KING_SNIPER;
-      else if (r < 0.40) picked = ENEMY_TYPES.SNIPER;
-      else if (r < 0.60) picked = ENEMY_TYPES.HOMING;
+      if (r < 0.18) picked = ENEMY_TYPES.KING_SNIPER;
+      else if (r < 0.34) picked = ENEMY_TYPES.ENDO_CLAW;
+      else if (r < 0.48) picked = ENEMY_TYPES.SNIPER;
+      else if (r < 0.64) picked = ENEMY_TYPES.HOMING;
       else if (r < 0.80) picked = ENEMY_TYPES.SHOTGUN;
       else if (r < 0.90) picked = ENEMY_TYPES.MIRROR_SHIELD;
       else picked = ENEMY_TYPES.ASSAULT;
     } else if (waveNum === 5) {
-      if (r < 0.20) picked = ENEMY_TYPES.VORTEX;
-      else if (r < 0.40) picked = ENEMY_TYPES.KING_SNIPER;
-      else if (r < 0.60) picked = ENEMY_TYPES.HOMING;
+      if (r < 0.18) picked = ENEMY_TYPES.VORTEX;
+      else if (r < 0.34) picked = ENEMY_TYPES.ENDO_CLAW;
+      else if (r < 0.48) picked = ENEMY_TYPES.KING_SNIPER;
+      else if (r < 0.62) picked = ENEMY_TYPES.HOMING;
       else if (r < 0.75) picked = ENEMY_TYPES.SHIELD;
       else if (r < 0.88) picked = ENEMY_TYPES.MORTAR;
       else picked = ENEMY_TYPES.TITAN;
     } else {
-      const pool = [ENEMY_TYPES.KING_SNIPER, ENEMY_TYPES.VORTEX, ENEMY_TYPES.HOMING, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.SCOUT, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHIELD, ENEMY_TYPES.MIRROR_SHIELD, ENEMY_TYPES.MORTAR, ENEMY_TYPES.TITAN];
+      const pool = [ENEMY_TYPES.ENDO_CLAW, ENEMY_TYPES.KING_SNIPER, ENEMY_TYPES.VORTEX, ENEMY_TYPES.HOMING, ENEMY_TYPES.SHOTGUN, ENEMY_TYPES.TESLA, ENEMY_TYPES.SNIPER, ENEMY_TYPES.ROCKET, ENEMY_TYPES.SCOUT, ENEMY_TYPES.ASSAULT, ENEMY_TYPES.SPIDER, ENEMY_TYPES.SHIELD, ENEMY_TYPES.MIRROR_SHIELD, ENEMY_TYPES.MORTAR, ENEMY_TYPES.TITAN];
       picked = pool[Math.floor(Math.random() * pool.length)];
     }
 
@@ -1948,7 +1959,7 @@ class GameEngine {
 
     // 3. Enemy Contact vs Player
     for (const enemy of this.enemies) {
-      if (enemy.dead) continue;
+      if (enemy.dead || enemy.isEmerging || enemy.meleeOnly) continue;
       const dist = Math.hypot(enemy.x - player.x, enemy.y - player.y);
       if (dist < enemy.radius + effectivePlayerRadius) {
         player.takeDamage(enemy.damage);
