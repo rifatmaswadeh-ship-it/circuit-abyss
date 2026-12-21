@@ -7732,6 +7732,402 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Dragon Ryusei Shidou Model matching the uploaded statue photo:
+   * - Sleeveless black compression undershirt under an Olive-Drab tactical plate carrier with 4 chest mag pouches
+   * - Muscular bare tanned arms with black bicep band, left elbow pad & magenta-strapped black fingerless gloves wielding a secondary matte-black pistol
+   * - Olive woodland camo cargo pants with signature Neon Magenta twin thigh harness straps, drop-leg holster/pouches, dark knee pads & matte combat boots
+   * - Tanned grinning face, golden slit dragon eyes & swept-up Blonde spiky hair with Neon Pink tips + twin framing bangs
+   * - Golden-Amber & Purple-Magenta spiky starburst explosions around legs on 'BLUE LOCK / RYUSEI SHIDOU' steel base
+   */
+  createTacticalShidouMesh(skin) {
+    const group = new THREE.Group();
+
+    if (!this.shidouCamoTex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#3b4229';
+      cx.fillRect(0, 0, 256, 256);
+      const camoCols = ['#252a1b', '#525a3a', '#666a47', '#171912'];
+      for (let i = 0; i < 180; i++) {
+        cx.fillStyle = camoCols[i % camoCols.length];
+        cx.fillRect((i * 73) % 256, (i * 127) % 256, 16 + (i % 4) * 7, 10 + (i % 3) * 6);
+      }
+      this.shidouCamoTex = new THREE.CanvasTexture(c);
+      this.shidouCamoTex.wrapS = THREE.RepeatWrapping;
+      this.shidouCamoTex.wrapT = THREE.RepeatWrapping;
+      this.shidouCamoTex.repeat.set(2, 2);
+    }
+
+    const blackShirtMat = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.72, metalness: 0.12 });
+    const oliveVestMat = new THREE.MeshStandardMaterial({ color: 0x51573f, roughness: 0.68, metalness: 0.14 });
+    const oliveDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b402e, roughness: 0.62, metalness: 0.22 });
+    const camoPantsMat = new THREE.MeshStandardMaterial({ map: this.shidouCamoTex, roughness: 0.76, metalness: 0.08 });
+    const magentaStrapMat = new THREE.MeshStandardMaterial({ color: 0xa21caf, emissive: 0x701a75, emissiveIntensity: 0.25, roughness: 0.42, metalness: 0.28 });
+    const padCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.50, metalness: 0.35 });
+    const bootDarkMat = new THREE.MeshStandardMaterial({ color: 0x1b1817, roughness: 0.65, metalness: 0.18 });
+    const gunBlackMat = new THREE.MeshStandardMaterial({ color: 0x1a1d23, roughness: 0.34, metalness: 0.72 });
+    const tanSkinMat = new THREE.MeshStandardMaterial({ color: 0xd99b72, roughness: 0.52, metalness: 0.02 });
+    const hairBlondeMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.36, metalness: 0.10 });
+    const hairPinkTipMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.22, roughness: 0.32, metalness: 0.10 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35 });
+    const goldEyeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.80, roughness: 0.2 });
+    const teethWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+    const burstGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.85,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.78
+    });
+    const burstMagentaMat = new THREE.MeshStandardMaterial({
+      color: 0xd946ef,
+      emissive: 0xa21caf,
+      emissiveIntensity: 0.78,
+      roughness: 0.20,
+      transparent: true,
+      opacity: 0.68
+    });
+
+    // 1. Circular Steel Panel Base + 'BLUE LOCK / RYUSEI SHIDOU' Plaque
+    group.add(this.createBlueLockStatueBase('BLUE LOCK', 'RYUSEI SHIDOU', false));
+    this.shidouBaseReady = true;
+
+    // 2. Olive Woodland Camo Pelvis, Duty Belt & Side Utility Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.88, 0.88, 12), camoPantsMat);
+    pelvisMesh.scale.set(1.08, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.24, 14), oliveDarkMat);
+    dutyBelt.scale.set(1.08, 1.0, 0.86);
+    dutyBelt.position.y = 2.86;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), padCharcoalMat);
+    buckle.position.set(0, 2.86, 0.76);
+    pelvisGroup.add(buckle);
+
+    [-0.95, 0.95].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.36), oliveVestMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Sleeveless Black Turtleneck Undershirt + Olive Plate Carrier + 4 Chest Mag Pouches
+    const torsoGroup = new THREE.Group();
+    const shirtMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.76, 1.88, 14), blackShirtMat);
+    shirtMesh.scale.set(1.14, 1.0, 0.78);
+    shirtMesh.position.y = 3.92;
+    torsoGroup.add(shirtMesh);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.50, 1.44, 1.24), oliveVestMat);
+    vestBody.position.set(0, 3.94, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.42, 1.28), oliveDarkMat);
+    chestVelcro.position.set(0, 4.30, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.50, 0.50].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 1.02), oliveVestMat);
+      strap.position.set(sx, 4.72, 0);
+      torsoGroup.add(strap);
+    });
+
+    [-0.45, -0.15, 0.15, 0.45].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.24), oliveVestMat);
+      pouch.position.set(mx, 3.50, 0.68);
+      torsoGroup.add(pouch);
+    });
+    group.add(torsoGroup);
+
+    // 4. Shidou Head: Tanned Skin, Grinning Fang Smile, Gold Slit Eyes & Blonde-to-Pink Spiky Hair
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.55, 12), tanSkinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 18), tanSkinMat);
+    cranium.scale.set(0.96, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.20, 0.44, 8), tanSkinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    [-0.68, 0.68].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), tanSkinMat);
+      ear.scale.set(0.45, 1.0, 0.65);
+      ear.position.set(ex, 5.4, 0);
+      headGroup.add(ear);
+    });
+
+    // Dark-Rimmed Gold Dragon Eyes + Sharp Brows
+    [-0.25, 0.25].forEach(eyeX => {
+      const eyeRim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.05), scleraMat);
+      eyeRim.position.set(eyeX, 5.42, 0.64);
+      eyeRim.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(eyeRim);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.15, 0.06), goldEyeMat);
+      iris.position.set(eyeX, 5.42, 0.66);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.07), hairBlondeMat);
+      brow.position.set(eyeX, 5.56, 0.67);
+      brow.rotation.z = eyeX < 0 ? -0.22 : 0.22;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 5), tanSkinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    // Wild Wide-Open Grinning Mouth with White Teeth
+    const mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.05), scleraMat);
+    mouthCavity.position.set(0, 5.05, 0.64);
+    headGroup.add(mouthCavity);
+
+    const teethRow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.07, 0.06), teethWhiteMat);
+    teethRow.position.set(0, 5.07, 0.66);
+    headGroup.add(teethRow);
+
+    // Blonde Base Swept-Up Hair + Vibrant Rose-Pink Spiky Crown Tips + Two Framing Cheek Bangs
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.70, 16, 14), hairBlondeMat);
+    hairCrown.scale.set(1.00, 0.90, 1.02);
+    hairCrown.position.set(0, 5.88, -0.06);
+    headGroup.add(hairCrown);
+
+    const spikeGeo = new THREE.ConeGeometry(0.15, 0.54, 5);
+    [
+      [-0.45, 6.32, -0.18, -0.20, 0.34],
+      [-0.22, 6.46, -0.10, -0.12, 0.16],
+      [0.02, 6.54, -0.06, -0.08, 0.0],
+      [0.26, 6.46, -0.10, -0.12, -0.18],
+      [0.48, 6.30, -0.18, -0.20, -0.36],
+      [-0.56, 6.04, -0.36, -0.45, 0.52],
+      [0.56, 6.04, -0.36, -0.45, -0.52],
+      [0, 6.26, -0.48, -0.52, 0]
+    ].forEach(([sx, sy, sz, rx, rz]) => {
+      const sp = new THREE.Mesh(spikeGeo, hairPinkTipMat);
+      sp.position.set(sx, sy, sz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+
+    // Two Signature Cheek-Framing Antenna Bangs (Blonde base + Neon Pink tips!)
+    [-1, 1].forEach(side => {
+      const bangBase = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.62, 5), hairBlondeMat);
+      bangBase.position.set(side * 0.48, 5.56, 0.46);
+      bangBase.rotation.set(2.74, 0, side * 0.14);
+      headGroup.add(bangBase);
+
+      const bangTip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 5), hairPinkTipMat);
+      bangTip.position.set(side * 0.44, 5.18, 0.58);
+      bangTip.rotation.set(2.90, 0, side * 0.18);
+      headGroup.add(bangTip);
+    });
+    group.add(headGroup);
+
+    // 5. Bare Muscular Tanned Arms, Magenta-Strapped Gloves & Secondary Black Pistol on Left Hand
+    const buildShidouPistol = () => {
+      const pistol = new THREE.Group();
+      const slide = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.92), gunBlackMat);
+      slide.position.set(0, 0.10, 0.12);
+      pistol.add(slide);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.40, 0.22), gunBlackMat);
+      grip.position.set(0, -0.18, -0.14);
+      grip.rotation.x = 0.25;
+      pistol.add(grip);
+      const flash = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.46, 6), burstGoldMat);
+      flash.rotation.x = Math.PI / 2;
+      flash.position.set(0, 0.12, 0.78);
+      pistol.add(flash);
+      return pistol;
+    };
+
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.18, 4.48, 0);
+
+    const leftShoulderSkin = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), tanSkinMat);
+    leftShoulderSkin.position.set(0.06, -0.04, 0.02);
+    leftArmGroup.add(leftShoulderSkin);
+
+    const leftBicepSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.72, 10), tanSkinMat);
+    leftBicepSkin.position.set(0, -0.36, 0.06);
+    leftArmGroup.add(leftBicepSkin);
+
+    const leftElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 8), padCharcoalMat);
+    leftElbowPad.position.set(-0.08, -0.78, -0.02);
+    leftArmGroup.add(leftElbowPad);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.98, 10), tanSkinMat);
+    leftForearmSkin.position.set(0.16, -0.74, 0.50);
+    leftForearmSkin.rotation.set(Math.PI / 2.5, 0, -0.28);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftWristStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.12, 10), magentaStrapMat);
+    leftWristStrap.position.set(0.32, -0.72, 0.86);
+    leftWristStrap.rotation.x = Math.PI / 2;
+    leftArmGroup.add(leftWristStrap);
+
+    const leftGlove = this.createHumanHandMesh(padCharcoalMat, true);
+    leftGlove.position.set(0.36, -0.70, 0.98);
+    leftArmGroup.add(leftGlove);
+
+    const leftPistol = buildShidouPistol();
+    leftPistol.position.set(0.36, -0.60, 1.12);
+    leftArmGroup.add(leftPistol);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.18, 4.48, 0);
+
+    const rightShoulderSkin = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), tanSkinMat);
+    rightShoulderSkin.position.set(-0.06, -0.04, 0.02);
+    rightArmGroup.add(rightShoulderSkin);
+
+    const rightBicepSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.72, 10), tanSkinMat);
+    rightBicepSkin.position.set(0, -0.36, 0.06);
+    rightArmGroup.add(rightBicepSkin);
+
+    const rightArmBand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.27, 0.16, 12), blackShirtMat);
+    rightArmBand.position.set(0, -0.44, 0.06);
+    rightArmGroup.add(rightArmBand);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.98, 10), tanSkinMat);
+    rightForearmSkin.position.set(-0.08, -0.68, 0.54);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.12);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightWristStrap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.12, 10), magentaStrapMat);
+    rightWristStrap.position.set(-0.10, -0.66, 0.94);
+    rightWristStrap.rotation.x = Math.PI / 2;
+    rightArmGroup.add(rightWristStrap);
+
+    const rightGlove = this.createHumanHandMesh(padCharcoalMat, false);
+    rightGlove.position.set(-0.10, -0.65, 1.06);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Woodland Camo Cargo Pants, Twin Magenta Thigh Harness Straps, Holster/Pouch, Knee Pads & Combat Boots
+    const buildShidouLeg = (side, isRight) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.56, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 1.15, 12), camoPantsMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      // Signature Neon Magenta Twin Thigh Harness Straps on BOTH Thighs (exact photo look!)
+      [-0.36, -0.70].forEach(sy => {
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.048, 6, 16), magentaStrapMat);
+        strap.rotation.x = Math.PI / 2;
+        strap.position.y = sy;
+        legGroup.add(strap);
+      });
+
+      const pouchBox = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.56, 0.36), oliveDarkMat);
+      pouchBox.position.set(side * 0.43, isRight ? -0.52 : -0.78, 0.06);
+      legGroup.add(pouchBox);
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.24), padCharcoalMat);
+      kneePad.position.set(0, 0.02, 0.34);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.62, 12), camoPantsMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.28, 0.68, 12), bootDarkMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.24, 0.92), bootDarkMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildShidouLeg(-1, false);
+    const rightLeg = buildShidouLeg(1, true);
+
+    // 7. Golden-Amber & Magenta-Purple Explosive Starburst Spikes Rising Around Boots & Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    for (let s = 0; s < 12; s++) {
+      const side = (s < 6) ? -1 : 1;
+      const idx = s % 6;
+      const ang = (side > 0 ? -0.35 : Math.PI + 0.35) - side * (idx * 0.26);
+      const rad = 1.68 + (idx % 2) * 0.30;
+      const spike = new THREE.Mesh(
+        new THREE.ConeGeometry(0.30 + (idx % 2) * 0.08, 1.85 + (idx % 3) * 0.55, 5),
+        (s % 2 === 0) ? burstGoldMat : burstMagentaMat
+      );
+      spike.position.set(Math.cos(ang) * rad, 0.95 + (idx % 3) * 0.38, Math.sin(ang) * rad - 0.35);
+      spike.rotation.z = Math.cos(ang) * -0.45;
+      spike.rotation.x = Math.sin(ang) * 0.38;
+      group.add(spike);
+      wildcardFlamesList.push(spike);
+    }
+
+    for (let t = -1; t <= 1; t += 2) {
+      const burstArc = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.13, 6, 18, Math.PI * 0.72), burstMagentaMat);
+      burstArc.rotation.y = t * 0.85;
+      burstArc.rotation.x = Math.PI / 2.6;
+      burstArc.position.set(t * 0.48, 0.82, -0.35);
+      group.add(burstArc);
+      tendrilsList.push(burstArc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'shidou_dragon',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.18,
+      baseArmY: 4.48,
+      baseLegX: 0.56,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -7751,6 +8147,9 @@ class Game3DEngine {
     }
     if (skinId === 'chigiri_panther') {
       return this.createTacticalChigiriMesh(skin);
+    }
+    if (skinId === 'shidou_dragon') {
+      return this.createTacticalShidouMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);

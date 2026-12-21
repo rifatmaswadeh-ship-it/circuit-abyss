@@ -3220,12 +3220,12 @@ class Player {
       return;
     }
 
-    // Special Blue Lock Anime Striker Chassis (Shidou Ryusei)
+    // Special Blue Lock Tactical Dragon Chassis (Ryusei Shidou)
     if (this.skinId === 'shidou_dragon') {
-      // 1. Shidou Torso (White/Black Japan U-20 Jacket with Magenta Trim)
+      // 1. Sleeveless Black Compression Shirt + Olive Plate Carrier + Muscular Tanned Arms
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#f8fafc'; // White jacket matching image
+      ctx.fillStyle = '#14161b';
       ctx.fill();
       ctx.strokeStyle = '#d946ef';
       ctx.lineWidth = 2.5;
@@ -3233,80 +3233,78 @@ class Player {
       ctx.shadowBlur = 15;
       ctx.stroke();
 
-      // Collar line & #111
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(-r * 0.4, 0);
-      ctx.lineTo(r * 0.2, 0);
-      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#51573f';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#3b402e';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
 
-      ctx.fillStyle = '#d946ef';
-      ctx.font = 'bold 8px Outfit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('111', -r * 0.15, 3);
-
-      // Cyber Arms & Weapon
+      // Dual Pistols + Tanned Muscular Arms & Magenta-Strapped Fingerless Gloves
       const gunX = r * 0.2 - recoil;
-      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#d946ef');
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#f472b6');
+      ctx.fillStyle = '#1a1d23';
+      ctx.fillRect(gunX - 2, -r * 0.58, 10, 3.5);
 
-      // Hands (Tan skin)
-      ctx.fillStyle = '#c28856';
+      ctx.fillStyle = '#d99b72';
       ctx.beginPath();
-      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
-      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 2, -5, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 9, 4, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4. Shidou's Long Spiky Anime Hair (Cascading Back Locks like the Anime)
-      // Long untamed locks cascading down behind head and shoulders
-      ctx.fillStyle = '#fef08a'; // Blonde hair
+      ctx.strokeStyle = '#c026d3';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(gunX + 2, -5, 3.3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 4. Swept-Up Blonde Spiky Hair with Neon Rose-Pink Tips + Framing Bangs
+      ctx.fillStyle = '#fde047';
       [-0.45, -0.22, 0, 0.22, 0.45].forEach((offY, idx) => {
-        const hLen = (idx === 2) ? 19 : 15;
+        const hLen = (idx === 2) ? 17 : 13;
         ctx.beginPath();
-        ctx.moveTo(-r * 0.35, offY * r * 0.75);
-        ctx.lineTo(-r * 0.35 - hLen, offY * r * 0.9);
-        ctx.lineTo(-r * 0.15, (offY + 0.15) * r * 0.75);
+        ctx.moveTo(-r * 0.35, offY * r * 0.72);
+        ctx.lineTo(-r * 0.35 - hLen, offY * r * 0.88);
+        ctx.lineTo(-r * 0.15, (offY + 0.15) * r * 0.72);
         ctx.closePath();
         ctx.fill();
 
-        // Purple dyed hair tips on the long strands (as in Blue Lock)
-        ctx.fillStyle = '#a855f7';
+        ctx.fillStyle = '#f472b6';
         ctx.beginPath();
-        ctx.arc(-r * 0.35 - hLen + 3, offY * r * 0.9, 2.5, 0, Math.PI * 2);
+        ctx.arc(-r * 0.35 - hLen + 3, offY * r * 0.88, 2.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#fef08a';
+        ctx.fillStyle = '#fde047';
       });
 
       // Head Crown
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = '#fef08a'; // Blonde hair
+      ctx.fillStyle = '#fde047';
       ctx.fill();
-      ctx.strokeStyle = '#a855f7';
+      ctx.strokeStyle = '#f472b6';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Long Front Bangs framing cheeks (Iconic Shidou Anime look)
+      // Framing Blonde Bangs with Neon Pink Tips
       [-1, 1].forEach(side => {
         ctx.beginPath();
         ctx.moveTo(r * 0.15, side * 3);
         ctx.quadraticCurveTo(r * 0.32, side * 6, r * 0.42, side * 8.5);
-        ctx.strokeStyle = '#fef08a';
+        ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
-        // Purple tips on the front bangs
-        ctx.fillStyle = '#a855f7';
+        ctx.fillStyle = '#f472b6';
         ctx.beginPath();
-        ctx.arc(r * 0.42, side * 8.5, 2, 0, Math.PI * 2);
+        ctx.arc(r * 0.42, side * 8.5, 2.1, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Glowing Demonic Vibrant Purple Slit Eyes
+      // Fierce Golden-Yellow Dragon Eyes
       ctx.beginPath();
       ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.fillStyle = '#c084fc';
-      ctx.shadowColor = '#a855f7';
+      ctx.fillStyle = '#facc15';
+      ctx.shadowColor = '#f59e0b';
       ctx.shadowBlur = 16;
       ctx.fill();
       return;
