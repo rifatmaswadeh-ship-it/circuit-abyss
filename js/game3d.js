@@ -5824,10 +5824,451 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Spec-Ops Meguru Bachira Model matching the uploaded statue photo:
+   * - Dark olive rolled-sleeve tactical shirt with bright yellow armband + exposed forearms & olive gloves
+   * - Coyote-tan ballistic plate carrier with 4 black SMG mag pouches & side belt pouches
+   * - Coyote-tan cargo trousers, right drop-leg holster with twin black straps, olive knee pads & lace combat boots
+   * - Neck-worn comms headphones, messy black anime hair with golden underside tips, golden eyes & playful tongue-out grin
+   * - Dual compact black MP7-style SMGs with vertical foregrips + swirling golden-yellow monster flame aura on 'BLUELOCK / MEGURU BACHIRA' steel grate base
+   */
+  createTacticalBachiraMesh(skin) {
+    const group = new THREE.Group();
+
+    if (!this.bachiraGrateTex) {
+      const gc = document.createElement('canvas');
+      gc.width = 256;
+      gc.height = 256;
+      const gx = gc.getContext('2d');
+      gx.fillStyle = '#181a1f';
+      gx.fillRect(0, 0, 256, 256);
+      gx.strokeStyle = '#3f4552';
+      gx.lineWidth = 4;
+      for (let x = 0; x <= 256; x += 20) {
+        gx.beginPath(); gx.moveTo(x, 0); gx.lineTo(x, 256); gx.stroke();
+      }
+      for (let y = 0; y <= 256; y += 32) {
+        gx.beginPath(); gx.moveTo(0, y); gx.lineTo(256, y); gx.stroke();
+      }
+      const gt = new THREE.CanvasTexture(gc);
+      gt.wrapS = THREE.RepeatWrapping;
+      gt.wrapT = THREE.RepeatWrapping;
+      gt.repeat.set(3, 3);
+      this.bachiraGrateTex = gt;
+    }
+
+    if (!this.bachiraPlaqueTex) {
+      const pc = document.createElement('canvas');
+      pc.width = 512;
+      pc.height = 192;
+      const px = pc.getContext('2d');
+      px.fillStyle = '#262930';
+      px.fillRect(0, 0, 512, 192);
+      px.strokeStyle = '#9ca3af';
+      px.lineWidth = 10;
+      px.strokeRect(8, 8, 496, 176);
+      px.fillStyle = '#d1d5db';
+      [26, 486].forEach(rx => [26, 166].forEach(ry => {
+        px.beginPath(); px.arc(rx, ry, 7, 0, Math.PI * 2); px.fill();
+      }));
+      px.fillStyle = '#e5e7eb';
+      px.textAlign = 'center';
+      px.font = '800 36px Outfit, sans-serif';
+      px.fillText('BLUELOCK', 256, 70);
+      px.fillStyle = '#ffffff';
+      px.font = '900 46px Outfit, sans-serif';
+      px.fillText('MEGURU BACHIRA', 256, 136);
+      this.bachiraPlaqueTex = new THREE.CanvasTexture(pc);
+    }
+
+    const shirtOliveMat = new THREE.MeshStandardMaterial({ color: 0x3a3728, roughness: 0.72, metalness: 0.08 });
+    const coyoteVestMat = new THREE.MeshStandardMaterial({ color: 0x7b684a, roughness: 0.68, metalness: 0.14 });
+    const cargoTanMat = new THREE.MeshStandardMaterial({ color: 0x736347, roughness: 0.75, metalness: 0.08 });
+    const padOliveMat = new THREE.MeshStandardMaterial({ color: 0x4f4837, roughness: 0.52, metalness: 0.25 });
+    const bootOliveMat = new THREE.MeshStandardMaterial({ color: 0x524838, roughness: 0.65, metalness: 0.18 });
+    const trimBlackMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.45, metalness: 0.45 });
+    const yellowBandMat = new THREE.MeshStandardMaterial({ color: 0xeab308, emissive: 0xca8a04, emissiveIntensity: 0.35, roughness: 0.4 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde0cc, roughness: 0.52, metalness: 0.02 });
+    const hairBlackMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.38, metalness: 0.12 });
+    const hairGoldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.35 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    const goldEyeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.2 });
+    const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.4 });
+    const steelBaseMat = new THREE.MeshStandardMaterial({ color: 0x2c3039, roughness: 0.46, metalness: 0.72 });
+    const grateMat = new THREE.MeshStandardMaterial({ map: this.bachiraGrateTex, roughness: 0.42, metalness: 0.78 });
+    const plaqueMat = new THREE.MeshBasicMaterial({ map: this.bachiraPlaqueTex });
+    const flameMat = new THREE.MeshStandardMaterial({
+      color: 0xfde047,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.66
+    });
+
+    // 1. Industrial Steel Bar-Grate Base + Ribbed Rim + 'BLUELOCK / MEGURU BACHIRA' Plaque
+    const baseGroup = new THREE.Group();
+    const baseDeck = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.35, 0.26, 24), grateMat);
+    baseDeck.position.y = 0.13;
+    baseGroup.add(baseDeck);
+
+    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(2.26, 0.16, 8, 28), steelBaseMat);
+    outerRim.rotation.x = Math.PI / 2;
+    outerRim.position.y = 0.14;
+    baseGroup.add(outerRim);
+
+    const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.42, 0.16), steelBaseMat);
+    plaqueFrame.position.set(0, 0.22, 2.28);
+    plaqueFrame.rotation.x = -0.25;
+    baseGroup.add(plaqueFrame);
+
+    const plaqueFace = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.36), plaqueMat);
+    plaqueFace.position.set(0, 0.22, 2.37);
+    plaqueFace.rotation.x = -0.25;
+    baseGroup.add(plaqueFace);
+    group.add(baseGroup);
+
+    // 2. Coyote-Tan Pelvis, Belt & Side Utility Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.88, 0.88, 12), cargoTanMat);
+    pelvisMesh.scale.set(1.08, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.24, 14), padOliveMat);
+    belt.scale.set(1.08, 1.0, 0.86);
+    belt.position.y = 2.86;
+    pelvisGroup.add(belt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), trimBlackMat);
+    buckle.position.set(0, 2.86, 0.76);
+    pelvisGroup.add(buckle);
+
+    [-0.96, 0.96].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.36), coyoteVestMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Dark Olive Shirt + Coyote-Tan Plate Carrier Vest + 4 Black Magazine Pouches
+    const torsoGroup = new THREE.Group();
+    const shirtMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.76, 1.85, 14), shirtOliveMat);
+    shirtMesh.scale.set(1.14, 1.0, 0.78);
+    shirtMesh.position.y = 3.92;
+    torsoGroup.add(shirtMesh);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.48, 1.24), coyoteVestMat);
+    vestBody.position.set(0, 3.96, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.42, 1.28), padOliveMat);
+    chestVelcro.position.set(0, 4.34, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.52, 0.52].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 1.02), coyoteVestMat);
+      strap.position.set(sx, 4.74, 0);
+      torsoGroup.add(strap);
+    });
+
+    // 4 Coyote Pouches with Black Extended SMG Mags Protruding (matching photo!)
+    [-0.48, -0.16, 0.16, 0.48].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.50, 0.24), coyoteVestMat);
+      pouch.position.set(mx, 3.52, 0.70);
+      torsoGroup.add(pouch);
+
+      const magTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.14), trimBlackMat);
+      magTop.position.set(mx, 3.84, 0.70);
+      torsoGroup.add(magTop);
+    });
+
+    // Olive-Charcoal Comms Headphones Resting Around Neck
+    const neckBand = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 6, 16, Math.PI * 1.4), padOliveMat);
+    neckBand.rotation.x = Math.PI / 2.2;
+    neckBand.position.set(0, 4.78, 0.05);
+    torsoGroup.add(neckBand);
+
+    [-0.44, 0.44].forEach(cx => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.15, 10), padOliveMat);
+      cup.rotation.z = Math.PI / 2.4;
+      cup.position.set(cx, 4.74, 0.34);
+      torsoGroup.add(cup);
+    });
+    group.add(torsoGroup);
+
+    // 4. Bachira Head: Messy Black Hair + Golden Underside Tips + Golden Eyes + Playful Tongue-Out Grin
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.55, 12), skinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 18), skinMat);
+    cranium.scale.set(0.96, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.20, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    [-0.68, 0.68].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), skinMat);
+      ear.scale.set(0.45, 1.0, 0.65);
+      ear.position.set(ex, 5.4, 0);
+      headGroup.add(ear);
+    });
+
+    // Bright Golden-Amber Anime Eyes
+    [-0.25, 0.25].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.18, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.42, 0.65);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.17, 0.06), goldEyeMat);
+      iris.position.set(eyeX, 5.42, 0.67);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.07), hairBlackMat);
+      brow.position.set(eyeX, 5.56, 0.67);
+      brow.rotation.z = eyeX < 0 ? 0.08 : -0.08;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 5), skinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    // Cheerful Open Smile + Playful Sticking-Out Pink Tongue!
+    const mouthOpen = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.05), trimBlackMat);
+    mouthOpen.position.set(0, 5.06, 0.64);
+    headGroup.add(mouthOpen);
+
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), tongueMat);
+    tongue.scale.set(1.1, 0.9, 1.3);
+    tongue.position.set(0.04, 5.01, 0.69);
+    headGroup.add(tongue);
+
+    // Messy Black Anime Hair Crown + Flared Side Tufts + Bright Golden Underside Tips
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.76, 16, 14), hairBlackMat);
+    hairCrown.scale.set(1.05, 0.92, 1.06);
+    hairCrown.position.set(0, 5.86, -0.06);
+    headGroup.add(hairCrown);
+
+    const strandGeo = new THREE.ConeGeometry(0.15, 0.68, 5);
+    [
+      [-0.44, 5.72, 0.48, 2.72, -0.24],
+      [-0.20, 5.78, 0.56, 2.82, -0.08],
+      [0.05, 5.78, 0.58, 2.85, 0.10],
+      [0.30, 5.75, 0.52, 2.78, 0.18],
+      [-0.72, 5.48, 0.14, 0.35, 1.15],
+      [0.72, 5.48, 0.14, 0.35, -1.15],
+      [-0.64, 5.25, -0.22, -0.35, 0.95],
+      [0.64, 5.25, -0.22, -0.35, -0.95]
+    ].forEach(([hx, by, hz, rx, rz]) => {
+      const sp = new THREE.Mesh(strandGeo, hairBlackMat);
+      sp.position.set(hx, by, hz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+
+    // Iconic Bright Golden-Yellow Underside Bob Hair Tips!
+    [
+      [-0.68, 5.05, -0.18, 0.35, 0.85],
+      [0.68, 5.05, -0.18, 0.35, -0.85],
+      [-0.48, 5.02, -0.45, -0.3, 0.45],
+      [0.48, 5.02, -0.45, -0.3, -0.45]
+    ].forEach(([gx, gy, gz, rx, rz]) => {
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.62, 5), hairGoldMat);
+      tip.position.set(gx, gy, gz);
+      tip.rotation.set(rx, 0, rz);
+      headGroup.add(tip);
+    });
+    group.add(headGroup);
+
+    // 5. Rolled-Sleeve Olive Arms (with Yellow Band on Right Arm!), Exposed Forearms & Dual Compact Black SMGs
+    const buildCompactSMG = (withMuzzleFlash) => {
+      const smg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 1.15), trimBlackMat);
+      smg.add(body);
+      const foregrip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 8), trimBlackMat);
+      foregrip.position.set(0, -0.28, 0.32);
+      smg.add(foregrip);
+      const extMag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.48, 0.14), trimBlackMat);
+      extMag.position.set(0, -0.34, -0.05);
+      smg.add(extMag);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.55), trimBlackMat);
+      stock.position.set(0, 0.04, -0.78);
+      smg.add(stock);
+      if (withMuzzleFlash) {
+        const flash = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 6), flameMat);
+        flash.rotation.x = Math.PI / 2;
+        flash.position.set(0, 0.02, 0.84);
+        smg.add(flash);
+      }
+      return smg;
+    };
+
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.18, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.72, 10), shirtOliveMat);
+    leftUpperSleeve.position.set(0, -0.32, 0.08);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 1.0, 10), skinMat);
+    leftForearmSkin.position.set(0.05, -0.72, 0.48);
+    leftForearmSkin.rotation.set(Math.PI / 2.6, 0, -0.15);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftGlove = this.createHumanHandMesh(padOliveMat, true);
+    leftGlove.position.set(0.10, -0.68, 0.96);
+    leftArmGroup.add(leftGlove);
+
+    // Secondary Compact Black MP7 SMG in Left Gloved Hand!
+    const leftSmg = buildCompactSMG(true);
+    leftSmg.position.set(0.10, -0.58, 1.05);
+    leftArmGroup.add(leftSmg);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.18, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.72, 10), shirtOliveMat);
+    rightUpperSleeve.position.set(0, -0.32, 0.08);
+    rightArmGroup.add(rightUpperSleeve);
+
+    // Signature Bright Yellow Armband on Right Upper Sleeve!
+    const yellowBand = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.30, 0.18, 12), yellowBandMat);
+    yellowBand.position.set(0, -0.45, 0.08);
+    rightArmGroup.add(yellowBand);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 1.0, 10), skinMat);
+    rightForearmSkin.position.set(-0.08, -0.68, 0.54);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.12);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightGlove = this.createHumanHandMesh(padOliveMat, false);
+    rightGlove.position.set(-0.10, -0.65, 1.06);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Coyote-Tan Cargo Pants, Right Drop-Leg Holster, Olive Knee Pads & Olive-Brown Combat Boots
+    const buildBachiraLeg = (side, hasHolster) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.56, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 1.15, 12), cargoTanMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      if (hasHolster) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.62, 0.38), coyoteVestMat);
+        holster.position.set(0.44, -0.55, 0.06);
+        legGroup.add(holster);
+
+        [-0.38, -0.72].forEach(sy => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.045, 6, 16), trimBlackMat);
+          strap.rotation.x = Math.PI / 2;
+          strap.position.y = sy;
+          legGroup.add(strap);
+        });
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.24), padOliveMat);
+      kneePad.position.set(0, 0.02, 0.34);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.62, 12), cargoTanMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.28, 0.68, 12), bootOliveMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.24, 0.92), bootOliveMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildBachiraLeg(-1, false);
+    const rightLeg = buildBachiraLeg(1, true);
+
+    // 7. Translucent Swirling Golden-Yellow Monster Flame / Smoke Wisps Rising from Steel Grate Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    for (let f = 0; f < 10; f++) {
+      const t = f / 9;
+      const ang = 0.55 + t * (Math.PI * 2 - 1.10);
+      const rad = 1.90 + (f % 2) * 0.24;
+      const wisp = new THREE.Mesh(new THREE.ConeGeometry(0.46 + (f % 3) * 0.14, 1.85 + (f % 2) * 0.55, 7), flameMat);
+      wisp.position.set(Math.cos(ang) * rad, 0.95 + (f % 3) * 0.22, Math.sin(ang) * rad);
+      wisp.rotation.z = Math.cos(ang) * -0.42;
+      wisp.rotation.x = Math.sin(ang) * 0.35;
+      group.add(wisp);
+      wildcardFlamesList.push(wisp);
+    }
+
+    for (let t = -1; t <= 1; t += 2) {
+      const swirlArc = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.14, 6, 20, Math.PI * 0.75), flameMat);
+      swirlArc.rotation.y = t * 0.85;
+      swirlArc.rotation.x = Math.PI / 2.6;
+      swirlArc.position.set(t * 0.45, 0.78, -0.35);
+      group.add(swirlArc);
+      tendrilsList.push(swirlArc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'bachira_monster',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.18,
+      baseArmY: 4.48,
+      baseLegX: 0.56,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
       return this.createTacticalIsagiMesh(skin);
+    }
+    if (skinId === 'bachira_monster') {
+      return this.createTacticalBachiraMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);

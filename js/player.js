@@ -3319,6 +3319,66 @@ class Player {
       return;
     }
 
+    // Special Blue Lock Tactical Spec-Ops Chassis (Meguru Bachira)
+    if (this.skinId === 'bachira_monster') {
+      // 1. Dark Olive Shirt + Yellow Right Armband + Coyote-Tan Plate Carrier Vest
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#3a3728';
+      ctx.fill();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#eab308';
+      ctx.shadowBlur = 14;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#7b684a';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#4f4837';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+
+      // Yellow Armband Accent
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(-r * 0.15, r * 0.52, 6, 3);
+
+      // Dual Compact SMGs + Gloves
+      const gunX = r * 0.2 - recoil;
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#eab308');
+      ctx.fillStyle = '#15171c';
+      ctx.fillRect(gunX - 2, -r * 0.58, 12, 4);
+
+      ctx.fillStyle = '#4f4837';
+      ctx.beginPath();
+      ctx.arc(gunX + 4, -5, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 10, 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jet-Black Messy Hair + Golden Underside Tips + Bright Golden Eyes
+      ctx.beginPath();
+      ctx.arc(-2, -r * 0.48, 3.2, 0, Math.PI * 2);
+      ctx.arc(-2, r * 0.48, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#eab308';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = '#16181c';
+      ctx.fill();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.fillStyle = '#facc15';
+      ctx.shadowColor = '#eab308';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      return;
+    }
+
     // Special Blue Lock Anime Striker Chassis (Itoshi Sae)
     if (this.skinId === 'sae_itoshi') {
       // 1. Sae Torso (Crisp White/Gold/Crimson World 11 #10 Jersey)
