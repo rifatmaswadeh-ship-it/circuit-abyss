@@ -3168,60 +3168,53 @@ class Player {
     const color = this.skin.color;
     const isUltra = this.skin.category === 'ultra';
 
-    // Special Blue Lock Anime Striker Chassis (Nagi & Tactical Spec-Ops Isagi)
+    // Special Blue Lock Tactical Spec-Ops Chassis (Nagi & Isagi)
     if (this.skinId === 'nagi_seishiro' || this.skinId === 'isagi_yoichi') {
       const isNagi = this.skinId === 'nagi_seishiro';
 
-      // 1. Torso (Nagi White/Navy Jersey OR Isagi Dark Navy Camo + Charcoal Plate Carrier Vest)
+      // 1. Torso (Nagi Charcoal-Gray Shirt + Sage Vest OR Isagi Dark Navy Camo + Charcoal Vest)
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = isNagi ? '#0f172a' : '#1b2940';
+      ctx.fillStyle = isNagi ? '#343940' : '#1b2940';
       ctx.fill();
-      ctx.strokeStyle = isNagi ? color : '#38bdf8';
+      ctx.strokeStyle = isNagi ? '#cbd5e1' : '#38bdf8';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = isNagi ? color : '#38bdf8';
+      ctx.shadowColor = isNagi ? '#e2e8f0' : '#38bdf8';
       ctx.shadowBlur = 14;
       ctx.stroke();
 
-      if (isNagi) {
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 9px Outfit, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('7', -r * 0.15, 3);
-      } else {
-        // Charcoal Plate Carrier Vest & Mag Pouches
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#1e2229';
-        ctx.fillRect(-r * 0.55, -r * 0.48, r * 0.85, r * 0.96);
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(-r * 0.55, -r * 0.48, r * 0.85, r * 0.96);
-      }
+      // Ballistic Plate Carrier Vest
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = isNagi ? '#50564e' : '#1e2229';
+      ctx.fillRect(-r * 0.55, -r * 0.48, r * 0.85, r * 0.96);
+      ctx.strokeStyle = isNagi ? '#1f2328' : '#334155';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.55, -r * 0.48, r * 0.85, r * 0.96);
 
-      // 3. Tactical Weapon & Combat Gloves
+      // 3. Tactical Weapon & Fingerless Gloves
       const gunX = r * 0.2 - recoil;
-      this.drawEquippedWeapon2D(ctx, gunX, recoil, isNagi ? color : '#38bdf8');
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, isNagi ? '#e2e8f0' : '#38bdf8');
 
-      ctx.fillStyle = isNagi ? color : '#111419';
+      ctx.fillStyle = isNagi ? '#1f2328' : '#111419';
       ctx.beginPath();
       ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
       ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
       ctx.fill();
 
-      // 4. Anime Head, Parted Hair & Comms Mic
+      // 4. Anime Head & Hair (Messy Fluffy White for Nagi, Dark Navy for Isagi)
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = isNagi ? '#f8fafc' : '#121928';
+      ctx.fillStyle = isNagi ? '#f1f5f9' : '#121928';
       ctx.fill();
-      ctx.strokeStyle = isNagi ? color : '#38bdf8';
+      ctx.strokeStyle = isNagi ? '#94a3b8' : '#38bdf8';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // 5. Glowing Anime Eyes (Cyan for Nagi, Indigo-Blue for Tactical Isagi)
+      // 5. Glowing Anime Eyes (Silver-Gray for Nagi, Indigo-Blue for Isagi)
       ctx.beginPath();
       ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.fillStyle = isNagi ? color : '#4f6ef7';
-      ctx.shadowColor = isNagi ? color : '#38bdf8';
+      ctx.fillStyle = isNagi ? '#cbd5e1' : '#4f6ef7';
+      ctx.shadowColor = isNagi ? '#e2e8f0' : '#38bdf8';
       ctx.shadowBlur = 14;
       ctx.fill();
       return;
