@@ -517,6 +517,7 @@ class UIManager {
     this.updateWeaponQuickbar();
     this.updateStanceHUD();
     this.updateHeaderProfileButton();
+    this.setupIntroAndTutorialUI();
     this.openOnboardingModalIfNeeded();
   }
 
@@ -1554,6 +1555,10 @@ class UIManager {
         this.openOnboardingModal();
         return;
       }
+      if (typeof saveManager !== 'undefined' && typeof saveManager.hasIntroCompleted === 'function' && !saveManager.hasIntroCompleted()) {
+        this.openIntroGateModal();
+        return;
+      }
       window.game.startNewGame();
     });
 
@@ -1916,7 +1921,7 @@ class UIManager {
     });
 
     canvas.addEventListener('mousedown', (e) => {
-      if (window.game && window.game.state === 'PLAYING') {
+      if (window.game && (window.game.state === 'PLAYING' || (window.game.state === 'TUTORIAL' && window.game.tutorialStep !== 3))) {
         this.mouseManuallyUnlocked = false;
         if (e.button === 0) {
           window.game.isShooting = true;
@@ -2054,12 +2059,15 @@ class UIManager {
         const now = Date.now();
         if (now - lastDashTap < 180) return;
         lastDashTap = now;
-        if (window.game && window.game.state === 'PLAYING') {
+        if (window.game && (window.game.state === 'PLAYING' || (window.game.state === 'TUTORIAL' && window.game.tutorialStep === 2))) {
           if (window.game.is3DMode) {
             window.game.player.jump();
             this.updateDashStatus();
           } else {
             window.game.player.dash();
+          }
+          if (window.game.state === 'TUTORIAL') {
+            window.game.markTutorialStepCompleted(2);
           }
         }
       };
@@ -2156,7 +2164,9 @@ class UIManager {
       const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 
       const applyCanvasTouch = (touch) => {
-        if (!window.game || window.game.state !== 'PLAYING') return;
+        if (!window.game) return;
+        const canAimTouch = (window.game.state === 'PLAYING') || (window.game.state === 'TUTORIAL' && window.game.tutorialStep !== 3);
+        if (!canAimTouch) return;
         const isFPorTP = window.game.is3DMode && window.game.engine3d &&
           (window.game.engine3d.perspectiveMode === 'first_person' || window.game.engine3d.perspectiveMode === 'third_person');
 
@@ -2217,7 +2227,9 @@ class UIManager {
       };
 
       canvas.addEventListener('touchstart', (e) => {
-        if (!window.game || window.game.state !== 'PLAYING') return;
+        if (!window.game) return;
+        const canTouchCanvas = (window.game.state === 'PLAYING') || (window.game.state === 'TUTORIAL' && window.game.tutorialStep !== 3);
+        if (!canTouchCanvas) return;
         e.preventDefault();
         if (e.touches && e.touches.length === 2) {
           canvasTouchId = null;
@@ -3050,6 +3062,66 @@ class UIManager {
       }
     }
 
+    if (window.game && window.game.state === 'INTRO') {
+      if (e.code === 'Escape') {
+        const confirmPanel = document.getElementById('intro-confirm-panel');
+        if (confirmPanel && confirmPanel.style.display !== 'none') {
+          e.preventDefault();
+          this.showIntroChoicePanel();
+        }
+      }
+      return;
+    }
+
+    if (window.game && window.game.state === 'TUTORIAL') {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        window.game.cleanupTutorialAndStartWave1();
+        return;
+      }
+      if (e.code === 'Enter' || e.code === 'ArrowRight') {
+        e.preventDefault();
+        this.advanceInteractiveTutorialStep();
+        return;
+      }
+      if (window.game.tutorialStep === 3) {
+        return;
+      }
+      if (window.game.tutorialStep >= 1) {
+        const digitMatch = e.code.match(/^(?:Digit|Numpad)([0-9])$/);
+        if (digitMatch) {
+          let num = parseInt(digitMatch[1], 10);
+          window.game.weaponManager.selectWeapon((num === 0) ? 9 : num - 1);
+          return;
+        }
+      }
+      if (window.game.tutorialStep === 2) {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (window.game.is3DMode) {
+            window.game.player.jump();
+            this.updateDashStatus();
+          } else {
+            window.game.player.dash();
+          }
+          window.game.markTutorialStepCompleted(2);
+        } else if (e.code === 'KeyC') {
+          e.preventDefault();
+          window.game.player.toggleCrouch();
+          window.game.markTutorialStepCompleted(2);
+        } else if (e.code === 'KeyZ') {
+          e.preventDefault();
+          window.game.player.toggleProne();
+          window.game.markTutorialStepCompleted(2);
+        } else if (e.code === 'KeyV') {
+          e.preventDefault();
+          this.cycleCameraMode();
+          window.game.markTutorialStepCompleted(2);
+        }
+      }
+      return;
+    }
+
     if (window.game && window.game.state === 'PLAYING') {
       if (window.game.gameMode === 'pvp_duel') {
         // Player 1 Shooting & Dash (Left click / Space / V to shoot, F / Q / Shift to dash)
@@ -3168,6 +3240,12 @@ class UIManager {
 
   updateMovementInput() {
     if (!window.game) return;
+    if (window.game.state === 'INTRO' || (window.game.state === 'TUTORIAL' && window.game.tutorialStep === 3)) {
+      window.game.moveInput = { x: 0, y: 0 };
+      window.game.p1MoveInput = { x: 0, y: 0 };
+      window.game.p2MoveInput = { x: 0, y: 0 };
+      return;
+    }
 
     if (window.game.gameMode === 'pvp_duel') {
       // Player 1: WASD
@@ -4917,6 +4995,9 @@ class UIManager {
         this.updateHeaderProfileButton();
         this.renderPlayerProfileCard();
         this.showToast(this.t('profileSavedToast'), '#00ff88');
+        if (typeof saveManager !== 'undefined' && typeof saveManager.hasIntroCompleted === 'function' && !saveManager.hasIntroCompleted()) {
+          this.openIntroGateModal();
+        }
       });
     }
 
@@ -5135,6 +5216,216 @@ class UIManager {
     this.onOnlineMatchStart('online_ffa');
     this.updateOnlineStatusBar(true, playerCount || 2, `غرفة ${roomCode}`);
     this.showToast(this.t('roomLaunchedToast').replace('{code}', roomCode), '#00ff88');
+  }
+
+  // ================= INTRO GATE & INTERACTIVE TUTORIAL UI =================
+  setupIntroAndTutorialUI() {
+    const btnPro = document.getElementById('btn-intro-pro');
+    const btnNew = document.getElementById('btn-intro-new');
+    const btnConfirmSkip = document.getElementById('btn-intro-confirm-skip');
+    const btnConfirmBack = document.getElementById('btn-intro-confirm-back');
+
+    const btnTutPrev = document.getElementById('btn-tutorial-prev');
+    const btnTutNext = document.getElementById('btn-tutorial-next');
+    const btnTutSkip = document.getElementById('btn-tutorial-skip');
+
+    const btnPauseReplay = document.getElementById('btn-pause-replay-tutorial');
+    const btnSettingsReplay = document.getElementById('btn-settings-replay-tutorial');
+
+    if (btnPro) {
+      btnPro.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        this.showIntroConfirmPanel();
+      });
+    }
+
+    if (btnConfirmBack) {
+      btnConfirmBack.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        this.showIntroChoicePanel();
+      });
+    }
+
+    if (btnConfirmSkip) {
+      btnConfirmSkip.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        if (typeof saveManager !== 'undefined' && typeof saveManager.setIntroCompleted === 'function') {
+          saveManager.setIntroCompleted(true);
+        }
+        this.hideIntroAndTutorialUI();
+        if (this.overlayMenu) this.overlayMenu.classList.remove('active');
+        if (window.game) {
+          window.game.cleanupTutorialStateOnly();
+          window.game.startNewGame();
+        }
+      });
+    }
+
+    if (btnNew) {
+      btnNew.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        this.launchInteractiveTutorial();
+      });
+    }
+
+    if (btnTutPrev) {
+      btnTutPrev.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        if (window.game && window.game.tutorialActive) {
+          window.game.setTutorialStep(window.game.tutorialStep - 1);
+        }
+      });
+    }
+
+    if (btnTutNext) {
+      btnTutNext.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        this.advanceInteractiveTutorialStep();
+      });
+    }
+
+    if (btnTutSkip) {
+      btnTutSkip.addEventListener('click', () => {
+        if (window.audio) audio.playClick();
+        if (window.game) {
+          window.game.cleanupTutorialAndStartWave1();
+        }
+      });
+    }
+
+    const replayHandler = () => {
+      if (window.audio) audio.playClick();
+      const modalSettings = document.getElementById('modal-settings');
+      if (modalSettings) modalSettings.classList.remove('active');
+      if (this.overlayPause) this.overlayPause.classList.remove('active');
+      if (this.overlayMenu) this.overlayMenu.classList.remove('active');
+      this.launchInteractiveTutorial();
+    };
+
+    if (btnPauseReplay) btnPauseReplay.addEventListener('click', replayHandler);
+    if (btnSettingsReplay) btnSettingsReplay.addEventListener('click', replayHandler);
+
+    // Show Intro Gate automatically before first actual play (once profile setup is complete)
+    if (typeof saveManager !== 'undefined' && typeof saveManager.hasProfileSetup === 'function' && saveManager.hasProfileSetup()) {
+      if (typeof saveManager.hasIntroCompleted === 'function' && !saveManager.hasIntroCompleted()) {
+        this.openIntroGateModal();
+      }
+    }
+  }
+
+  openIntroGateModal() {
+    const modal = document.getElementById('modal-intro-gate');
+    if (!modal) return;
+    this.showIntroChoicePanel();
+    modal.classList.add('active');
+    if (window.game && typeof window.game.enterIntroGate === 'function') {
+      window.game.enterIntroGate();
+    }
+  }
+
+  showIntroChoicePanel() {
+    const choicePanel = document.getElementById('intro-choice-panel');
+    const confirmPanel = document.getElementById('intro-confirm-panel');
+    if (choicePanel) choicePanel.style.display = 'flex';
+    if (confirmPanel) confirmPanel.style.display = 'none';
+  }
+
+  showIntroConfirmPanel() {
+    const choicePanel = document.getElementById('intro-choice-panel');
+    const confirmPanel = document.getElementById('intro-confirm-panel');
+    if (choicePanel) choicePanel.style.display = 'none';
+    if (confirmPanel) confirmPanel.style.display = 'flex';
+  }
+
+  hideIntroAndTutorialUI() {
+    const modal = document.getElementById('modal-intro-gate');
+    if (modal) modal.classList.remove('active');
+    this.showIntroChoicePanel();
+    const tutHud = document.getElementById('tutorial-hud-overlay');
+    if (tutHud) tutHud.style.display = 'none';
+  }
+
+  launchInteractiveTutorial() {
+    this.hideIntroAndTutorialUI();
+    if (this.overlayMenu) this.overlayMenu.classList.remove('active');
+    if (this.overlayPause) this.overlayPause.classList.remove('active');
+    if (this.overlayShop) this.overlayShop.classList.remove('active');
+    if (this.overlayGameOver) this.overlayGameOver.classList.remove('active');
+    if (this.overlayVictory) this.overlayVictory.classList.remove('active');
+
+    if (window.game && typeof window.game.startInteractiveTutorial === 'function') {
+      window.game.startInteractiveTutorial();
+    }
+    const tutHud = document.getElementById('tutorial-hud-overlay');
+    if (tutHud) tutHud.style.display = 'block';
+    this.refreshTutorialHUD();
+  }
+
+  advanceInteractiveTutorialStep() {
+    if (!window.game || !window.game.tutorialActive) return;
+    if (window.game.tutorialStep < 3) {
+      window.game.setTutorialStep(window.game.tutorialStep + 1);
+    } else {
+      window.game.cleanupTutorialAndStartWave1();
+    }
+  }
+
+  refreshTutorialHUD() {
+    if (!window.game || !window.game.tutorialActive) return;
+    const tutHud = document.getElementById('tutorial-hud-overlay');
+    if (tutHud) tutHud.style.display = 'block';
+
+    const step = window.game.tutorialStep || 0;
+    const doneArr = window.game.tutorialStepCompleted || [];
+    const isDone = !!doneArr[step];
+
+    const counterEl = document.getElementById('tutorial-step-counter');
+    if (counterEl) counterEl.textContent = `${step + 1} / 4`;
+
+    const dotsWrap = document.getElementById('tutorial-progress-dots');
+    if (dotsWrap) {
+      const dots = dotsWrap.querySelectorAll('.t-dot');
+      dots.forEach((d, idx) => {
+        d.classList.remove('active', 'done');
+        if (idx === step) d.classList.add('active');
+        else if (doneArr[idx] || idx < step) d.classList.add('done');
+      });
+    }
+
+    const statusEl = document.getElementById('tutorial-step-status');
+    if (statusEl) {
+      statusEl.className = 'tutorial-step-status ' + (isDone ? 'completed' : 'pending');
+      statusEl.textContent = isDone ? this.t('tutorialDoneBadge') : this.t('tutorialPendingBadge');
+    }
+
+    const titles = [
+      'tutorialStepMoveTitle',
+      'tutorialStepCombatTitle',
+      'tutorialStepAbilitiesTitle',
+      'tutorialStepHazardsTitle'
+    ];
+    const descs = [
+      'tutorialStepMoveDesc',
+      'tutorialStepCombatDesc',
+      'tutorialStepAbilitiesDesc',
+      'tutorialStepHazardsDesc'
+    ];
+
+    const titleEl = document.getElementById('tutorial-step-title');
+    const descEl = document.getElementById('tutorial-step-desc');
+    if (titleEl) titleEl.textContent = this.t(titles[step] || titles[0]);
+    if (descEl) descEl.textContent = this.t(descs[step] || descs[0]);
+
+    const hazardsBox = document.getElementById('tutorial-hazards-cards');
+    if (hazardsBox) hazardsBox.style.display = (step === 3) ? 'grid' : 'none';
+
+    const prevBtn = document.getElementById('btn-tutorial-prev');
+    if (prevBtn) prevBtn.style.display = (step > 0) ? 'inline-flex' : 'none';
+
+    const nextLabel = document.getElementById('tutorial-next-label');
+    if (nextLabel) {
+      nextLabel.textContent = (step === 3) ? this.t('tutorialStartBattleBtn') : this.t('tutorialNextBtn');
+    }
   }
 }
 

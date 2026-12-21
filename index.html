@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg?v=12">
   <meta property="og:image" content="images/circuit_abyss_bg.jpg?v=12">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body class="theme-cyber-action">
   <!-- Background Glow & Grid -->
@@ -645,6 +645,62 @@
         </div>
       </div>
 
+      <!-- Interactive Tutorial HUD Overlay (Steps 1-4 inside Arena) -->
+      <div id="tutorial-hud-overlay" class="tutorial-hud-overlay" style="display: none;">
+        <div class="tutorial-hud-card glass-card-strong">
+          <div class="tutorial-hud-top">
+            <div class="tutorial-step-pill">
+              <i class="fa-solid fa-graduation-cap text-cyan"></i>
+              <span data-i18n="tutorialStepLabel">الخطوة</span>
+              <strong id="tutorial-step-counter">1 / 4</strong>
+            </div>
+            <div class="tutorial-progress-dots" id="tutorial-progress-dots">
+              <span class="t-dot active"></span>
+              <span class="t-dot"></span>
+              <span class="t-dot"></span>
+              <span class="t-dot"></span>
+            </div>
+            <span id="tutorial-step-status" class="tutorial-step-status pending" data-i18n="tutorialPendingBadge">جرّب الآن أو اضغط التالي</span>
+          </div>
+
+          <h3 id="tutorial-step-title" class="tutorial-step-title">1. الحركة والتنقل في الساحة</h3>
+          <p id="tutorial-step-desc" class="tutorial-step-desc">استخدم W A S D أو الأسهم (أو عصا الحركة اليسرى على الهاتف) للتحرك في الساحة الروبوتية 2.5D بحرية.</p>
+
+          <!-- Visual Hazards & Enemies Cards (Shown on Step 4) -->
+          <div id="tutorial-hazards-cards" class="tutorial-hazards-grid" style="display: none;">
+            <div class="tutorial-hazard-item">
+              <i class="fa-solid fa-robot text-red"></i>
+              <div>
+                <strong data-i18n="tutorialHazardsBotsTitle">جحافل الروبوتات والزعماء</strong>
+                <span data-i18n="tutorialHazardsBotsDesc">روبوتات سريعة، قناصة، مخالب قريبة المدى، وزعيم ضخم كل 3 موجات.</span>
+              </div>
+            </div>
+            <div class="tutorial-hazard-item">
+              <i class="fa-solid fa-fire text-orange"></i>
+              <div>
+                <strong data-i18n="tutorialHazardsEnvTitle">الحمم والمكافآت والترقية</strong>
+                <span data-i18n="tutorialHazardsEnvDesc">ابتعد عن الحمم الحارقة، واجمع الخردة وحقائب العلاج لترقية عتادك بين الموجات.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="tutorial-actions-row">
+            <button id="btn-tutorial-prev" class="cyber-btn-small" type="button" style="display: none;">
+              <i class="fa-solid fa-arrow-right"></i>
+              <span data-i18n="tutorialPrevBtn">السابق</span>
+            </button>
+            <button id="btn-tutorial-next" class="cyber-btn-primary tutorial-next-btn" type="button">
+              <span id="tutorial-next-label" data-i18n="tutorialNextBtn">التالي</span>
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <button id="btn-tutorial-skip" class="cyber-btn-secondary tutorial-skip-btn" type="button">
+              <i class="fa-solid fa-forward"></i>
+              <span data-i18n="tutorialSkipBtn">تخطّي الشرح</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Pause Overlay -->
       <div id="overlay-pause" class="game-overlay">
         <div class="menu-box glass-card-strong">
@@ -658,6 +714,10 @@
             <button id="btn-restart-pause" class="cyber-btn-secondary">
               <i class="fa-solid fa-rotate-right"></i>
               <span data-i18n="restart">إعادة المحاولة</span>
+            </button>
+            <button id="btn-pause-replay-tutorial" class="cyber-btn-secondary">
+              <i class="fa-solid fa-graduation-cap text-cyan"></i>
+              <span data-i18n="replayTutorialBtn">إعادة الشرح</span>
             </button>
             <button id="btn-menu-pause" class="cyber-btn-secondary">
               <i class="fa-solid fa-house"></i>
@@ -2501,6 +2561,10 @@
                 <i class="fa-solid fa-map-location-dot text-cyan"></i>
                 <span data-i18n="mapsBtn">المابات</span>
               </button>
+              <button id="btn-settings-replay-tutorial" class="settings-item-btn settings-wide-btn" type="button" title="إعادة الشرح التفاعلي / Replay Tutorial">
+                <i class="fa-solid fa-graduation-cap text-green"></i>
+                <span data-i18n="replayTutorialBtn">إعادة الشرح</span>
+              </button>
             </div>
           </div>
 
@@ -2653,6 +2717,53 @@
       </div>
     </div>
 
+    <!-- Opening Intro Gate & Confirmation Screen (Shown before first actual battle) -->
+    <div id="modal-intro-gate" class="modal-backdrop intro-gate-backdrop">
+      <div class="modal-window glass-card-strong intro-gate-window">
+        <!-- Main Choice Panel -->
+        <div id="intro-choice-panel" class="intro-choice-panel">
+          <div class="intro-gate-badge">
+            <i class="fa-solid fa-microchip text-cyan"></i>
+            <span data-i18n="introGateTitle">CIRCUIT ABYSS • البوابة القتالية</span>
+          </div>
+          <h2 class="intro-gate-heading" data-i18n="introGateSubtitle">اختر مستواك قبل بدء القتال في ساحة الروبوتات 2.5D:</h2>
+
+          <div class="intro-choice-grid">
+            <button id="btn-intro-pro" class="intro-choice-card intro-pro-card" type="button">
+              <div class="intro-card-icon"><i class="fa-solid fa-crown text-yellow"></i></div>
+              <strong class="intro-card-title" data-i18n="introProBtn">أنا محترف</strong>
+              <span class="intro-card-sub" data-i18n="introProSub">تخطّي الشرح والدخول مباشرة إلى القتال</span>
+            </button>
+
+            <button id="btn-intro-new" class="intro-choice-card intro-new-card" type="button">
+              <div class="intro-card-icon"><i class="fa-solid fa-graduation-cap text-cyan"></i></div>
+              <strong class="intro-card-title" data-i18n="introNewBtn">أنا جديد</strong>
+              <span class="intro-card-sub" data-i18n="introNewSub">شرح تفاعلي قصير للحركة والتصويب والقدرات والمخاطر</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pro Skip Confirmation Panel -->
+        <div id="intro-confirm-panel" class="intro-confirm-panel" style="display: none;">
+          <div class="intro-confirm-icon">
+            <i class="fa-solid fa-shield-halved text-yellow"></i>
+          </div>
+          <h3 class="intro-confirm-title" data-i18n="introConfirmTitle">متأكد؟</h3>
+          <p class="intro-confirm-desc" data-i18n="introConfirmDesc">هل أنت متأكد من تخطّي الشرح التفاعلي والانتقال مباشرة إلى الموجة الأولى؟</p>
+          <div class="intro-confirm-actions">
+            <button id="btn-intro-confirm-skip" class="cyber-btn-primary" type="button">
+              <i class="fa-solid fa-bolt"></i>
+              <span data-i18n="introConfirmYes">نعم، تخطّي</span>
+            </button>
+            <button id="btn-intro-confirm-back" class="cyber-btn-secondary" type="button">
+              <i class="fa-solid fa-arrow-rotate-left"></i>
+              <span data-i18n="introConfirmBack">رجوع</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="banner-streak" class="streak-banner">
       <i class="fa-solid fa-fire text-yellow"></i>
       <span id="banner-streak-text">RAMPAGE! x5</span>
@@ -2661,7 +2772,7 @@
 
   <!-- Scripts -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/save.js?v=24"></script>
+  <script src="js/save.js?v=25"></script>
   <script src="js/scopes.js?v=24"></script>
   <script src="js/maps.js?v=26"></script>
   <script src="js/online.js?v=24"></script>
@@ -2671,8 +2782,8 @@
   <script src="js/enemies.js?v=25"></script>
   <script src="js/player.js?v=36"></script>
   <script src="js/game3d.js?v=41"></script>
-  <script src="js/game.js?v=28"></script>
-  <script src="js/i18n.js?v=24"></script>
-  <script src="js/ui.js?v=26"></script>
+  <script src="js/game.js?v=29"></script>
+  <script src="js/i18n.js?v=25"></script>
+  <script src="js/ui.js?v=27"></script>
 </body>
 </html>

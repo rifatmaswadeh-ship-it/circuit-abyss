@@ -244,10 +244,236 @@ class GameEngine {
     this.predictedSpawns = [];
     this.lastMetaVisionAlert = 0;
 
+    // Opening Intro Gate & Interactive Tutorial State
+    this.introGateOpen = false;
+    this.tutorialActive = false;
+    this.tutorialStep = 0; // 0: Movement | 1: Aim & Shoot | 2: Abilities & Stances | 3: Enemies & Hazards
+    this.tutorialStepCompleted = [false, false, false, false];
+    this._tutorialMoveAccum = 0;
+    this._tutorialTargetSpawned = false;
+
     // Start Loop
     this.lastFrameTime = performance.now();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
+  }
+
+  enterIntroGate() {
+    this.introGateOpen = true;
+    this.tutorialActive = false;
+    this.state = 'INTRO';
+    this.moveInput = { x: 0, y: 0 };
+    this.isShooting = false;
+    this.isMouseDown = false;
+    this.isSpaceDown = false;
+    this.shootTouchActive = false;
+    if (window.ui && typeof window.ui.resetAllInputs === 'function') {
+      window.ui.resetAllInputs();
+    }
+    if (window.ui && typeof window.ui.releaseMousePointer === 'function') {
+      window.ui.releaseMousePointer();
+    }
+  }
+
+  startInteractiveTutorial() {
+    this.introGateOpen = false;
+    this.tutorialActive = true;
+    this.state = 'TUTORIAL';
+    this.tutorialStep = 0;
+    this.tutorialStepCompleted = [false, false, false, false];
+    this._tutorialMoveAccum = 0;
+    this._tutorialTargetSpawned = false;
+
+    if (typeof saveManager !== 'undefined') {
+      const savedTheme = saveManager.getMapTheme();
+      const savedSize = saveManager.getMapSize();
+      this.applyMapConfig(savedTheme, savedSize);
+    }
+
+    this.player.reset(this.arenaWidth, this.arenaHeight);
+    this.player.applyPersistentUpgrades();
+    this.player.isInvincible = true;
+    this.player.isInvincibleMode = false;
+    this.player.isGodMode = false;
+    this.player.targetAngle = undefined;
+    this.weaponManager.applyPersistentUpgrades();
+    this.weaponManager.syncUnlockedWeapons();
+
+    // Use top-down 2.5D/2D unlocked camera during interactive tutorial so HUD controls and mouse aim stay frictionless
+    if (this.engine3d && this.engine3d.perspectiveMode !== 'normal') {
+      this.engine3d.setPerspective('normal');
+    }
+
+    this.playerProjectiles = [];
+    this.enemyProjectiles = [];
+    this.enemies = [];
+    this.pickups = [];
+    this.activeBoss = null;
+    if (typeof particleSystem !== 'undefined') particleSystem.clear();
+
+    if (window.ui) {
+      window.ui.resetAllInputs();
+      window.ui.mouseManuallyUnlocked = false;
+      if (typeof window.ui.releaseMousePointer === 'function') window.ui.releaseMousePointer();
+      if (typeof window.ui.updateWaveHUD === 'function') window.ui.updateWaveHUD();
+      if (typeof window.ui.updateVitality === 'function') window.ui.updateVitality();
+      if (typeof window.ui.refreshTutorialHUD === 'function') window.ui.refreshTutorialHUD();
+    }
+  }
+
+  setTutorialStep(stepIndex) {
+    if (!this.tutorialActive) return;
+    const clamped = Math.max(0, Math.min(3, stepIndex));
+    this.tutorialStep = clamped;
+    this.isShooting = false;
+    this.isMouseDown = false;
+    this.moveInput = { x: 0, y: 0 };
+
+    // Spawn a single stationary practice target on Step 1 (AI disabled!)
+    if (clamped === 1 && !this._tutorialTargetSpawned && this.enemies.length === 0) {
+      this._tutorialTargetSpawned = true;
+      const tx = Math.min(this.arenaWidth - 120, this.player.x + 260);
+      const ty = this.player.y;
+      if (typeof Enemy === 'function' && typeof ENEMY_TYPES !== 'undefined') {
+        const targetBot = new Enemy(tx, ty, ENEMY_TYPES.ASSAULT, 1, 1);
+        targetBot.isEmerging = false;
+        targetBot.emergeProgress = 1;
+        targetBot.aiDisabled = true;
+        targetBot.hp = 45;
+        targetBot.maxHp = 45;
+        targetBot.speed = 0;
+        this.enemies.push(targetBot);
+      }
+    }
+
+    if (clamped === 3) {
+      // Freeze player combat inputs while reviewing Enemies & Hazards summary
+      this.tutorialStepCompleted[3] = true;
+      if (window.ui && typeof window.ui.resetAllInputs === 'function') {
+        window.ui.resetAllInputs();
+      }
+    }
+
+    if (window.ui && typeof window.ui.refreshTutorialHUD === 'function') {
+      window.ui.refreshTutorialHUD();
+    }
+  }
+
+  markTutorialStepCompleted(stepIndex) {
+    if (!this.tutorialActive || stepIndex < 0 || stepIndex > 3) return;
+    if (!this.tutorialStepCompleted[stepIndex]) {
+      this.tutorialStepCompleted[stepIndex] = true;
+      if (window.ui && typeof window.ui.refreshTutorialHUD === 'function') {
+        window.ui.refreshTutorialHUD();
+      }
+    }
+  }
+
+  updateInteractiveTutorial(deltaTime) {
+    if (!this.player || this.player.dead) return;
+    this.player.isInvincible = true;
+
+    // Step 3 (Hazards/Enemies overview): freeze all combat/movement inputs & AI
+    if (this.tutorialStep === 3) {
+      this.moveInput = { x: 0, y: 0 };
+      this.isShooting = false;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      return;
+    }
+
+    // Step 0 blocks shooting; Step 1 & 2 allow aiming & shooting cleanly
+    if (this.tutorialStep === 0) {
+      this.isShooting = false;
+      this.isMouseDown = false;
+    } else {
+      const isFiring = !!(this.isShooting || this.isMouseDown || this.isSpaceDown || this.shootTouchActive);
+      if (isFiring && this.weaponManager && this.weaponManager.canFire()) {
+        const curWep = this.weaponManager.getCurrentWeapon();
+        const muzzlePos = this.player.getGunMuzzlePosition(curWep ? curWep.id : null);
+        const fireOriginZ = (this.is3DMode && this.player) ? (3.8 + (this.player.jumpHeight || 0)) : 2.6;
+        this.weaponManager.fire(muzzlePos.x, muzzlePos.y, this.player.angle, this.playerProjectiles, this.player, 0, fireOriginZ);
+      }
+    }
+
+    const prevX = this.player.x;
+    const prevY = this.player.y;
+    this.player.update(this.moveInput, this.aimPos, deltaTime, this);
+    this.resolveTerrainCollision(this.player);
+
+    if (this.tutorialStep === 0) {
+      const moved = Math.hypot(this.player.x - prevX, this.player.y - prevY);
+      this._tutorialMoveAccum += moved;
+      if (this._tutorialMoveAccum >= 55) {
+        this.markTutorialStepCompleted(0);
+      }
+    }
+
+    // Update player projectiles against stationary training targets (enemy AI remains disabled!)
+    this.playerProjectiles.forEach(p => p.update(this.enemies));
+    for (let i = this.playerProjectiles.length - 1; i >= 0; i--) {
+      const p = this.playerProjectiles[i];
+      if (!p || p.dead) continue;
+      for (let j = this.enemies.length - 1; j >= 0; j--) {
+        const e = this.enemies[j];
+        if (!e || e.dead) continue;
+        if (Math.hypot(p.x - e.x, p.y - e.y) < (p.radius || 5) + (e.radius || 20)) {
+          p.dead = true;
+          const dmg = p.damage || 25;
+          e.hp -= dmg;
+          if (typeof particleSystem !== 'undefined') {
+            particleSystem.createSparks(e.x, e.y, '#00f0ff', 6);
+            particleSystem.createDamageNumber(e.x, e.y, Math.round(dmg), false);
+          }
+          if (e.hp <= 0) {
+            e.dead = true;
+            if (typeof particleSystem !== 'undefined') {
+              particleSystem.createExplosion(e.x, e.y, '#00f0ff', 22, 4);
+            }
+            if (window.audio) audio.playExplosion();
+            this.markTutorialStepCompleted(1);
+          }
+          break;
+        }
+      }
+    }
+    this.playerProjectiles = this.playerProjectiles.filter(p => !p.dead);
+    this.enemies = this.enemies.filter(e => !e.dead);
+  }
+
+  cleanupTutorialStateOnly() {
+    this.tutorialActive = false;
+    this.introGateOpen = false;
+    this.tutorialStep = 0;
+    this._tutorialMoveAccum = 0;
+    this._tutorialTargetSpawned = false;
+    this.enemies = [];
+    this.playerProjectiles = [];
+    this.enemyProjectiles = [];
+    this.pickups = [];
+    this.activeBoss = null;
+    if (this.player) {
+      this.player.isInvincible = false;
+      this.player.targetAngle = undefined;
+    }
+    if (typeof particleSystem !== 'undefined') particleSystem.clear();
+    if (window.ui) {
+      window.ui.resetAllInputs();
+      if (typeof window.ui.hideIntroAndTutorialUI === 'function') {
+        window.ui.hideIntroAndTutorialUI();
+      }
+    }
+  }
+
+  cleanupTutorialAndStartWave1() {
+    this.cleanupTutorialStateOnly();
+    if (typeof saveManager !== 'undefined' && typeof saveManager.setIntroCompleted === 'function') {
+      saveManager.setIntroCompleted(true);
+    }
+    if (this.engine3d && this.is3DMode && this.engine3d.perspectiveMode === 'normal') {
+      this.set3DMode(true);
+    }
+    this.startNewGame();
   }
 
   setGameMode(mode) {
@@ -258,6 +484,17 @@ class GameEngine {
   }
 
   startNewGame() {
+    this.introGateOpen = false;
+    this.tutorialActive = false;
+    this.tutorialStep = 0;
+    this._tutorialTargetSpawned = false;
+    if (this.player) {
+      this.player.isInvincible = false;
+    }
+    if (window.ui && typeof window.ui.hideIntroAndTutorialUI === 'function') {
+      window.ui.hideIntroAndTutorialUI();
+    }
+
     const validModes = ['campaign', 'endless', 'boss_rush', 'time_attack', 'sandbox', 'pvp_duel', 'online_ffa', 'online_1v1'];
     const savedMode = (typeof saveManager !== 'undefined' && saveManager.data.gameMode) ? saveManager.data.gameMode : 'campaign';
     this.gameMode = validModes.includes(savedMode) ? savedMode : 'campaign';
@@ -2596,10 +2833,12 @@ class GameEngine {
 
       // Track time
       this.gameTimeSeconds = Math.floor((Date.now() - this.gameStartTime) / 1000);
+    } else if (this.state === 'TUTORIAL' && this.tutorialActive) {
+      this.updateInteractiveTutorial(deltaTime);
     }
 
     // Particle & VFX updates
-    if (this.state === 'PLAYING' || !this.isMobileDevice) {
+    if (this.state === 'PLAYING' || this.state === 'TUTORIAL' || !this.isMobileDevice) {
       particleSystem.update(deltaTime);
     }
 

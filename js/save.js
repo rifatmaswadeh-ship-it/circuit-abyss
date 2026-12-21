@@ -25,6 +25,7 @@ const ALL_GAME_WEAPONS = ['shotgun', 'railgun', 'rocket', 'tesla', 'homing', 'vo
 
 const ADMIN_ACCESS_CODES = new Set(['6789562', '2018963', '8080906', '3791528']);
 const ACCOUNT_REGISTRY_STORAGE_KEY = 'cyber_account_registry_v1';
+const INTRO_STORAGE_KEY = 'circuit_abyss_intro_completed_v1';
 const PROFILE_NAME_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
 function generateTenCharProfileId() {
@@ -80,6 +81,7 @@ class SaveManager {
       playerId: generateTenCharProfileId(),
       playerName: isAdmin ? 'Admin' : '',
       hasCompletedProfileSetup: false,
+      hasCompletedIntro: false,
       lastNameChangeAt: 0,
       favoriteCharacterSkin: isAdmin ? 'bachira_monster' : 'commando',
       friendsList: [],
@@ -232,6 +234,14 @@ class SaveManager {
         if (typeof this.data.is3DMode !== 'boolean') {
           this.data.is3DMode = true;
         }
+        if (typeof this.data.hasCompletedIntro !== 'boolean') {
+          this.data.hasCompletedIntro = false;
+        }
+        try {
+          if (typeof localStorage !== 'undefined' && localStorage.getItem(INTRO_STORAGE_KEY) === '1') {
+            this.data.hasCompletedIntro = true;
+          }
+        } catch (e) {}
 
         this.save();
       } else {
@@ -264,6 +274,32 @@ class SaveManager {
     } catch (e) {
       console.warn("Could not write save data to localStorage.", e);
     }
+  }
+
+  hasIntroCompleted() {
+    if (this.data && this.data.hasCompletedIntro === true) return true;
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(INTRO_STORAGE_KEY) === '1') {
+        if (this.data) this.data.hasCompletedIntro = true;
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  setIntroCompleted(done = true) {
+    const val = !!done;
+    if (this.data) {
+      this.data.hasCompletedIntro = val;
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (val) localStorage.setItem(INTRO_STORAGE_KEY, '1');
+        else localStorage.removeItem(INTRO_STORAGE_KEY);
+      }
+    } catch (e) {}
+    this.save();
+    return val;
   }
 
   addScrap(amount) {
