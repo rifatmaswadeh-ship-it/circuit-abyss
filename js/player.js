@@ -3525,50 +3525,53 @@ class Player {
       return;
     }
 
-    // Special Blue Lock Anime Striker Chassis (Itoshi Sae)
+    // Special Blue Lock Tactical Prodigy Chassis (Itoshi Sae)
     if (this.skinId === 'sae_itoshi') {
-      // 1. Sae Torso (Crisp White/Gold/Crimson World 11 #10 Jersey)
+      // 1. Off-White & Burgundy-Maroon Spec-Ops Jacket + Burgundy Plate Carrier Vest
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#e8e5e1';
       ctx.fill();
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#ef4444';
+      ctx.strokeStyle = '#5e2531';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = '#dc2626';
       ctx.shadowBlur = 14;
       ctx.stroke();
 
-      // #10 Gold Jersey Number
-      ctx.fillStyle = '#eab308';
-      ctx.font = 'bold 9px Outfit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('10', -r * 0.15, 3);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#4e202a';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#3b1720';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
 
-      // Weapon
+      // Weapon + Full Burgundy Tactical Gloves
       const gunX = r * 0.2 - recoil;
-      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#ef4444');
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#dc2626');
 
-      // Hands
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#4e202a';
       ctx.beginPath();
-      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
-      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 4, -4, 3.2, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Anime Head & Reddish-Brown Hair
+      // Olive-Charcoal Over-Ear Comms Headset
+      ctx.fillStyle = '#33362f';
+      ctx.fillRect(-3, -r * 0.64, 6, r * 1.28);
+
+      // Burgundy-Mahogany Spiky Hair + Calm Icy Sky-Blue Eyes
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = '#7f1d1d'; // Reddish-brown hair
+      ctx.fillStyle = '#82373d';
       ctx.fill();
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Piercing Calm Red Eyes
       ctx.beginPath();
       ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.fillStyle = '#ef4444';
-      ctx.shadowColor = '#ef4444';
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#0284c7';
       ctx.shadowBlur = 14;
       ctx.fill();
       return;

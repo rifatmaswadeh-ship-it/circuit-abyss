@@ -8128,6 +8128,375 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Prodigy Itoshi Sae Model matching the uploaded statue photo:
+   * - Crisp Off-White Tactical Jacket & Cargo Pants with Deep Burgundy-Maroon outer stripes, arm patches & knee cuff panels
+   * - High black collar + White stand-up tactical collar + Burgundy-Maroon Plate Carrier Vest with 4 front mag pouches
+   * - Full-sleeve white/burgundy arms with dark charcoal elbow pads & full Burgundy tactical gloves
+   * - Dual thigh harness straps with Right drop-leg pistol holster, Left utility pouch, dark knee pads & matte dark boots
+   * - Pale calm face with icy sky-blue eyes, burgundy-mahogany swept-back spiky hair & olive-charcoal comms headset
+   * - Translucent Crimson-Red & Frosted-Clear Hexagon Honeycomb plates rising from 'BLUE LOCK / SAE ITOSHI' steel base
+   */
+  createTacticalSaeMesh(skin) {
+    const group = new THREE.Group();
+
+    const whiteClothMat = new THREE.MeshStandardMaterial({ color: 0xe8e5e1, roughness: 0.68, metalness: 0.08 });
+    const burgundyClothMat = new THREE.MeshStandardMaterial({ color: 0x5e2531, roughness: 0.62, metalness: 0.14 });
+    const burgundyVestMat = new THREE.MeshStandardMaterial({ color: 0x4e202a, roughness: 0.60, metalness: 0.22 });
+    const burgundyDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b1720, roughness: 0.55, metalness: 0.28 });
+    const padCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x25282e, roughness: 0.48, metalness: 0.36 });
+    const blackCollarMat = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.65, metalness: 0.15 });
+    const bootDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e1918, roughness: 0.64, metalness: 0.20 });
+    const headsetMat = new THREE.MeshStandardMaterial({ color: 0x33362f, roughness: 0.46, metalness: 0.38 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfce2d2, roughness: 0.50, metalness: 0.02 });
+    const hairSaeMat = new THREE.MeshStandardMaterial({ color: 0x82373d, roughness: 0.36, metalness: 0.12 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 });
+    const eyeBlueMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.72, roughness: 0.2 });
+    const hexRedMat = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0x991b1b,
+      emissiveIntensity: 0.75,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.72
+    });
+    const hexClearMat = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      emissive: 0xfecdd3,
+      emissiveIntensity: 0.38,
+      roughness: 0.16,
+      transparent: true,
+      opacity: 0.52
+    });
+
+    // 1. Circular Steel Grate Base + 'BLUE LOCK / SAE ITOSHI' Plaque
+    group.add(this.createBlueLockStatueBase('BLUE LOCK', 'SAE ITOSHI', false));
+    this.saeBaseReady = true;
+
+    // 2. White & Burgundy Cargo Pelvis, Burgundy Duty Belt & Waist Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.88, 0.88, 12), whiteClothMat);
+    pelvisMesh.scale.set(1.06, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    [-0.80, 0.80].forEach(sx => {
+      const hipStripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.52), burgundyClothMat);
+      hipStripe.position.set(sx, 2.52, 0);
+      pelvisGroup.add(hipStripe);
+    });
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.24, 14), burgundyVestMat);
+    dutyBelt.scale.set(1.06, 1.0, 0.86);
+    dutyBelt.position.y = 2.86;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), padCharcoalMat);
+    buckle.position.set(0, 2.86, 0.76);
+    pelvisGroup.add(buckle);
+
+    const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.36), burgundyVestMat);
+    sideP.position.set(-0.95, 2.75, 0.08);
+    pelvisGroup.add(sideP);
+    group.add(pelvisGroup);
+
+    // 3. White High-Collar Jacket + Inner Black Neck + Burgundy Plate Carrier Vest + 4 Mag Pouches
+    const torsoGroup = new THREE.Group();
+    const jacketMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.76, 1.88, 14), whiteClothMat);
+    jacketMesh.scale.set(1.12, 1.0, 0.78);
+    jacketMesh.position.y = 3.92;
+    torsoGroup.add(jacketMesh);
+
+    const whiteCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.38, 12, 1, true), whiteClothMat);
+    whiteCollar.position.y = 4.78;
+    torsoGroup.add(whiteCollar);
+
+    const blackInnerNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.36, 0.42, 12), blackCollarMat);
+    blackInnerNeck.position.y = 4.76;
+    torsoGroup.add(blackInnerNeck);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.44, 1.24), burgundyVestMat);
+    vestBody.position.set(0, 3.94, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.40, 1.28), burgundyDarkMat);
+    chestVelcro.position.set(0, 4.30, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.50, 0.50].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 1.02), burgundyVestMat);
+      strap.position.set(sx, 4.72, 0);
+      torsoGroup.add(strap);
+    });
+
+    [-0.45, -0.15, 0.15, 0.45].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.24), burgundyVestMat);
+      pouch.position.set(mx, 3.50, 0.68);
+      torsoGroup.add(pouch);
+    });
+    group.add(torsoGroup);
+
+    // 4. Sae Head: Calm Stoic Face, Icy Blue Eyes, Burgundy-Mahogany Spiky Hair & Olive Comms Headset
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, 0.55, 12), skinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.67, 18, 18), skinMat);
+    cranium.scale.set(0.95, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.19, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    // Calm Icy Sky-Blue Eyes + Composed Slanted Brows
+    [-0.24, 0.24].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.15, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.42, 0.64);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.06), eyeBlueMat);
+      iris.position.set(eyeX, 5.42, 0.66);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.07), hairSaeMat);
+      brow.position.set(eyeX, 5.54, 0.66);
+      brow.rotation.z = eyeX < 0 ? -0.10 : 0.10;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 5), skinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.04), padCharcoalMat);
+    mouth.position.set(0, 5.08, 0.64);
+    headGroup.add(mouth);
+
+    // Burgundy-Mahogany Swept-Up Spiky Hair + Parted Framing Cheek Strands
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 14), hairSaeMat);
+    hairCrown.scale.set(1.02, 0.90, 1.04);
+    hairCrown.position.set(0, 5.86, -0.05);
+    headGroup.add(hairCrown);
+
+    const spikeGeo = new THREE.ConeGeometry(0.14, 0.56, 5);
+    [
+      [-0.42, 6.28, -0.16, -0.22, 0.34],
+      [-0.18, 6.42, -0.08, -0.14, 0.15],
+      [0.05, 6.46, -0.06, -0.10, -0.04],
+      [0.28, 6.40, -0.10, -0.14, -0.20],
+      [0.46, 6.24, -0.18, -0.24, -0.36],
+      [-0.56, 5.96, -0.34, -0.45, 0.48],
+      [0.56, 5.96, -0.34, -0.45, -0.48],
+      [-0.52, 5.56, 0.42, 2.86, -0.18],
+      [0.52, 5.56, 0.42, 2.86, 0.18],
+      [-0.30, 5.64, 0.52, 2.84, -0.10],
+      [0.30, 5.64, 0.52, 2.84, 0.10]
+    ].forEach(([sx, sy, sz, rx, rz]) => {
+      const sp = new THREE.Mesh(spikeGeo, hairSaeMat);
+      sp.position.set(sx, sy, sz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+
+    // Full Over-Ear Olive-Charcoal Tactical Comms Headset + Boom Mic
+    const headsetArch = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.058, 6, 18, Math.PI), headsetMat);
+    headsetArch.position.set(0, 5.78, -0.04);
+    headsetArch.rotation.x = 0.08;
+    headGroup.add(headsetArch);
+
+    [-0.74, 0.74].forEach(hx => {
+      const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12), headsetMat);
+      earCup.rotation.z = Math.PI / 2;
+      earCup.position.set(hx, 5.38, -0.04);
+      headGroup.add(earCup);
+
+      const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.04, 6, 12), bootDarkMat);
+      cupRing.rotation.y = Math.PI / 2;
+      cupRing.position.set(hx * 0.93, 5.38, -0.04);
+      headGroup.add(cupRing);
+    });
+
+    const boomMic = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.54, 6), bootDarkMat);
+    boomMic.position.set(-0.54, 5.14, 0.34);
+    boomMic.rotation.set(1.12, 0, -0.52);
+    headGroup.add(boomMic);
+    group.add(headGroup);
+
+    // 5. Full-Sleeve White & Burgundy Arms, Charcoal Elbow Pads & Full Burgundy Tactical Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.14, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.27, 0.74, 10), whiteClothMat);
+    leftUpperSleeve.position.set(0, -0.32, 0.08);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftShoulderPatch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.30), burgundyClothMat);
+    leftShoulderPatch.position.set(-0.26, -0.26, 0.06);
+    leftArmGroup.add(leftShoulderPatch);
+
+    const leftElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), padCharcoalMat);
+    leftElbowPad.position.set(-0.08, -0.78, -0.04);
+    leftArmGroup.add(leftElbowPad);
+
+    const leftForearmSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.96, 10), whiteClothMat);
+    leftForearmSleeve.position.set(0.20, -0.78, 0.52);
+    leftForearmSleeve.rotation.set(Math.PI / 2.5, 0, -0.35);
+    leftArmGroup.add(leftForearmSleeve);
+
+    const leftForearmStripe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.72), burgundyClothMat);
+    leftForearmStripe.position.set(0.06, -0.82, 0.46);
+    leftForearmStripe.rotation.y = 0.35;
+    leftArmGroup.add(leftForearmStripe);
+
+    const leftGlove = this.createHumanHandMesh(burgundyVestMat, true);
+    leftGlove.position.set(0.42, -0.72, 1.02);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.14, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.27, 0.74, 10), whiteClothMat);
+    rightUpperSleeve.position.set(0, -0.32, 0.08);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightShoulderPatch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.30), burgundyClothMat);
+    rightShoulderPatch.position.set(0.26, -0.26, 0.06);
+    rightArmGroup.add(rightShoulderPatch);
+
+    const rightElbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), padCharcoalMat);
+    rightElbowPad.position.set(0.08, -0.78, -0.04);
+    rightArmGroup.add(rightElbowPad);
+
+    const rightForearmSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.96, 10), whiteClothMat);
+    rightForearmSleeve.position.set(-0.1, -0.68, 0.58);
+    rightForearmSleeve.rotation.set(Math.PI / 2.6, 0, 0.14);
+    rightArmGroup.add(rightForearmSleeve);
+
+    const rightGlove = this.createHumanHandMesh(burgundyVestMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.15);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. White & Burgundy Stripe Cargo Pants, Drop-Leg Holster + Pouch, Knee Pads & Matte Dark Boots
+    const buildSaeLeg = (side, isRight) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.54, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 1.15, 12), whiteClothMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      const outerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.08, 0.42), burgundyClothMat);
+      outerStripe.position.set(side * 0.32, -0.56, 0);
+      legGroup.add(outerStripe);
+
+      [-0.36, -0.68].forEach(sy => {
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 6, 16), padCharcoalMat);
+        strap.rotation.x = Math.PI / 2;
+        strap.position.y = sy;
+        legGroup.add(strap);
+      });
+
+      const thighGear = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.58, 0.36), isRight ? padCharcoalMat : burgundyVestMat);
+      thighGear.position.set(side * 0.42, isRight ? -0.50 : -0.68, 0.06);
+      legGroup.add(thighGear);
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneeCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.36, 0.36, 12), burgundyClothMat);
+      kneeCuff.position.y = 0.02;
+      kneeGroup.add(kneeCuff);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.24), padCharcoalMat);
+      kneePad.position.set(0, 0.02, 0.32);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.26, 0.62, 12), whiteClothMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.68, 12), bootDarkMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, 0.90), bootDarkMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildSaeLeg(-1, false);
+    const rightLeg = buildSaeLeg(1, true);
+
+    // 7. Translucent Crimson-Red & Frosted-Clear Hexagonal Honeycomb Plates Rising From Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    const hexGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.08, 6);
+    for (let h = 0; h < 12; h++) {
+      const side = (h < 6) ? -1 : 1;
+      const idx = h % 6;
+      const ang = (side > 0 ? -0.30 : Math.PI + 0.30) - side * (idx * 0.24);
+      const rad = 1.72 + (idx % 2) * 0.22;
+      const hex = new THREE.Mesh(hexGeo, (idx < 4) ? hexRedMat : hexClearMat);
+      hex.position.set(Math.cos(ang) * rad, 0.56 + idx * 0.36, Math.sin(ang) * rad - 0.35);
+      hex.rotation.set(Math.PI / 2 - 0.18, ang * 0.5, side * 0.18);
+      group.add(hex);
+      wildcardFlamesList.push(hex);
+    }
+
+    for (let t = -1; t <= 1; t += 2) {
+      const hexArc = new THREE.Mesh(new THREE.TorusGeometry(1.96, 0.11, 6, 18, Math.PI * 0.65), hexRedMat);
+      hexArc.rotation.y = t * 0.85;
+      hexArc.rotation.x = Math.PI / 2.5;
+      hexArc.position.set(t * 0.45, 0.58, -0.45);
+      group.add(hexArc);
+      tendrilsList.push(hexArc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'sae_itoshi',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.14,
+      baseArmY: 4.48,
+      baseLegX: 0.54,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -8150,6 +8519,9 @@ class Game3DEngine {
     }
     if (skinId === 'shidou_dragon') {
       return this.createTacticalShidouMesh(skin);
+    }
+    if (skinId === 'sae_itoshi') {
+      return this.createTacticalSaeMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);
