@@ -3702,12 +3702,12 @@ class Player {
       return;
     }
 
-    // Special Blue Lock Anime Striker Chassis (Rensuke Kunigami #50)
+    // Special Blue Lock Tactical Wildcard Chassis (Rensuke Kunigami)
     if (this.skinId === 'kunigami_wildcard') {
-      // 1. Wildcard Charcoal Armor Torso
+      // 1. Short-Sleeve Charcoal Shirt + Olive-Slate Plate Carrier Vest & Muscular Arms
       ctx.beginPath();
-      ctx.ellipse(-r * 0.1, 0, r * 0.85, r * 0.75, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#1c1917';
+      ctx.ellipse(-r * 0.1, 0, r * 0.86, r * 0.78, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e2128';
       ctx.fill();
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2.8;
@@ -3715,36 +3715,36 @@ class Player {
       ctx.shadowBlur = 18;
       ctx.stroke();
 
-      // #50 Fiery Amber Number
-      ctx.fillStyle = '#f97316';
-      ctx.font = 'bold 8px Outfit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('50', -r * 0.15, 3);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#3f433d';
+      ctx.fillRect(-r * 0.56, -r * 0.50, r * 0.84, r * 1.00);
+      ctx.strokeStyle = '#2a2d29';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(-r * 0.56, -r * 0.50, r * 0.84, r * 1.00);
 
-      // Weapon
+      // Weapon + Matte Black Gloves
       const gunX = r * 0.2 - recoil;
       this.drawEquippedWeapon2D(ctx, gunX, recoil, '#f97316');
 
-      // Hands
-      ctx.fillStyle = '#fed7aa';
+      ctx.fillStyle = '#13151a';
       ctx.beginPath();
-      ctx.arc(gunX + 4, -4, 3.5, 0, Math.PI * 2);
-      ctx.arc(gunX + 11, 4, 3.5, 0, Math.PI * 2);
+      ctx.arc(gunX + 4, -4, 3.6, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3.6, 0, Math.PI * 2);
       ctx.fill();
 
-      // Wild Spiky Orange Hair
+      // Wild Spiky Burnt-Orange Hair (no headset)
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.58, 0, Math.PI * 2);
-      ctx.fillStyle = '#ea580c';
+      ctx.fillStyle = '#ea6a24';
       ctx.fill();
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Fierce Amber Orange Eyes
+      // Fierce Amber Eyes
       ctx.beginPath();
       ctx.ellipse(r * 0.28, 0, 4.5, 5.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#d97706';
       ctx.shadowColor = '#f97316';
       ctx.shadowBlur = 16;
       ctx.fill();

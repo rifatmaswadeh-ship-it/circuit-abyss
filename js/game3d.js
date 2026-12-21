@@ -9227,6 +9227,347 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Wildcard Rensuke Kunigami Model matching the uploaded statue photo:
+   * - Muscular broad-shouldered build with Short-Sleeve Matte Charcoal-Black tactical shirt & Charcoal cargo pants
+   * - Olive-Charcoal Plate Carrier Vest with 4 front mag pouches, duty belt, right drop-leg holster + twin straps & matte black gloves/boots
+   * - Clenched-teeth fierce expression, dark-amber eyes & wild spiky burnt-orange hair (no headset)
+   * - Blazing translucent orange-amber flames & dark concrete debris chunks rising from 'BLUE LOCK / RENSUKE KUNIGAMI' base
+   */
+  createTacticalKunigamiMesh(skin) {
+    const group = new THREE.Group();
+
+    const shirtCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x1e2128, roughness: 0.72, metalness: 0.12 });
+    const vestOliveSlateMat = new THREE.MeshStandardMaterial({ color: 0x3f433d, roughness: 0.62, metalness: 0.24 });
+    const vestDarkMat = new THREE.MeshStandardMaterial({ color: 0x2a2d29, roughness: 0.54, metalness: 0.30 });
+    const pantsDarkMat = new THREE.MeshStandardMaterial({ color: 0x1f232b, roughness: 0.74, metalness: 0.10 });
+    const padCharcoalMat = new THREE.MeshStandardMaterial({ color: 0x1d2027, roughness: 0.48, metalness: 0.36 });
+    const bootBlackMat = new THREE.MeshStandardMaterial({ color: 0x13151a, roughness: 0.62, metalness: 0.22 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7ceb4, roughness: 0.52, metalness: 0.02 });
+    const hairOrangeMat = new THREE.MeshStandardMaterial({ color: 0xea6a24, roughness: 0.38, metalness: 0.08 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 });
+    const eyeAmberMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.68, roughness: 0.2 });
+    const teethMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.85, metalness: 0.1 });
+    const flameOrangeMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      emissive: 0xea580c,
+      emissiveIntensity: 0.85,
+      roughness: 0.20,
+      transparent: true,
+      opacity: 0.74
+    });
+    const flameGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.75,
+      roughness: 0.20,
+      transparent: true,
+      opacity: 0.62
+    });
+
+    // 1. Concrete/Steel Grate Base + 'BLUE LOCK / RENSUKE KUNIGAMI' Plaque + Scattered Rubble
+    group.add(this.createBlueLockStatueBase('BLUE LOCK', 'RENSUKE KUNIGAMI', false));
+    this.kunigamiBaseReady = true;
+
+    [
+      [-1.1, 0.32, 0.9],
+      [0.85, 0.30, 1.15],
+      [-1.55, 0.34, -0.45],
+      [1.45, 0.32, -0.60]
+    ].forEach(([rx, ry, rz]) => {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), stoneMat);
+      rock.position.set(rx, ry, rz);
+      rock.rotation.set(rx, ry, rz);
+      group.add(rock);
+    });
+
+    // 2. Muscular Charcoal Pelvis, Duty Belt & Side Utility Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.94, 0.90, 12), pantsDarkMat);
+    pelvisMesh.scale.set(1.10, 1.0, 0.86);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.94, 0.25, 14), vestDarkMat);
+    dutyBelt.scale.set(1.10, 1.0, 0.88);
+    dutyBelt.position.y = 2.88;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.23, 0.12), padCharcoalMat);
+    buckle.position.set(0, 2.88, 0.80);
+    pelvisGroup.add(buckle);
+
+    [-1.02, 1.02].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.44, 0.38), vestOliveSlateMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Broad Short-Sleeve Charcoal Shirt + Olive-Charcoal Plate Carrier Vest + 4 Mag Pouches
+    const torsoGroup = new THREE.Group();
+    const shirtMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.00, 0.82, 1.90, 14), shirtCharcoalMat);
+    shirtMesh.scale.set(1.18, 1.0, 0.80);
+    shirtMesh.position.y = 3.94;
+    torsoGroup.add(shirtMesh);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.58, 1.48, 1.28), vestOliveSlateMat);
+    vestBody.position.set(0, 3.96, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.42, 1.32), vestDarkMat);
+    chestVelcro.position.set(0, 4.32, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.54, 0.54].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.44, 1.06), vestOliveSlateMat);
+      strap.position.set(sx, 4.74, 0);
+      torsoGroup.add(strap);
+    });
+
+    [-0.48, -0.16, 0.16, 0.48].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.50, 0.24), vestOliveSlateMat);
+      pouch.position.set(mx, 3.50, 0.72);
+      torsoGroup.add(pouch);
+    });
+    group.add(torsoGroup);
+
+    // 4. Kunigami Head: Clenched-Teeth Fierce Face, Amber Eyes & Wild Spiky Burnt-Orange Hair
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.31, 0.55, 12), skinMat);
+    neck.position.set(0, 4.94, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 18), skinMat);
+    cranium.scale.set(0.96, 1.1, 1.02);
+    cranium.position.set(0, 5.46, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.04, 0.20);
+    jaw.rotation.x = 0.22;
+    headGroup.add(jaw);
+
+    [-0.68, 0.68].forEach(ex => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), skinMat);
+      ear.scale.set(0.45, 1.0, 0.65);
+      ear.position.set(ex, 5.42, 0);
+      headGroup.add(ear);
+    });
+
+    // Intense Amber-Brown Eyes + Sharp Furrowed Orange Brows
+    [-0.25, 0.25].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.15, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.44, 0.65);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.06), eyeAmberMat);
+      iris.position.set(eyeX, 5.44, 0.67);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.07), hairOrangeMat);
+      brow.position.set(eyeX, 5.56, 0.67);
+      brow.rotation.z = eyeX < 0 ? -0.20 : 0.20;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 5), skinMat);
+    nose.position.set(0, 5.27, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    // Clenched Gritting White-Teeth Grimace!
+    const mouthCavity = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.05), bootBlackMat);
+    mouthCavity.position.set(0, 5.06, 0.65);
+    headGroup.add(mouthCavity);
+
+    const teethGrit = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.06), teethMat);
+    teethGrit.position.set(0, 5.06, 0.66);
+    headGroup.add(teethGrit);
+
+    // Wild Multi-Directional Spiky Burnt-Orange Hair (Exact Ichigo/Kunigami Silhouette!)
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 14), hairOrangeMat);
+    hairCrown.scale.set(1.06, 0.94, 1.08);
+    hairCrown.position.set(0, 5.88, -0.05);
+    headGroup.add(hairCrown);
+
+    const spikeGeo = new THREE.ConeGeometry(0.16, 0.56, 5);
+    [
+      [-0.48, 6.26, -0.14, -0.18, 0.42],
+      [-0.22, 6.44, -0.06, -0.10, 0.18],
+      [0.02, 6.52, -0.04, -0.06, -0.02],
+      [0.28, 6.44, -0.06, -0.10, -0.20],
+      [0.50, 6.24, -0.14, -0.18, -0.44],
+      [-0.64, 5.92, -0.24, -0.22, 0.85],
+      [0.64, 5.92, -0.24, -0.22, -0.85],
+      [-0.44, 5.74, 0.46, 2.68, -0.22],
+      [-0.14, 5.78, 0.56, 2.74, -0.08],
+      [0.14, 5.78, 0.56, 2.74, 0.08],
+      [0.44, 5.74, 0.46, 2.68, 0.22],
+      [0, 6.12, -0.58, -0.85, 0]
+    ].forEach(([sx, sy, sz, rx, rz]) => {
+      const sp = new THREE.Mesh(spikeGeo, hairOrangeMat);
+      sp.position.set(sx, sy, sz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+    group.add(headGroup);
+
+    // 5. Broad Short-Sleeve Muscular Arms, Thick Bare Forearms & Full Black Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.22, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.30, 0.68, 10), shirtCharcoalMat);
+    leftUpperSleeve.position.set(0, -0.28, 0.06);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftPatch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.32, 0.28), padCharcoalMat);
+    leftPatch.position.set(-0.29, -0.24, 0.06);
+    leftArmGroup.add(leftPatch);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 1.04, 10), skinMat);
+    leftForearmSkin.position.set(0.20, -0.78, 0.54);
+    leftForearmSkin.rotation.set(Math.PI / 2.5, 0, -0.35);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftGlove = this.createHumanHandMesh(bootBlackMat, true);
+    leftGlove.position.set(0.42, -0.72, 1.02);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.22, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.30, 0.68, 10), shirtCharcoalMat);
+    rightUpperSleeve.position.set(0, -0.28, 0.06);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightPatch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.32, 0.28), padCharcoalMat);
+    rightPatch.position.set(0.29, -0.24, 0.06);
+    rightArmGroup.add(rightPatch);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 1.04, 10), skinMat);
+    rightForearmSkin.position.set(-0.1, -0.68, 0.60);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.14);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightGlove = this.createHumanHandMesh(bootBlackMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.15);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Muscular Charcoal Cargo Pants, Right Drop-Leg Holster, Knee Pads & Black Combat Boots
+    const buildKunigamiLeg = (side, hasHolster) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.58, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.38, 1.15, 12), pantsDarkMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      if (hasHolster) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.62, 0.38), vestDarkMat);
+        holster.position.set(0.45, -0.55, 0.06);
+        legGroup.add(holster);
+
+        [-0.36, -0.70].forEach(sy => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.048, 6, 16), padCharcoalMat);
+          strap.rotation.x = Math.PI / 2;
+          strap.position.y = sy;
+          legGroup.add(strap);
+        });
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.48, 0.25), padCharcoalMat);
+      kneePad.position.set(0, 0.02, 0.34);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.62, 12), pantsDarkMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.29, 0.68, 12), bootBlackMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.25, 0.94), bootBlackMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildKunigamiLeg(-1, false);
+    const rightLeg = buildKunigamiLeg(1, true);
+
+    // 7. Blazing Translucent Orange-Amber Wildcard Flames Rising From Steel Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    for (let f = 0; f < 12; f++) {
+      const side = (f < 6) ? -1 : 1;
+      const idx = f % 6;
+      const ang = (side > 0 ? -0.35 : Math.PI + 0.35) - side * (idx * 0.26);
+      const rad = 1.72 + (idx % 2) * 0.28;
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.38 + (idx % 2) * 0.10, 1.90 + (idx % 3) * 0.50, 6),
+        (f % 2 === 0) ? flameOrangeMat : flameGoldMat
+      );
+      flame.position.set(Math.cos(ang) * rad, 0.92 + (idx % 3) * 0.32, Math.sin(ang) * rad - 0.30);
+      flame.rotation.z = Math.cos(ang) * -0.42;
+      flame.rotation.x = Math.sin(ang) * 0.35;
+      group.add(flame);
+      wildcardFlamesList.push(flame);
+    }
+
+    for (let t = -1; t <= 1; t += 2) {
+      const flameArc = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.14, 6, 18, Math.PI * 0.72), flameOrangeMat);
+      flameArc.rotation.y = t * 0.85;
+      flameArc.rotation.x = Math.PI / 2.6;
+      flameArc.position.set(t * 0.45, 0.75, -0.35);
+      group.add(flameArc);
+      tendrilsList.push(flameArc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'kunigami_wildcard',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.22,
+      baseArmY: 4.48,
+      baseLegX: 0.58,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -9258,6 +9599,9 @@ class Game3DEngine {
     }
     if (skinId === 'reo_mikage') {
       return this.createTacticalReoMesh(skin);
+    }
+    if (skinId === 'kunigami_wildcard') {
+      return this.createTacticalKunigamiMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);
