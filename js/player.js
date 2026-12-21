@@ -3751,51 +3751,65 @@ class Player {
       return;
     }
 
-    // Special Blue Lock Anime Striker Chassis (Oliver Aiku #2)
+    // Special Blue Lock Tactical Viper Chassis (Oliver Aiku)
     if (this.skinId === 'aiku_oliver') {
-      // 1. Japan U-20 Forest Green Torso
+      // 1. Dark Navy-Charcoal Tactical Shirt + Matte Charcoal Plate Carrier Vest
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#064e3b';
+      ctx.fillStyle = '#1d2534';
       ctx.fill();
       ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.6;
       ctx.shadowColor = '#10b981';
       ctx.shadowBlur = 15;
       ctx.stroke();
 
-      // #2 Gold Number
-      ctx.fillStyle = '#eab308';
-      ctx.font = 'bold 9px Outfit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('2', -r * 0.15, 3);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#23262d';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#191b20';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
 
-      // Weapon
+      // Weapon + Full Black Gloves
       const gunX = r * 0.2 - recoil;
       this.drawEquippedWeapon2D(ctx, gunX, recoil, '#10b981');
 
-      // Hands
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#121418';
       ctx.beginPath();
-      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
-      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 4, -4, 3.2, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Dark Tousled Hair with Goatee
+      // Blonde Nape Tips + Jet-Black Tousled Hair + Headset
+      [-1, 1].forEach(side => {
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(-r * 0.22, side * 6.5, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = '#06281e';
+      ctx.fillStyle = '#181a1f';
       ctx.fill();
       ctx.strokeStyle = '#10b981';
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Heterochromia Snake Eyes (Left Glowing Snake Emerald, Right Sharp Brown)
+      // Heterochromia Snake Eyes (Emerald Green & Violet)
       ctx.beginPath();
-      ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
-      ctx.fillStyle = '#10b981'; // Glowing Emerald Snake Eye
-      ctx.shadowColor = '#34d399';
-      ctx.shadowBlur = 16;
+      ctx.arc(r * 0.26, -3.2, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#22c55e';
+      ctx.shadowColor = '#16a34a';
+      ctx.shadowBlur = 12;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(r * 0.26, 3.2, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#a855f7';
+      ctx.shadowColor = '#7e22ce';
+      ctx.shadowBlur = 12;
       ctx.fill();
       return;
     }
