@@ -8497,6 +8497,388 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Exact 1:1 Tactical Emperor Michael Kaiser Model matching the uploaded statue photo:
+   * - Matte Dark Navy-Black tactical suit with Metallic Royal Gold shoulder/collar/seam piping
+   * - Navy-Slate Plate Carrier Vest with tactical comms radio & 4 chest mag pouches holding brass/gold magazines
+   * - Gold-buckled utility belt, right drop-leg pistol holster, left drop-leg pouch, gold-trimmed dark knee pads & combat boots
+   * - Smirking pale face with icy blue eyes, visible Blue Rose neck tattoo, Blonde-to-Blue hair with rear blue ribbons & headset
+   * - Intertwined Golden & Ice-Blue thorny briar vines + crystalline roses around boots on 'BLUE LOCK / MICHAEL KAISER' gold-rimmed base
+   */
+  createTacticalKaiserMesh(skin) {
+    const group = new THREE.Group();
+
+    const suitDarkMat = new THREE.MeshStandardMaterial({ color: 0x171a23, roughness: 0.66, metalness: 0.18 });
+    const vestNavyMat = new THREE.MeshStandardMaterial({ color: 0x22293b, roughness: 0.58, metalness: 0.25 });
+    const vestDarkMat = new THREE.MeshStandardMaterial({ color: 0x181d29, roughness: 0.52, metalness: 0.30 });
+    const goldMetalMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.30, metalness: 0.82 });
+    const padDarkMat = new THREE.MeshStandardMaterial({ color: 0x1b1e26, roughness: 0.48, metalness: 0.35 });
+    const bootBlackMat = new THREE.MeshStandardMaterial({ color: 0x121418, roughness: 0.62, metalness: 0.22 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2d2, roughness: 0.50, metalness: 0.02 });
+    const hairBlondeMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.36, metalness: 0.12 });
+    const hairBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.28, roughness: 0.32, metalness: 0.14 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 });
+    const eyeBlueMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x2563eb, emissiveIntensity: 0.78, roughness: 0.2 });
+    const briarGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.72,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.70
+    });
+    const briarBlueMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.80,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.74
+    });
+
+    // 1. Gold-Rimmed Turntable Base + 'BLUE LOCK / MICHAEL KAISER' Plaque
+    group.add(this.createBlueLockStatueBase('BLUE LOCK', 'MICHAEL KAISER', false));
+    const goldRim = new THREE.Mesh(new THREE.TorusGeometry(2.30, 0.09, 8, 28), goldMetalMat);
+    goldRim.rotation.x = Math.PI / 2;
+    goldRim.position.y = 0.24;
+    group.add(goldRim);
+    this.kaiserBaseReady = true;
+
+    // 2. Dark Navy-Black Cargo Pelvis, Gold-Buckled Belt & Waist Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.80, 0.88, 0.88, 12), suitDarkMat);
+    pelvisMesh.scale.set(1.06, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.24, 14), vestNavyMat);
+    dutyBelt.scale.set(1.06, 1.0, 0.86);
+    dutyBelt.position.y = 2.86;
+    pelvisGroup.add(dutyBelt);
+
+    const goldBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.22, 0.13), goldMetalMat);
+    goldBuckle.position.set(0, 2.86, 0.76);
+    pelvisGroup.add(goldBuckle);
+
+    [-0.95, 0.95].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.36), vestNavyMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Navy-Black Combat Shirt with Gold Piping + Navy Plate Carrier + 4 Brass-Mag Pouches + Radio
+    const torsoGroup = new THREE.Group();
+    const shirtMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.76, 1.88, 14), suitDarkMat);
+    shirtMesh.scale.set(1.12, 1.0, 0.78);
+    shirtMesh.position.y = 3.92;
+    torsoGroup.add(shirtMesh);
+
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 6, 16), goldMetalMat);
+    collarRing.rotation.x = Math.PI / 2;
+    collarRing.position.y = 4.76;
+    torsoGroup.add(collarRing);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.44, 1.24), vestNavyMat);
+    vestBody.position.set(0, 3.94, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.40, 1.28), vestDarkMat);
+    chestVelcro.position.set(0, 4.30, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.50, 0.50].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 1.02), vestNavyMat);
+      strap.position.set(sx, 4.72, 0);
+      torsoGroup.add(strap);
+
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 1.04), goldMetalMat);
+      trim.position.set(sx + (sx > 0 ? 0.14 : -0.14), 4.72, 0);
+      torsoGroup.add(trim);
+    });
+
+    // Tactical Radio + Antenna on Left Shoulder
+    const radioBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.14), vestDarkMat);
+    radioBox.position.set(0.54, 4.36, 0.62);
+    torsoGroup.add(radioBox);
+    const radioAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.48, 6), bootBlackMat);
+    radioAnt.position.set(0.54, 4.74, 0.62);
+    torsoGroup.add(radioAnt);
+
+    // 4 Chest Magazine Pouches with Metallic Brass-Gold Magazines Protruding
+    [-0.45, -0.15, 0.15, 0.45].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.46, 0.24), vestNavyMat);
+      pouch.position.set(mx, 3.48, 0.68);
+      torsoGroup.add(pouch);
+
+      const brassMag = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.14), goldMetalMat);
+      brassMag.position.set(mx, 3.80, 0.68);
+      torsoGroup.add(brassMag);
+    });
+    group.add(torsoGroup);
+
+    // 4. Kaiser Head: Smirking Pale Face, Blue Rose Neck Tattoo, Blonde-to-Blue Hair, Blue Ribbons & Headset
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.27, 0.56, 12), skinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    // Signature Blue Rose Neck Tattoo (on Left Side of Neck!)
+    const neckTattoo = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.04, 8), hairBlueMat);
+    neckTattoo.rotation.z = Math.PI / 2;
+    neckTattoo.position.set(0.22, 4.88, 0.14);
+    headGroup.add(neckTattoo);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.67, 18, 18), skinMat);
+    cranium.scale.set(0.95, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.19, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    // Confident Emperor Eyes + Brows + Smirk
+    [-0.24, 0.24].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.15, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.42, 0.64);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.06), eyeBlueMat);
+      iris.position.set(eyeX, 5.42, 0.66);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.07), hairBlondeMat);
+      brow.position.set(eyeX, 5.54, 0.66);
+      brow.rotation.z = eyeX < 0 ? -0.12 : 0.12;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 5), skinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    const smirk = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.04), padDarkMat);
+    smirk.position.set(0.02, 5.08, 0.64);
+    smirk.rotation.z = 0.10;
+    headGroup.add(smirk);
+
+    // Gold-Blonde Crown + Blue Gradient Cheek Bangs + Two Flowing Royal-Blue Back Strands
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.73, 16, 14), hairBlondeMat);
+    hairCrown.scale.set(1.04, 0.90, 1.05);
+    hairCrown.position.set(0, 5.86, -0.05);
+    headGroup.add(hairCrown);
+
+    const strandGeo = new THREE.ConeGeometry(0.14, 0.68, 5);
+    [
+      [-0.44, 5.66, 0.44, 2.86, -0.20, hairBlondeMat],
+      [-0.20, 5.72, 0.54, 2.84, -0.10, hairBlondeMat],
+      [0.20, 5.72, 0.54, 2.84, 0.10, hairBlondeMat],
+      [0.44, 5.66, 0.44, 2.86, 0.20, hairBlondeMat],
+      [-0.56, 5.24, 0.34, 2.98, -0.16, hairBlueMat],
+      [0.56, 5.24, 0.34, 2.98, 0.16, hairBlueMat]
+    ].forEach(([bx, by, bz, rx, rz, mat]) => {
+      const sp = new THREE.Mesh(strandGeo, mat);
+      sp.position.set(bx, by, bz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+
+    // Two Iconic Long Cobalt-Blue Rat-Tail Strands Streaming Behind Neck
+    [-0.18, 0.22].forEach((tx, idx) => {
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.35, 5), hairBlueMat);
+      tail.position.set(tx, 5.32, -0.96 - idx * 0.12);
+      tail.rotation.set(-1.35, 0, idx === 0 ? -0.28 : 0.32);
+      headGroup.add(tail);
+    });
+
+    // Over-Ear Tactical Headset with Olive-Black Ear Cups & Boom Mic
+    const headsetArch = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.058, 6, 18, Math.PI), padDarkMat);
+    headsetArch.position.set(0, 5.78, -0.04);
+    headsetArch.rotation.x = 0.08;
+    headGroup.add(headsetArch);
+
+    [-0.74, 0.74].forEach(hx => {
+      const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 12), padDarkMat);
+      earCup.rotation.z = Math.PI / 2;
+      earCup.position.set(hx, 5.38, -0.04);
+      headGroup.add(earCup);
+    });
+
+    const boomMic = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.54, 6), bootBlackMat);
+    boomMic.position.set(-0.54, 5.14, 0.34);
+    boomMic.rotation.set(1.12, 0, -0.52);
+    headGroup.add(boomMic);
+    group.add(headGroup);
+
+    // 5. Rolled-Sleeve Navy-Black Arms with Gold Shoulder Piping, Exposed Forearms & Black Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.14, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.72, 10), suitDarkMat);
+    leftUpperSleeve.position.set(0, -0.32, 0.08);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftGoldStripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, 0.12), goldMetalMat);
+    leftGoldStripe.position.set(-0.26, -0.32, 0.08);
+    leftArmGroup.add(leftGoldStripe);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 1.0, 10), skinMat);
+    leftForearmSkin.position.set(0.20, -0.78, 0.54);
+    leftForearmSkin.rotation.set(Math.PI / 2.5, 0, -0.35);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftGlove = this.createHumanHandMesh(padDarkMat, true);
+    leftGlove.position.set(0.42, -0.72, 1.02);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.14, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.26, 0.72, 10), suitDarkMat);
+    rightUpperSleeve.position.set(0, -0.32, 0.08);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightGoldStripe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, 0.12), goldMetalMat);
+    rightGoldStripe.position.set(0.26, -0.32, 0.08);
+    rightArmGroup.add(rightGoldStripe);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 1.0, 10), skinMat);
+    rightForearmSkin.position.set(-0.1, -0.68, 0.60);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.14);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightGlove = this.createHumanHandMesh(padDarkMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.15);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Dark Navy Cargo Pants, Gold-Buckled Holster/Pouch Straps, Knee Pads & Black Combat Boots
+    const buildKaiserLeg = (side, isRight) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.54, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.34, 1.15, 12), suitDarkMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      [-0.36, -0.68].forEach(sy => {
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 6, 16), vestNavyMat);
+        strap.rotation.x = Math.PI / 2;
+        strap.position.y = sy;
+        legGroup.add(strap);
+
+        const gClasp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.10), goldMetalMat);
+        gClasp.position.set(side * 0.18, sy, 0.36);
+        legGroup.add(gClasp);
+      });
+
+      const holsterOrPouch = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.58, 0.36), isRight ? vestNavyMat : padDarkMat);
+      holsterOrPouch.position.set(side * 0.42, -0.55, 0.06);
+      legGroup.add(holsterOrPouch);
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.24), padDarkMat);
+      kneePad.position.set(0, 0.02, 0.32);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.26, 0.62, 12), suitDarkMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.68, 12), bootBlackMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, 0.90), bootBlackMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildKaiserLeg(-1, false);
+    const rightLeg = buildKaiserLeg(1, true);
+
+    // 7. Intertwined Golden & Ice-Blue Thorny Briar Vines + Crystalline Blue/Gold Roses Around Base!
+    const wildcardFlamesList = [];
+    const tendrilsList = [];
+    const thornGeo = new THREE.ConeGeometry(0.18, 1.35, 5);
+    for (let v = 0; v < 10; v++) {
+      const ang = (v / 10) * Math.PI * 2;
+      const rad = 1.75 + (v % 2) * 0.25;
+      const thorn = new THREE.Mesh(thornGeo, (v % 2 === 0) ? briarGoldMat : briarBlueMat);
+      thorn.position.set(Math.cos(ang) * rad, 0.90 + (v % 3) * 0.35, Math.sin(ang) * rad);
+      thorn.rotation.z = Math.cos(ang) * -0.55;
+      thorn.rotation.x = Math.sin(ang) * 0.45;
+      group.add(thorn);
+      wildcardFlamesList.push(thorn);
+    }
+
+    const goldVine = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.10, 6, 22, Math.PI * 1.1), briarGoldMat);
+    goldVine.rotation.x = Math.PI / 2.6;
+    goldVine.rotation.y = 0.7;
+    goldVine.position.set(-0.35, 0.92, -0.25);
+    group.add(goldVine);
+    tendrilsList.push(goldVine);
+
+    const blueVine = new THREE.Mesh(new THREE.TorusGeometry(1.98, 0.10, 6, 22, Math.PI * 1.1), briarBlueMat);
+    blueVine.rotation.x = Math.PI / 2.5;
+    blueVine.rotation.y = -0.8;
+    blueVine.position.set(0.35, 0.86, -0.35);
+    group.add(blueVine);
+    tendrilsList.push(blueVine);
+
+    const blueRose = this.create3DBlueRoseMesh(0x38bdf8);
+    blueRose.position.set(1.72, 1.55, -0.35);
+    group.add(blueRose);
+
+    const goldRose = this.create3DBlueRoseMesh(0xfacc15);
+    goldRose.position.set(-1.72, 1.62, -0.25);
+    group.add(goldRose);
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'kaiser_michael',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      blueRoses: [blueRose, goldRose],
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.14,
+      baseArmY: 4.48,
+      baseLegX: 0.54,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -8522,6 +8904,9 @@ class Game3DEngine {
     }
     if (skinId === 'sae_itoshi') {
       return this.createTacticalSaeMesh(skin);
+    }
+    if (skinId === 'kaiser_michael') {
+      return this.createTacticalKaiserMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);

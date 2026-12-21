@@ -3577,59 +3577,73 @@ class Player {
       return;
     }
 
-    // Special Blue Lock Anime Striker Chassis (Michael Kaiser #10)
+    // Special Blue Lock Tactical Emperor Chassis (Michael Kaiser)
     if (this.skinId === 'kaiser_michael') {
-      // 1. Bastard München Crimson & Charcoal Torso
+      // 1. Matte Navy-Black Jacket + Royal Gold Piping & Navy Plate Carrier Vest
       ctx.beginPath();
       ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#dc2626';
+      ctx.fillStyle = '#171a23';
       ctx.fill();
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#3b82f6';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = '#38bdf8';
       ctx.shadowBlur = 15;
       ctx.stroke();
 
-      // #10 White Number
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9px Outfit, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('10', -r * 0.15, 3);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#22293b';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
 
-      // Weapon
+      // Gold Brass Chest Mags Accent
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(r * 0.12, -r * 0.30, 3, r * 0.60);
+
+      // Weapon & Full Black Gloves
       const gunX = r * 0.2 - recoil;
-      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#3b82f6');
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#38bdf8');
 
-      // Hands
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#1b1e26';
       ctx.beginPath();
-      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
-      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 4, -4, 3.2, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Blonde Hair with Iconic Blue Strands & Neck Blue Rose
+      // Rear Cobalt-Blue Rat-Tail Ribbons & Headset
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, -3);
+      ctx.lineTo(-r * 1.10, -2);
+      ctx.lineTo(-r * 0.35, 3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#1b1e26';
+      ctx.fillRect(-3, -r * 0.64, 6, r * 1.28);
+
+      // Blonde Crown + Blue Side Tips + Cyan Emperor Eyes
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = '#fef08a'; // Blonde crown
+      ctx.fillStyle = '#fde047';
       ctx.fill();
-      ctx.strokeStyle = '#3b82f6';
+      ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.0;
       ctx.stroke();
 
-      // Blue Tips on Side Spikes
       [-1, 1].forEach(side => {
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#0284c7';
         ctx.beginPath();
-        ctx.arc(-r * 0.35, side * 6, 3, 0, Math.PI * 2);
+        ctx.arc(-r * 0.25, side * 7, 3, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Arrogant Glowing Cyan/Blue Eyes
       ctx.beginPath();
       ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
       ctx.fillStyle = '#38bdf8';
-      ctx.shadowColor = '#3b82f6';
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = '#2563eb';
+      ctx.shadowBlur = 15;
       ctx.fill();
       return;
     }
