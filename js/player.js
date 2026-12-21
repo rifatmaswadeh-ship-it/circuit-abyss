@@ -3379,6 +3379,55 @@ class Player {
       return;
     }
 
+    // Special Blue Lock Tactical Spec-Ops Chassis (Rin Itoshi)
+    if (this.skinId === 'rin_itoshi') {
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.1, 0, r * 0.82, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#203338';
+      ctx.fill();
+      ctx.strokeStyle = '#14b8a6';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#14b8a6';
+      ctx.shadowBlur = 14;
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#1e2e33';
+      ctx.fillRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+      ctx.strokeStyle = '#263b42';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(-r * 0.54, -r * 0.48, r * 0.82, r * 0.96);
+
+      const gunX = r * 0.2 - recoil;
+      this.drawEquippedWeapon2D(ctx, gunX, recoil, '#14b8a6');
+
+      ctx.fillStyle = '#121619';
+      ctx.beginPath();
+      ctx.arc(gunX + 4, -4, 3, 0, Math.PI * 2);
+      ctx.arc(gunX + 11, 4, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Full Over-Ear Tactical Headset + Dark-Teal Hair + Swept Bangs
+      ctx.fillStyle = '#263b42';
+      ctx.fillRect(-3, -r * 0.65, 6, r * 1.3);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.fillStyle = '#183739';
+      ctx.fill();
+      ctx.strokeStyle = '#14b8a6';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(r * 0.28, 0, 4, 5.5, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.fillStyle = '#14b8a6';
+      ctx.shadowColor = '#2dd4bf';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      return;
+    }
+
     // Special Blue Lock Anime Striker Chassis (Itoshi Sae)
     if (this.skinId === 'sae_itoshi') {
       // 1. Sae Torso (Crisp White/Gold/Crimson World 11 #10 Jersey)

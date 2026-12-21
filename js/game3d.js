@@ -6262,6 +6262,428 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Shared Circular Steel Turntable Base & Bolted Nameplate Plaque for Blue Lock Tactical Statues
+   */
+  createBlueLockStatueBase(topLabel, nameLabel, barGridMode = false) {
+    const gc = document.createElement('canvas');
+    gc.width = 256;
+    gc.height = 256;
+    const gx = gc.getContext('2d');
+    gx.fillStyle = '#171b22';
+    gx.fillRect(0, 0, 256, 256);
+    gx.strokeStyle = '#38414e';
+    gx.lineWidth = barGridMode ? 4 : 2;
+    if (barGridMode) {
+      for (let x = 0; x <= 256; x += 20) { gx.beginPath(); gx.moveTo(x, 0); gx.lineTo(x, 256); gx.stroke(); }
+      for (let y = 0; y <= 256; y += 32) { gx.beginPath(); gx.moveTo(0, y); gx.lineTo(256, y); gx.stroke(); }
+    } else {
+      for (let d = -256; d < 512; d += 16) {
+        gx.beginPath(); gx.moveTo(d, 0); gx.lineTo(d + 256, 256); gx.stroke();
+        gx.beginPath(); gx.moveTo(d + 256, 0); gx.lineTo(d, 256); gx.stroke();
+      }
+    }
+    const grateTex = new THREE.CanvasTexture(gc);
+    grateTex.wrapS = THREE.RepeatWrapping;
+    grateTex.wrapT = THREE.RepeatWrapping;
+    grateTex.repeat.set(3, 3);
+
+    const pc = document.createElement('canvas');
+    pc.width = 512;
+    pc.height = 192;
+    const px = pc.getContext('2d');
+    px.fillStyle = '#252930';
+    px.fillRect(0, 0, 512, 192);
+    px.strokeStyle = '#94a3b8';
+    px.lineWidth = 10;
+    px.strokeRect(8, 8, 496, 176);
+    px.fillStyle = '#d1d5db';
+    [26, 486].forEach(rx => [26, 166].forEach(ry => {
+      px.beginPath(); px.arc(rx, ry, 7, 0, Math.PI * 2); px.fill();
+    }));
+    px.fillStyle = '#e5e7eb';
+    px.textAlign = 'center';
+    px.font = '800 36px Outfit, sans-serif';
+    px.fillText(topLabel, 256, 70);
+    px.fillStyle = '#ffffff';
+    px.font = '900 50px Outfit, sans-serif';
+    px.fillText(nameLabel, 256, 138);
+    const plaqueTex = new THREE.CanvasTexture(pc);
+
+    const steelBaseMat = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.45, metalness: 0.72 });
+    const grateMat = new THREE.MeshStandardMaterial({ map: grateTex, roughness: 0.4, metalness: 0.78 });
+    const plaqueMat = new THREE.MeshBasicMaterial({ map: plaqueTex });
+
+    const baseGroup = new THREE.Group();
+    const baseDeck = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.35, 0.26, 24), grateMat);
+    baseDeck.position.y = 0.13;
+    baseGroup.add(baseDeck);
+
+    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(2.26, 0.16, 8, 28), steelBaseMat);
+    outerRim.rotation.x = Math.PI / 2;
+    outerRim.position.y = 0.14;
+    baseGroup.add(outerRim);
+
+    const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.42, 0.16), steelBaseMat);
+    plaqueFrame.position.set(0, 0.22, 2.28);
+    plaqueFrame.rotation.x = -0.25;
+    baseGroup.add(plaqueFrame);
+
+    const plaqueFace = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 0.36), plaqueMat);
+    plaqueFace.position.set(0, 0.22, 2.37);
+    plaqueFace.rotation.x = -0.25;
+    baseGroup.add(plaqueFace);
+    return baseGroup;
+  }
+
+  /**
+   * Exact 1:1 Tactical Spec-Ops Rin Itoshi Model matching the uploaded statue photo:
+   * - Dark Teal-Slate Digital Camo rolled-sleeve tactical shirt & cargo trousers
+   * - Dark Teal-Charcoal Ballistic Plate Carrier + tall mag pouches + right thigh drop-leg holster + twin straps
+   * - Fingerless tactical gloves, teal-slate armored knee pads & matte dark tactical combat boots
+   * - Full Over-Ear Tactical Comms Headset, swept asymmetrical dark-teal bangs & intense teal-emerald eyes
+   * - Glossy dark-teal translucent destroyer spikes rising from 'BLUE LOCK / RIN ITOSHI' steel grate base
+   */
+  createTacticalRinMesh(skin) {
+    const group = new THREE.Group();
+
+    if (!this.rinCamoTex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#203338';
+      cx.fillRect(0, 0, 256, 256);
+      const camoCols = ['#121f23', '#2a4248', '#39555c', '#0e171a'];
+      for (let i = 0; i < 200; i++) {
+        cx.fillStyle = camoCols[i % camoCols.length];
+        cx.fillRect((i * 67) % 256, (i * 131) % 256, 12 + (i % 4) * 6, 8 + (i % 3) * 5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      this.rinCamoTex = tex;
+    }
+
+    const camoTealMat = new THREE.MeshStandardMaterial({ map: this.rinCamoTex, roughness: 0.70, metalness: 0.12 });
+    const vestTealMat = new THREE.MeshStandardMaterial({ color: 0x1e2e33, roughness: 0.62, metalness: 0.28 });
+    const padTealMat = new THREE.MeshStandardMaterial({ color: 0x263b42, roughness: 0.45, metalness: 0.38 });
+    const trimBlackMat = new THREE.MeshStandardMaterial({ color: 0x121619, roughness: 0.55, metalness: 0.35 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x1a2428, roughness: 0.62, metalness: 0.22 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfbe0ce, roughness: 0.52, metalness: 0.02 });
+    const hairTealMat = new THREE.MeshStandardMaterial({ color: 0x183739, roughness: 0.36, metalness: 0.14 });
+    const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+    const eyeTealMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488, emissiveIntensity: 0.75, roughness: 0.2 });
+    const auraSpikeMat = new THREE.MeshStandardMaterial({
+      color: 0x154d54,
+      emissive: 0x0f766e,
+      emissiveIntensity: 0.65,
+      roughness: 0.14,
+      metalness: 0.48,
+      transparent: true,
+      opacity: 0.78
+    });
+
+    // 1. Circular Steel Grate Base + 'BLUE LOCK / RIN ITOSHI' Plaque
+    group.add(this.createBlueLockStatueBase('BLUE LOCK', 'RIN ITOSHI', false));
+    this.rinBaseReady = true;
+
+    // 2. Teal-Camo Pelvis, Utility Belt & Side Pouches
+    const pelvisGroup = new THREE.Group();
+    const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.88, 0.88, 12), camoTealMat);
+    pelvisMesh.scale.set(1.08, 1.0, 0.84);
+    pelvisMesh.position.y = 2.52;
+    pelvisGroup.add(pelvisMesh);
+
+    const dutyBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.24, 14), vestTealMat);
+    dutyBelt.scale.set(1.08, 1.0, 0.86);
+    dutyBelt.position.y = 2.86;
+    pelvisGroup.add(dutyBelt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.12), trimBlackMat);
+    buckle.position.set(0, 2.86, 0.76);
+    pelvisGroup.add(buckle);
+
+    [-0.96, 0.96].forEach(px => {
+      const sideP = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.36), vestTealMat);
+      sideP.position.set(px, 2.75, 0.08);
+      pelvisGroup.add(sideP);
+    });
+    group.add(pelvisGroup);
+
+    // 3. Rolled-Sleeve Teal-Camo Shirt & Dark Teal-Charcoal Plate Carrier Vest (+ Tall Mag Pouches)
+    const torsoGroup = new THREE.Group();
+    const shirtTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.76, 1.85, 14), camoTealMat);
+    shirtTorso.scale.set(1.14, 1.0, 0.78);
+    shirtTorso.position.y = 3.92;
+    torsoGroup.add(shirtTorso);
+
+    const vestBody = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.48, 1.24), vestTealMat);
+    vestBody.position.set(0, 3.96, 0);
+    torsoGroup.add(vestBody);
+
+    const chestVelcro = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.42, 1.28), trimBlackMat);
+    chestVelcro.position.set(0, 4.35, 0);
+    torsoGroup.add(chestVelcro);
+
+    [-0.52, 0.52].forEach(sx => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 1.02), vestTealMat);
+      strap.position.set(sx, 4.74, 0);
+      torsoGroup.add(strap);
+    });
+
+    // 3 Front Tall Magazine Pouches + Side Utility Pouch
+    [-0.42, -0.06, 0.30].forEach(mx => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.56, 0.24), padTealMat);
+      pouch.position.set(mx, 3.55, 0.70);
+      torsoGroup.add(pouch);
+
+      const magTop = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.22, 0.16), trimBlackMat);
+      magTop.position.set(mx, 3.88, 0.70);
+      torsoGroup.add(magTop);
+    });
+    const sideRadioPouch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.46, 0.30), padTealMat);
+    sideRadioPouch.position.set(-0.62, 3.55, 0.60);
+    torsoGroup.add(sideRadioPouch);
+    group.add(torsoGroup);
+
+    // 4. Rin Head: Over-Ear Tactical Headset, Dark-Teal Swept Asymmetrical Fringe & Intense Teal Eyes
+    const headGroup = new THREE.Group();
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.55, 12), skinMat);
+    neck.position.set(0, 4.92, 0.02);
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 18), skinMat);
+    cranium.scale.set(0.96, 1.1, 1.02);
+    cranium.position.set(0, 5.45, 0);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.20, 0.44, 8), skinMat);
+    jaw.position.set(0, 5.02, 0.20);
+    jaw.rotation.x = 0.24;
+    headGroup.add(jaw);
+
+    // Cool Sharp Teal-Emerald Anime Eyes
+    [-0.25, 0.25].forEach(eyeX => {
+      const sclera = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.15, 0.05), scleraMat);
+      sclera.position.set(eyeX, 5.42, 0.65);
+      sclera.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(sclera);
+
+      const iris = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.06), eyeTealMat);
+      iris.position.set(eyeX, 5.42, 0.67);
+      iris.rotation.y = eyeX < 0 ? 0.14 : -0.14;
+      headGroup.add(iris);
+
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.07), hairTealMat);
+      brow.position.set(eyeX, 5.53, 0.67);
+      brow.rotation.z = eyeX < 0 ? -0.16 : 0.16;
+      headGroup.add(brow);
+    });
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 5), skinMat);
+    nose.position.set(0, 5.26, 0.72);
+    nose.rotation.x = Math.PI / 2;
+    headGroup.add(nose);
+
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.04, 0.04), trimBlackMat);
+    mouth.position.set(0, 5.08, 0.64);
+    headGroup.add(mouth);
+
+    // Sleek Dark-Teal Anime Hair + Asymmetrical Swept Bangs Over Forehead
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 14), hairTealMat);
+    hairCrown.scale.set(1.03, 0.92, 1.06);
+    hairCrown.position.set(0, 5.84, -0.05);
+    headGroup.add(hairCrown);
+
+    const bangGeo = new THREE.ConeGeometry(0.15, 0.76, 5);
+    [
+      [-0.44, 5.66, 0.50, 2.75, -0.20],
+      [-0.20, 5.62, 0.56, 2.86, -0.12],
+      [0.06, 5.68, 0.58, 2.82, -0.18],
+      [0.28, 5.72, 0.54, 2.76, -0.14],
+      [0.48, 5.68, 0.44, 2.72, 0.18],
+      [-0.64, 5.52, 0.22, 2.92, -0.22],
+      [0.64, 5.52, 0.22, 2.92, 0.22],
+      [0, 5.82, -0.58, -0.45, 0]
+    ].forEach(([bx, by, bz, rx, rz]) => {
+      const sp = new THREE.Mesh(bangGeo, hairTealMat);
+      sp.position.set(bx, by, bz);
+      sp.rotation.set(rx, 0, rz);
+      headGroup.add(sp);
+    });
+
+    // Full Over-Ear Tactical Comms Headset + Headband Over Hair + Boom Mic!
+    const headsetArch = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.065, 6, 18, Math.PI), trimBlackMat);
+    headsetArch.position.set(0, 5.78, -0.04);
+    headsetArch.rotation.x = 0.08;
+    headGroup.add(headsetArch);
+
+    [-0.76, 0.76].forEach(hx => {
+      const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.18, 12), padTealMat);
+      earCup.rotation.z = Math.PI / 2;
+      earCup.position.set(hx, 5.38, -0.04);
+      headGroup.add(earCup);
+
+      const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 6, 12), trimBlackMat);
+      cupRing.rotation.y = Math.PI / 2;
+      cupRing.position.set(hx * 0.93, 5.38, -0.04);
+      headGroup.add(cupRing);
+    });
+
+    const boomMic = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.56, 6), trimBlackMat);
+    boomMic.position.set(-0.56, 5.14, 0.34);
+    boomMic.rotation.set(1.12, 0, -0.52);
+    headGroup.add(boomMic);
+    group.add(headGroup);
+
+    // 5. Rolled-Sleeve Teal-Camo Arms, Exposed Forearms & Fingerless Tactical Gloves
+    const leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-1.18, 4.48, 0);
+
+    const leftUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.72, 10), camoTealMat);
+    leftUpperSleeve.position.set(0, -0.32, 0.08);
+    leftArmGroup.add(leftUpperSleeve);
+
+    const leftPatch = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 0.30), vestTealMat);
+    leftPatch.position.set(-0.28, -0.25, 0.06);
+    leftArmGroup.add(leftPatch);
+
+    const leftForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 1.0, 10), skinMat);
+    leftForearmSkin.position.set(0.22, -0.78, 0.54);
+    leftForearmSkin.rotation.set(Math.PI / 2.5, 0, -0.36);
+    leftArmGroup.add(leftForearmSkin);
+
+    const leftGlove = this.createHumanHandMesh(trimBlackMat, true);
+    leftGlove.position.set(0.45, -0.72, 1.02);
+    leftArmGroup.add(leftGlove);
+    group.add(leftArmGroup);
+
+    const rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(1.18, 4.48, 0);
+
+    const rightUpperSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.72, 10), camoTealMat);
+    rightUpperSleeve.position.set(0, -0.32, 0.08);
+    rightArmGroup.add(rightUpperSleeve);
+
+    const rightForearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 1.0, 10), skinMat);
+    rightForearmSkin.position.set(-0.1, -0.68, 0.60);
+    rightForearmSkin.rotation.set(Math.PI / 2.6, 0, 0.15);
+    rightArmGroup.add(rightForearmSkin);
+
+    const rightGlove = this.createHumanHandMesh(trimBlackMat, false);
+    rightGlove.position.set(-0.12, -0.65, 1.15);
+    rightArmGroup.add(rightGlove);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0, 0, 0);
+    rightArmGroup.add(gunGroup);
+    group.add(rightArmGroup);
+
+    // 6. Teal-Camo Cargo Trousers, Right Drop-Leg Holster, Teal Knee Pads & Matte Combat Boots
+    const buildRinLeg = (side, hasHolster) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(side * 0.56, 2.38, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.36, 1.15, 12), camoTealMat);
+      thigh.position.y = -0.58;
+      legGroup.add(thigh);
+
+      if (hasHolster) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.62, 0.38), trimBlackMat);
+        holster.position.set(0.44, -0.55, 0.06);
+        legGroup.add(holster);
+
+        [-0.38, -0.72].forEach(sy => {
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.045, 6, 16), vestTealMat);
+          strap.rotation.x = Math.PI / 2;
+          strap.position.y = sy;
+          legGroup.add(strap);
+        });
+      } else {
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.44), camoTealMat);
+        pocket.position.set(-0.40, -0.62, 0);
+        legGroup.add(pocket);
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.16, 0);
+
+      const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.24), padTealMat);
+      kneePad.position.set(0, 0.02, 0.34);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.62, 12), camoTealMat);
+      shin.position.y = -0.32;
+      kneeGroup.add(shin);
+
+      const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.28, 0.68, 12), bootMat);
+      bootShaft.position.y = -0.78;
+      kneeGroup.add(bootShaft);
+
+      const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.24, 0.92), bootMat);
+      bootSole.position.set(0, -1.04, 0.16);
+      kneeGroup.add(bootSole);
+
+      legGroup.add(kneeGroup);
+      group.add(legGroup);
+      return { legGroup, kneeGroup };
+    };
+
+    const leftLeg = buildRinLeg(-1, false);
+    const rightLeg = buildRinLeg(1, true);
+
+    // 7. Glossy Dark-Teal Destroyer Talons / Swirling Tendril Spikes Around Base Flanks (matching photo!)
+    const tendrilsList = [];
+    const wildcardFlamesList = [];
+    for (let s = -1; s <= 1; s += 2) {
+      for (let k = 0; k < 5; k++) {
+        const ang = (s > 0 ? 0.35 : Math.PI - 0.35) + s * (k * 0.22);
+        const rad = 1.78 + (k % 2) * 0.24;
+        const talon = new THREE.Mesh(new THREE.ConeGeometry(0.32 - k * 0.02, 1.9 + (k % 3) * 0.45, 5), auraSpikeMat);
+        talon.position.set(Math.cos(ang) * rad, 0.92 + k * 0.18, Math.sin(ang) * rad);
+        talon.rotation.z = s * (-0.38 - k * 0.08);
+        talon.rotation.x = 0.28;
+        group.add(talon);
+        wildcardFlamesList.push(talon);
+      }
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.12, 6, 20, Math.PI * 0.72), auraSpikeMat);
+      arc.rotation.y = s * 0.85;
+      arc.rotation.x = Math.PI / 2.5;
+      arc.position.set(s * 0.42, 0.75, -0.2);
+      group.add(arc);
+      tendrilsList.push(arc);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      skinId: 'rin_itoshi',
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      tendrils: tendrilsList,
+      wildcardFlames: wildcardFlamesList,
+      basePelvisPos: { x: 0, y: 0, z: 0 },
+      baseTorsoPos: { x: 0, y: 0, z: 0 },
+      baseHeadPos: { x: 0, y: 0, z: 0 },
+      baseArmX: 1.18,
+      baseArmY: 4.48,
+      baseLegX: 0.56,
+      baseLegY: 2.38
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
     if (skinId === 'isagi_yoichi') {
@@ -6269,6 +6691,9 @@ class Game3DEngine {
     }
     if (skinId === 'bachira_monster') {
       return this.createTacticalBachiraMesh(skin);
+    }
+    if (skinId === 'rin_itoshi') {
+      return this.createTacticalRinMesh(skin);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);
