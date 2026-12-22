@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="icon" type="image/jpeg" href="images/circuit_abyss_bg.jpg?v=12">
   <meta property="og:image" content="images/circuit_abyss_bg.jpg?v=12">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="theme-cyber-action">
   <!-- Background Glow & Grid -->
@@ -932,6 +932,24 @@
               <strong id="skins-scrap-val">0</strong>
             </div>
             <button class="btn-close-modal" data-close="modal-skins">&times;</button>
+          </div>
+        </div>
+
+        <!-- Live 3D Turntable Statue Showcase & Selected Character Portrait -->
+        <div id="skin-3d-showcase" class="skin-3d-showcase">
+          <div class="skin-3d-canvas-box" title="اسحب لتدوير المجسم 360° / Drag to rotate 3D statue">
+            <canvas id="skin-3d-preview-canvas" width="400" height="250"></canvas>
+            <span class="skin-3d-drag-hint"><i class="fa-solid fa-arrows-rotate"></i> 360° 3D</span>
+          </div>
+          <div class="skin-showcase-info">
+            <div class="skin-showcase-portrait-row">
+              <div id="skin-preview-portrait" class="skin-showcase-portrait"></div>
+              <div>
+                <strong id="skin-preview-name" class="skin-showcase-name">-</strong>
+                <span id="skin-preview-sub" class="skin-showcase-sub">-</span>
+              </div>
+            </div>
+            <p id="skin-preview-power" class="skin-showcase-power"></p>
           </div>
         </div>
 
@@ -2781,9 +2799,9 @@
   <script src="js/weapons.js?v=24"></script>
   <script src="js/enemies.js?v=25"></script>
   <script src="js/player.js?v=36"></script>
-  <script src="js/game3d.js?v=41"></script>
+  <script src="js/game3d.js?v=42"></script>
   <script src="js/game.js?v=29"></script>
   <script src="js/i18n.js?v=25"></script>
-  <script src="js/ui.js?v=27"></script>
+  <script src="js/ui.js?v=28"></script>
 </body>
 </html>

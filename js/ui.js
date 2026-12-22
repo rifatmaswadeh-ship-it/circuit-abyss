@@ -1373,6 +1373,9 @@ class UIManager {
         const modalId = btn.getAttribute('data-close');
         const modal = document.getElementById(modalId);
         if (modal) modal.classList.remove('active');
+        if (modalId === 'modal-skins' && window.game && window.game.engine3d && typeof window.game.engine3d.stopSkinPreview3D === 'function') {
+          window.game.engine3d.stopSkinPreview3D();
+        }
         if (window.audio) audio.playClick();
       });
     });
@@ -2528,10 +2531,67 @@ class UIManager {
       }
       return;
     }
+    let curSkinId = 'commando';
+    if (window.game && window.game.player && window.game.player.skinId) {
+      curSkinId = window.game.player.skinId;
+    } else if (typeof saveManager !== 'undefined' && saveManager.data && saveManager.data.selectedSkin) {
+      curSkinId = saveManager.data.selectedSkin;
+    }
+    if (typeof PLAYER_SKINS !== 'undefined' && PLAYER_SKINS[curSkinId]) {
+      this.currentSkinCategory = PLAYER_SKINS[curSkinId].category || 'free';
+    }
     this.updateSkinsScrapDisplay();
     this.renderSkinsCards();
     this.modalSkins.classList.add('active');
+    this.updateSkins3DShowcase(curSkinId);
     if (window.audio) audio.playClick();
+  }
+
+  updateSkins3DShowcase(skinId) {
+    if (typeof PLAYER_SKINS === 'undefined') return;
+    const skin = PLAYER_SKINS[skinId] || PLAYER_SKINS.commando || Object.values(PLAYER_SKINS)[0];
+    if (!skin) return;
+    const portraitEl = document.getElementById('skin-preview-portrait');
+    const nameEl = document.getElementById('skin-preview-name');
+    const subEl = document.getElementById('skin-preview-sub');
+    const powerEl = document.getElementById('skin-preview-power');
+    const skTxt = this.getSkinTxt(skin);
+
+    if (portraitEl) {
+      portraitEl.style.background = skin.previewBg || '#0f172a';
+      portraitEl.style.borderColor = skin.color || '#00f0ff';
+      portraitEl.innerHTML = skin.avatarImg
+        ? `<img src="${skin.avatarImg}?v=statue2" alt="${skin.nameEn}">`
+        : `<span>${skin.previewIcon || '🤖'}</span>`;
+    }
+    if (nameEl) nameEl.textContent = skTxt.name || skin.nameEn;
+    if (subEl) subEl.textContent = skTxt.tagline || skin.taglineEn || '';
+    if (powerEl) powerEl.textContent = (skin.category === 'ultra' && skTxt.powerDesc) ? skTxt.powerDesc : '';
+
+    const canvasEl = document.getElementById('skin-3d-preview-canvas');
+    if (canvasEl && window.game && window.game.engine3d && typeof window.game.engine3d.startSkinPreview3D === 'function') {
+      const wep = (window.game.weaponManager && typeof window.game.weaponManager.getCurrentWeapon === 'function')
+        ? window.game.weaponManager.getCurrentWeapon() : null;
+      window.game.engine3d.startSkinPreview3D(canvasEl, skin, wep ? wep.id : 'railgun', wep ? wep.color : '#00f0ff');
+      if (!canvasEl._dragBound) {
+        canvasEl._dragBound = true;
+        let lastX = 0;
+        const eng = window.game.engine3d;
+        canvasEl.addEventListener('pointerdown', (e) => {
+          eng._previewDragging = true;
+          lastX = e.clientX;
+          if (canvasEl.setPointerCapture) try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!eng._previewDragging) return;
+          eng._previewYaw = (eng._previewYaw || 0) + (e.clientX - lastX) * 0.014;
+          lastX = e.clientX;
+        });
+        window.addEventListener('pointerup', () => {
+          eng._previewDragging = false;
+        });
+      }
+    }
   }
 
   updateSkinsScrapDisplay() {
@@ -2651,7 +2711,7 @@ class UIManager {
       card.innerHTML = `
         <div class="skin-card-header">
           <div class="skin-avatar-circle" style="background: ${skin.previewBg}; overflow: hidden;">
-            ${skin.avatarImg ? `<img src="${skin.avatarImg}" alt="${skin.nameEn}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : `<span>${skin.previewIcon}</span>`}
+            ${skin.avatarImg ? `<img src="${skin.avatarImg}?v=statue2" alt="${skin.nameEn}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : `<span>${skin.previewIcon}</span>`}
           </div>
           <div class="skin-text-details">
             <strong class="skin-card-title">${skTxt.name}</strong>
@@ -2666,6 +2726,7 @@ class UIManager {
       `;
 
       card.addEventListener('click', (e) => {
+        this.updateSkins3DShowcase(skin.id);
         if (!isUnlocked) {
           if (canAfford) {
             if (typeof saveManager !== 'undefined' && saveManager.unlockSkin(skin.id, skin.cost)) {
@@ -2678,6 +2739,7 @@ class UIManager {
               if (window.audio) audio.playUpgrade();
               particleSystem.createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `✨ ${this.lang === 'ar' ? skin.nameAr : skin.nameEn} UNLOCKED! ✨`, skin.color, 22);
               this.renderSkinsCards();
+              this.updateSkins3DShowcase(skin.id);
               this.updateCareerStatsDisplay();
               if (this.scrapVal) this.scrapVal.innerText = saveManager.data.totalScrap;
             }
@@ -2710,6 +2772,7 @@ class UIManager {
           }
           if (window.audio) audio.playClick();
           this.renderSkinsCards();
+          this.updateSkins3DShowcase(skin.id);
         }
       });
 
@@ -5039,7 +5102,7 @@ class UIManager {
       const favId = (typeof saveManager.getFavoriteCharacter === 'function') ? saveManager.getFavoriteCharacter() : 'commando';
       const sk = PLAYER_SKINS[favId] || PLAYER_SKINS.commando || Object.values(PLAYER_SKINS)[0];
       if (sk && sk.avatarImg) {
-        avatarEl.innerHTML = `<img src="${sk.avatarImg}" alt="">`;
+        avatarEl.innerHTML = `<img src="${sk.avatarImg}?v=statue2" alt="">`;
       } else if (sk) {
         avatarEl.innerHTML = `<span>${sk.previewIcon || '👤'}</span>`;
       }
@@ -5119,7 +5182,7 @@ class UIManager {
         favBox.style.background = sk.previewBg || '#0f172a';
         favBox.style.borderColor = sk.color || '#00f0ff';
         favBox.innerHTML = sk.avatarImg
-          ? `<img src="${sk.avatarImg}" alt="">`
+          ? `<img src="${sk.avatarImg}?v=statue2" alt="">`
           : `<span>${sk.previewIcon || '🤖'}</span>`;
       }
       if (favLabel && sk) {
@@ -5137,7 +5200,7 @@ class UIManager {
           opt.className = 'profile-char-option' + (skin.id === favId ? ' active' : '');
           const sTxt = this.getSkinTxt(skin);
           const thumbHtml = skin.avatarImg
-            ? `<img src="${skin.avatarImg}" alt="">`
+            ? `<img src="${skin.avatarImg}?v=statue2" alt="">`
             : `<span>${skin.previewIcon || '🤖'}</span>`;
           opt.innerHTML = `<div class="profile-char-thumb" style="background:${skin.previewBg || '#0f172a'}">${thumbHtml}</div><span>${sTxt.name || skin.nameEn}</span>`;
           opt.addEventListener('click', () => {

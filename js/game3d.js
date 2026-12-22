@@ -9928,7 +9928,7 @@ class Game3DEngine {
 
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
-    if (skinId === 'isagi_yoichi') {
+    if (skinId === 'isagi_yoichi' || skinId === 'isagi_puzzle') {
       return this.createTacticalIsagiMesh(skin);
     }
     if (skinId === 'bachira_monster') {
@@ -13451,12 +13451,14 @@ class Game3DEngine {
       }
       if (uData.blueRoses && uData.blueRoses.length > 0) {
         uData.blueRoses.forEach(rose => {
-          rose.userData.angle += dt * rose.userData.speed;
-          rose.position.x = Math.cos(rose.userData.angle) * rose.userData.radius;
-          rose.position.z = Math.sin(rose.userData.angle) * rose.userData.radius;
-          rose.position.y = 3.4 + localYOffset + Math.sin(this.walkCycle * 0.5 + rose.userData.angle) * 0.25;
-          rose.rotation.y += dt * 2.5;
-          rose.rotation.x += dt * 1.8;
+          if (typeof rose.userData.angle === 'number' && typeof rose.userData.radius === 'number') {
+            rose.userData.angle += dt * (rose.userData.speed || 1.5);
+            rose.position.x = Math.cos(rose.userData.angle) * rose.userData.radius;
+            rose.position.z = Math.sin(rose.userData.angle) * rose.userData.radius;
+            rose.position.y = 3.4 + localYOffset + Math.sin(this.walkCycle * 0.5 + rose.userData.angle) * 0.25;
+            rose.rotation.x += dt * 1.8;
+          }
+          rose.rotation.y += dt * 2.0;
         });
       }
       if (uData.chameleonShield) {
@@ -14448,6 +14450,86 @@ class Game3DEngine {
       this.renderer.render(this.scene, this.camera);
     } catch (renderError) {
       console.warn('3D Render cycle error:', renderError);
+    }
+  }
+
+  /* =========================================================================
+     INTERACTIVE 360° SKIN / STATUE SHOWCASE PREVIEW VIEWER
+     ========================================================================= */
+  startSkinPreview3D(canvasEl, skin, wepId = 'railgun', wepColor = '#00f0ff') {
+    if (!canvasEl || typeof THREE === 'undefined') return;
+    try {
+      if (!this._previewRenderer || this._previewCanvasEl !== canvasEl) {
+        this._previewCanvasEl = canvasEl;
+        this._previewRenderer = new THREE.WebGLRenderer({
+          canvas: canvasEl,
+          antialias: true,
+          alpha: true,
+          powerPreference: 'high-performance'
+        });
+        this._previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        this._previewRenderer.setSize(canvasEl.width || 420, canvasEl.height || 260, false);
+
+        this._previewScene = new THREE.Scene();
+        this._previewScene.background = new THREE.Color(0x060b19);
+
+        const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.25);
+        this._previewScene.add(hemi);
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+        keyLight.position.set(8, 14, 12);
+        this._previewScene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+        rimLight.position.set(-10, 8, -10);
+        this._previewScene.add(rimLight);
+
+        this._previewCamera = new THREE.PerspectiveCamera(40, (canvasEl.width || 420) / (canvasEl.height || 260), 0.1, 100);
+        this._previewCamera.position.set(0, 4.1, 10.6);
+        this._previewCamera.lookAt(0, 3.0, 0);
+      }
+
+      const skinId = (skin && skin.id) ? skin.id : 'commando';
+      if (this._previewSkinId !== skinId || !this._previewMesh) {
+        if (this._previewMesh) {
+          this._previewScene.remove(this._previewMesh);
+        }
+        this._previewMesh = this.createPlayerRobotMesh(skin);
+        this._previewSkinId = skinId;
+        if (this._previewMesh && this._previewMesh.userData && this._previewMesh.userData.gunGroup) {
+          this.rebuildTPSGunMesh(this._previewMesh.userData.gunGroup, wepId, wepColor);
+        }
+        this._previewScene.add(this._previewMesh);
+      }
+
+      if (typeof this._previewYaw !== 'number') this._previewYaw = 0.25;
+      this._previewActive = true;
+
+      if (!this._previewRafId) {
+        const tick = () => {
+          if (!this._previewActive || !this._previewRenderer || !this._previewScene || !this._previewCamera) {
+            this._previewRafId = null;
+            return;
+          }
+          if (!this._previewDragging) {
+            this._previewYaw += 0.012;
+          }
+          if (this._previewMesh) {
+            this._previewMesh.rotation.y = this._previewYaw;
+          }
+          this._previewRenderer.render(this._previewScene, this._previewCamera);
+          this._previewRafId = requestAnimationFrame(tick);
+        };
+        this._previewRafId = requestAnimationFrame(tick);
+      }
+    } catch (err) {
+      console.warn('Skin 3D preview error:', err);
+    }
+  }
+
+  stopSkinPreview3D() {
+    this._previewActive = false;
+    if (this._previewRafId) {
+      cancelAnimationFrame(this._previewRafId);
+      this._previewRafId = null;
     }
   }
 }
