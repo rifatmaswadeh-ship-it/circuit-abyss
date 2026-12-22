@@ -9926,43 +9926,952 @@ class Game3DEngine {
     return group;
   }
 
+  /**
+   * Sculpted Blue Lock Tactical Figurine Builder (Three.js r128)
+   * Integrated from Gemini builder using LatheGeometry, ExtrudeGeometry, TubeGeometry & 512px Face CanvasTextures
+   */
+  createCustomCharacterMesh(skinId = 'isagi', rawSkinId = null) {
+    const aliasMap = {
+      isagi_yoichi: 'isagi',
+      isagi_puzzle: 'isagi',
+      bachira_monster: 'bachira',
+      nagi_seishiro: 'nagi',
+      rin_itoshi: 'rin',
+      barou_king: 'barou',
+      chigiri_panther: 'chigiri',
+      shidou_dragon: 'shidou',
+      sae_itoshi: 'sae',
+      kaiser_michael: 'kaiser',
+      reo_mikage: 'reo',
+      kunigami_wildcard: 'kunigami',
+      aiku_oliver: 'aiku'
+    };
+    const key = String(skinId || 'isagi').toLowerCase().trim();
+    const id = aliasMap[key] || key;
+
+    const CONFIGS = {
+      isagi: {
+        name: 'YOICHI ISAGI',
+        skinId: 'isagi',
+        suitColor: '#1f2b3d',
+        camoColors: ['#16202e', '#28384e', '#3a4c63'],
+        armorColor: '#25292e',
+        accentColor: '#3a7be0',
+        hairColor: '#161b26',
+        hairHighlight: '#2b3954',
+        eyeColor: '#2f5fd6',
+        skinColor: '#f2d3c2',
+        auraColor: 0x3ea6ff,
+        auraType: 'puzzle',
+        weaponType: 'm4',
+        hairStyle: 'isagi',
+        expression: 'focused',
+        hasHeadset: false,
+        hasMic: true,
+        baseStyle: 'industrial'
+      },
+      bachira: {
+        name: 'MEGURU BACHIRA',
+        skinId: 'bachira',
+        suitColor: '#5c4d3c',
+        camoColors: null,
+        armorColor: '#695843',
+        accentColor: '#e6b830',
+        hairColor: '#1e1f21',
+        hairHighlight: '#d9a520',
+        eyeColor: '#c9a01a',
+        skinColor: '#f5d7c4',
+        auraColor: 0xf2c94c,
+        auraType: 'flame',
+        weaponType: 'dual_smg',
+        hairStyle: 'bachira',
+        expression: 'playful',
+        hasHeadset: true,
+        hasMic: false,
+        baseStyle: 'industrial'
+      },
+      nagi: {
+        name: 'SEISHIRO NAGI',
+        skinId: 'nagi',
+        suitColor: '#3c4045',
+        camoColors: null,
+        armorColor: '#484d52',
+        accentColor: '#9aa0a6',
+        hairColor: '#d9dce0',
+        hairHighlight: '#f0f2f5',
+        eyeColor: '#6e7378',
+        skinColor: '#f5ddd0',
+        auraColor: 0xdbe0e6,
+        auraType: 'smoke',
+        weaponType: 'sniper',
+        hairStyle: 'nagi',
+        expression: 'bored',
+        hasHeadset: false,
+        hasMic: true,
+        baseStyle: 'industrial'
+      },
+      rin: {
+        name: 'RIN ITOSHI',
+        skinId: 'rin',
+        suitColor: '#1f3333',
+        camoColors: ['#162626', '#284242', '#3a5959'],
+        armorColor: '#222b2b',
+        accentColor: '#299c8e',
+        hairColor: '#1a2e2e',
+        hairHighlight: '#2b4f4d',
+        eyeColor: '#2da395',
+        skinColor: '#f2d8cb',
+        auraColor: 0x266e69,
+        auraType: 'flame',
+        weaponType: 'm4_teal',
+        hairStyle: 'rin',
+        expression: 'cold',
+        hasHeadset: true,
+        hasMic: false,
+        baseStyle: 'industrial'
+      },
+      barou: {
+        name: 'SHOEI BAROU',
+        skinId: 'barou',
+        suitColor: '#2e302c',
+        camoColors: null,
+        armorColor: '#3a3d36',
+        accentColor: '#9e1c20',
+        hairColor: '#1a1b1d',
+        hairHighlight: '#33363b',
+        eyeColor: '#b02424',
+        skinColor: '#e8c2ab',
+        auraColor: 0x8f1515,
+        auraType: 'spike_flame',
+        weaponType: 'lmg',
+        hairStyle: 'barou',
+        expression: 'angry',
+        hasHeadset: true,
+        hasMic: false,
+        baseStyle: 'industrial'
+      },
+      chigiri: {
+        name: 'HYOMA CHIGIRI',
+        skinId: 'chigiri',
+        suitColor: '#1f1e21',
+        camoColors: null,
+        armorColor: '#2a2629',
+        accentColor: '#b83254',
+        hairColor: '#b53f55',
+        hairHighlight: '#e06e84',
+        eyeColor: '#a82c58',
+        skinColor: '#f7dfd2',
+        auraColor: 0xff6b9e,
+        auraType: 'speed_shards',
+        weaponType: 'm4',
+        hairStyle: 'chigiri',
+        expression: 'sharp',
+        hasHeadset: true,
+        hasMic: true,
+        baseStyle: 'industrial'
+      },
+      shidou: {
+        name: 'RYUSEI SHIDOU',
+        skinId: 'shidou',
+        suitColor: '#3d4035',
+        camoColors: ['#2a2e23', '#494d3b', '#635c3e'],
+        armorColor: '#4a4c42',
+        accentColor: '#a83688',
+        hairColor: '#e8d79b',
+        hairHighlight: '#e87ca3',
+        eyeColor: '#d4487e',
+        skinColor: '#e0b192',
+        auraColor: 0xd9387a,
+        auraType: 'explosion',
+        weaponType: 'dual_pistol',
+        hairStyle: 'shidou',
+        expression: 'wild',
+        hasHeadset: false,
+        hasMic: false,
+        baseStyle: 'industrial'
+      },
+      sae: {
+        name: 'SAE ITOSHI',
+        skinId: 'sae',
+        suitColor: '#dcd9d4',
+        camoColors: null,
+        armorColor: '#5c2632',
+        accentColor: '#8c233c',
+        hairColor: '#7a353a',
+        hairHighlight: '#9e4d52',
+        eyeColor: '#299c9c',
+        skinColor: '#f5ded2',
+        auraColor: 0xd92638,
+        auraType: 'hex',
+        weaponType: 'sniper',
+        hairStyle: 'sae',
+        expression: 'cold',
+        hasHeadset: true,
+        hasMic: true,
+        baseStyle: 'industrial'
+      },
+      kaiser: {
+        name: 'MICHAEL KAISER',
+        skinId: 'kaiser',
+        suitColor: '#1a202c',
+        camoColors: null,
+        armorColor: '#232a38',
+        accentColor: '#d4af37',
+        hairColor: '#e8dc9e',
+        hairHighlight: '#2f82d6',
+        eyeColor: '#2a75cf',
+        skinColor: '#f5dfd3',
+        auraColor: 0x3b8ee6,
+        auraType: 'thorns',
+        weaponType: 'm4_gold',
+        hairStyle: 'kaiser',
+        expression: 'smirk',
+        hasHeadset: true,
+        hasMic: true,
+        baseStyle: 'gold'
+      },
+      reo: {
+        name: 'REO MIKAGE',
+        skinId: 'reo',
+        suitColor: '#2c2938',
+        camoColors: null,
+        armorColor: '#363245',
+        accentColor: '#7f54a8',
+        hairColor: '#664982',
+        hairHighlight: '#8e6bb0',
+        eyeColor: '#7a48a3',
+        skinColor: '#f5dcd0',
+        auraColor: 0x9b51e0,
+        auraType: 'hex',
+        weaponType: 'm4',
+        hairStyle: 'reo',
+        expression: 'smirk',
+        hasHeadset: false,
+        hasMic: true,
+        baseStyle: 'industrial'
+      },
+      kunigami: {
+        name: 'RENSUKE KUNIGAMI',
+        skinId: 'kunigami',
+        suitColor: '#1f232b',
+        camoColors: null,
+        armorColor: '#3f433d',
+        accentColor: '#ea6a24',
+        hairColor: '#ea6a24',
+        hairHighlight: '#fbbf24',
+        eyeColor: '#d97706',
+        skinColor: '#f5ceb4',
+        auraColor: 0xf97316,
+        auraType: 'flame',
+        weaponType: 'm4',
+        hairStyle: 'barou',
+        expression: 'angry',
+        hasHeadset: false,
+        hasMic: false,
+        baseStyle: 'industrial'
+      },
+      aiku: {
+        name: 'OLIVER AIKU',
+        skinId: 'aiku',
+        suitColor: '#1d2534',
+        camoColors: null,
+        armorColor: '#23262d',
+        accentColor: '#10b981',
+        hairColor: '#181a1f',
+        hairHighlight: '#eab308',
+        eyeColor: '#22c55e',
+        rightEyeColor: '#a855f7',
+        skinColor: '#e8bfa0',
+        auraColor: 0x10b981,
+        auraType: 'flame',
+        weaponType: 'm4',
+        hairStyle: 'rin',
+        expression: 'smirk',
+        hasHeadset: true,
+        hasMic: true,
+        hasGoatee: true,
+        baseStyle: 'industrial'
+      }
+    };
+
+    const cfg = CONFIGS[id] || CONFIGS.isagi;
+    const finalSkinId = rawSkinId || cfg.skinId;
+
+    const createCamoTexture = (baseHex, shades) => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      if (shades && shades.length) {
+        for (let i = 0; i < 110; i++) {
+          ctx.fillStyle = shades[i % shades.length];
+          const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+          const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
+          const rx = Math.abs(x) * 256;
+          const ry = Math.abs(y) * 256;
+          const w = 14 + (i % 4) * 12;
+          const h = 10 + (i % 3) * 8;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, w, h, (i % 5) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,0.08)';
+        for (let y = 0; y < 256; y += 6) ctx.fillRect(0, y, 256, 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 2, 256);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1.6, 1.6);
+      return tex;
+    };
+
+    const createFaceTexture = (config) => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = config.skinColor;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const grad = ctx.createRadialGradient(256, 270, 30, 256, 270, 230);
+      grad.addColorStop(0, 'rgba(255,255,255,0.12)');
+      grad.addColorStop(1, 'rgba(130,80,60,0.16)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const drawEye = (cx, cy, isRight) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (isRight) ctx.scale(-1, 1);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-42, 0);
+        ctx.quadraticCurveTo(0, -34, 42, -6);
+        ctx.quadraticCurveTo(0, 28, -42, 0);
+        ctx.fill();
+
+        ctx.fillStyle = (isRight && config.rightEyeColor) ? config.rightEyeColor : config.eyeColor;
+        ctx.beginPath();
+        ctx.ellipse(2, -2, 22, 24, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.arc(2, -8, 19, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#111116';
+        ctx.beginPath();
+        ctx.ellipse(2, -1, 10, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-6, -10, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(10, 8, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#141418';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-46, 2);
+        ctx.quadraticCurveTo(0, -36, 44, -8);
+        ctx.stroke();
+
+        ctx.strokeStyle = config.hairColor;
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        if (config.expression === 'angry' || config.expression === 'wild' || config.expression === 'focused') {
+          ctx.moveTo(-48, -36);
+          ctx.lineTo(42, -22);
+        } else if (config.expression === 'bored') {
+          ctx.moveTo(-44, -26);
+          ctx.lineTo(38, -28);
+        } else {
+          ctx.moveTo(-44, -32);
+          ctx.quadraticCurveTo(0, -40, 42, -26);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawEye(182, 248, false);
+      drawEye(330, 248, true);
+
+      ctx.strokeStyle = 'rgba(90,55,40,0.45)';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(256, 286);
+      ctx.lineTo(251, 316);
+      ctx.lineTo(260, 320);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#4a2b26';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      if (config.expression === 'angry') {
+        ctx.fillStyle = '#3d1515';
+        ctx.moveTo(212, 355);
+        ctx.quadraticCurveTo(256, 344, 300, 355);
+        ctx.lineTo(294, 398);
+        ctx.quadraticCurveTo(256, 404, 218, 398);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(222, 356, 68, 12);
+      } else if (config.expression === 'playful') {
+        ctx.fillStyle = '#6b2329';
+        ctx.moveTo(222, 354);
+        ctx.quadraticCurveTo(256, 352, 290, 354);
+        ctx.quadraticCurveTo(256, 396, 222, 354);
+        ctx.fill();
+        ctx.fillStyle = '#e06c75';
+        ctx.beginPath();
+        ctx.arc(256, 374, 13, 0, Math.PI, false);
+        ctx.fill();
+      } else if (config.expression === 'wild') {
+        ctx.fillStyle = '#4a181d';
+        ctx.moveTo(208, 350);
+        ctx.quadraticCurveTo(256, 345, 304, 350);
+        ctx.quadraticCurveTo(256, 405, 208, 350);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(220, 350, 72, 14);
+      } else if (config.expression === 'smirk') {
+        ctx.moveTo(224, 366);
+        ctx.quadraticCurveTo(260, 376, 296, 352);
+        ctx.stroke();
+      } else if (config.expression === 'bored' || config.expression === 'cold') {
+        ctx.moveTo(234, 366);
+        ctx.lineTo(278, 366);
+        ctx.stroke();
+      } else {
+        ctx.moveTo(230, 366);
+        ctx.quadraticCurveTo(256, 360, 282, 366);
+        ctx.stroke();
+      }
+
+      if (config.hasGoatee) {
+        ctx.fillStyle = config.hairColor;
+        ctx.beginPath();
+        ctx.moveTo(236, 420);
+        ctx.lineTo(276, 420);
+        ctx.lineTo(256, 456);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      return new THREE.CanvasTexture(c);
+    };
+
+    const createNameplateTexture = (label, isGold) => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = isGold ? '#d4b86a' : '#aeb5bd';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = isGold ? '#735a1e' : '#4a4f57';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 502, 118);
+
+      [[28, 28], [484, 28], [28, 100], [484, 100]].forEach(([rx, ry]) => {
+        ctx.fillStyle = isGold ? '#5c4614' : '#3b4047';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#181a1f';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 26px Arial, sans-serif';
+      ctx.fillText('BLUE LOCK', 256, 46);
+      ctx.font = 'bold 46px Arial, sans-serif';
+      ctx.fillText(label, 256, 98);
+      return new THREE.CanvasTexture(c);
+    };
+
+    const createGrateTexture = () => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#32363c';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#1b1e22';
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 256; i += 24) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    };
+
+    const suitTex = createCamoTexture(cfg.suitColor, cfg.camoColors);
+    const suitMat = new THREE.MeshStandardMaterial({ map: suitTex, roughness: 0.68, metalness: 0.12 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: cfg.armorColor, roughness: 0.52, metalness: 0.35 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: cfg.accentColor, roughness: 0.35, metalness: 0.45 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.38, metalness: 0.72 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinColor, roughness: 0.55, metalness: 0.04 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: createFaceTexture(cfg), roughness: 0.52, metalness: 0.03 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.48, metalness: 0.15 });
+    const hairHighlightMat = new THREE.MeshStandardMaterial({ color: cfg.hairHighlight, roughness: 0.42, metalness: 0.2 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.72, metalness: 0.12 });
+    const AuraMatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+    const auraMat = new AuraMatClass({
+      color: cfg.auraColor,
+      emissive: cfg.auraColor,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.68,
+      roughness: 0.18,
+      metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+
+    const group = new THREE.Group();
+    const baseGroup = new THREE.Group();
+    group.add(baseGroup);
+
+    const isGoldBase = cfg.baseStyle === 'gold';
+    const baseRimMat = new THREE.MeshStandardMaterial({
+      color: isGoldBase ? 0xb59138 : 0x3b4047,
+      roughness: isGoldBase ? 0.3 : 0.48,
+      metalness: isGoldBase ? 0.8 : 0.65
+    });
+    const grateMat = new THREE.MeshStandardMaterial({ map: createGrateTexture(), roughness: 0.55, metalness: 0.6 });
+
+    const baseBottom = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.42, 0.22, 48), baseRimMat);
+    baseBottom.position.y = 0.11;
+    baseGroup.add(baseBottom);
+
+    const baseTop = new THREE.Mesh(new THREE.CylinderGeometry(2.12, 2.22, 0.26, 48), grateMat);
+    baseTop.position.y = 0.32;
+    baseGroup.add(baseTop);
+
+    const plaqueGeo = new THREE.BoxGeometry(1.65, 0.42, 0.08);
+    const plaqueMat = new THREE.MeshStandardMaterial({
+      map: createNameplateTexture(cfg.name, isGoldBase),
+      roughness: 0.32,
+      metalness: 0.7
+    });
+    const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
+    plaque.position.set(0, 0.24, 2.24);
+    plaque.rotation.x = -0.18;
+    baseGroup.add(plaque);
+
+    const basePelvisY = 2.48;
+    const pelvisGroup = new THREE.Group();
+    pelvisGroup.position.set(0, basePelvisY, 0);
+    group.add(pelvisGroup);
+
+    const pelvisPts = [
+      new THREE.Vector2(0.01, -0.35),
+      new THREE.Vector2(0.62, -0.32),
+      new THREE.Vector2(0.72, 0.0),
+      new THREE.Vector2(0.66, 0.36),
+      new THREE.Vector2(0.01, 0.38)
+    ];
+    const pelvisMesh = new THREE.Mesh(new THREE.LatheGeometry(pelvisPts, 24), suitMat);
+    pelvisMesh.scale.set(1.0, 1.0, 0.72);
+    pelvisGroup.add(pelvisMesh);
+
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.69, 0.7, 0.16, 28), armorMat);
+    belt.scale.set(1.0, 1.0, 0.73);
+    belt.position.y = 0.26;
+    pelvisGroup.add(belt);
+
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.12), darkMetalMat);
+    buckle.position.set(0, 0.26, 0.51);
+    pelvisGroup.add(buckle);
+
+    [-0.64, 0.64].forEach((px) => {
+      const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.18), armorMat);
+      pouch.position.set(px, 0.16, 0.1);
+      pelvisGroup.add(pouch);
+    });
+
+    const baseTorsoY = 0.42;
+    const torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, baseTorsoY, 0);
+    torsoGroup.rotation.x = 0.06;
+    pelvisGroup.add(torsoGroup);
+
+    const torsoPts = [
+      new THREE.Vector2(0.01, 0.0),
+      new THREE.Vector2(0.62, 0.05),
+      new THREE.Vector2(0.74, 0.65),
+      new THREE.Vector2(0.84, 1.25),
+      new THREE.Vector2(0.68, 1.56),
+      new THREE.Vector2(0.28, 1.65),
+      new THREE.Vector2(0.01, 1.68)
+    ];
+    const torsoMesh = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 28), suitMat);
+    torsoMesh.scale.set(1.0, 1.0, 0.68);
+    torsoGroup.add(torsoMesh);
+
+    const vestFront = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.15, 0.22), armorMat);
+    vestFront.position.set(0, 0.92, 0.44);
+    torsoGroup.add(vestFront);
+
+    const vestBack = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.15, 0.2), armorMat);
+    vestBack.position.set(0, 0.92, -0.44);
+    torsoGroup.add(vestBack);
+
+    [-0.4, 0.4].forEach((sx) => {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.98), armorMat);
+      strap.position.set(sx, 1.5, 0);
+      torsoGroup.add(strap);
+    });
+
+    for (let i = -1; i <= 1; i++) {
+      const magPouch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.14), armorMat);
+      magPouch.position.set(i * 0.32, 0.66, 0.58);
+      torsoGroup.add(magPouch);
+
+      const magTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.08), darkMetalMat);
+      magTop.position.set(i * 0.32, 0.86, 0.58);
+      torsoGroup.add(magTop);
+    }
+
+    const patch = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.04), accentMat);
+    patch.position.set(0, 1.24, 0.56);
+    torsoGroup.add(patch);
+
+    const baseHeadY = 1.72;
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, baseHeadY, 0.04);
+    torsoGroup.add(headGroup);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 0.36, 16), skinMat);
+    neck.position.y = 0.04;
+    headGroup.add(neck);
+
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.54, 32, 24), faceMat);
+    headMesh.position.y = 0.52;
+    headMesh.rotation.y = -Math.PI / 2;
+    headMesh.scale.set(0.95, 1.04, 0.92);
+    headGroup.add(headMesh);
+
+    const hairCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.565, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      hairMat
+    );
+    hairCap.position.set(0, 0.56, -0.02);
+    hairCap.scale.set(1.0, 1.05, 0.98);
+    headGroup.add(hairCap);
+
+    const spikeCount = (cfg.hairStyle === 'barou' || cfg.hairStyle === 'shidou') ? 18 : 14;
+    for (let i = 0; i < spikeCount; i++) {
+      const angle = (i / spikeCount) * Math.PI * 2;
+      const isFront = Math.sin(angle) > 0.25;
+      const spikeH = isFront ? 0.34 : 0.42;
+      const spikeR = isFront ? 0.095 : 0.125;
+      const matToUse = (i % 3 === 0 && cfg.hairHighlight !== cfg.hairColor) ? hairHighlightMat : hairMat;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(spikeR, spikeH, 7), matToUse);
+
+      const rad = 0.46;
+      spike.position.set(
+        Math.cos(angle) * rad,
+        cfg.hairStyle === 'barou' ? 1.05 : 0.82 - (isFront ? 0.1 : 0.04),
+        Math.sin(angle) * rad * 0.94
+      );
+
+      if (cfg.hairStyle === 'barou' || cfg.hairStyle === 'shidou') {
+        spike.rotation.z = -Math.cos(angle) * 0.45;
+        spike.rotation.x = Math.sin(angle) * 0.45;
+      } else {
+        spike.rotation.x = isFront ? Math.PI - 0.35 : -0.4;
+        spike.rotation.z = -Math.cos(angle) * 0.3;
+      }
+      headGroup.add(spike);
+    }
+
+    if (cfg.hairStyle === 'chigiri') {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.65, -0.48),
+        new THREE.Vector3(-0.22, 0.58, -0.95),
+        new THREE.Vector3(-0.48, 0.45, -1.35)
+      ]);
+      const ponytail = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.16, 10, false), hairMat);
+      headGroup.add(ponytail);
+    } else if (cfg.hairStyle === 'reo') {
+      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), hairMat);
+      bun.position.set(0, 0.86, -0.52);
+      headGroup.add(bun);
+    }
+
+    if (cfg.hasHeadset) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.05, 8, 24, Math.PI), darkMetalMat);
+      band.position.y = 0.56;
+      headGroup.add(band);
+      [-0.56, 0.56].forEach((hx) => {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), armorMat);
+        cup.rotation.z = Math.PI / 2;
+        cup.position.set(hx, 0.54, 0);
+        headGroup.add(cup);
+      });
+    }
+    if (cfg.hasMic) {
+      const micCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.52, 0.52, 0.02),
+        new THREE.Vector3(0.46, 0.34, 0.32),
+        new THREE.Vector3(0.24, 0.3, 0.48)
+      ]);
+      const micBoom = new THREE.Mesh(new THREE.TubeGeometry(micCurve, 10, 0.02, 6, false), darkMetalMat);
+      headGroup.add(micBoom);
+    }
+
+    const baseArmX = 0.96;
+    const baseArmY = 1.38;
+
+    const buildArm = (isRight) => {
+      const armGroup = new THREE.Group();
+      armGroup.position.set(isRight ? -baseArmX : baseArmX, baseArmY, 0);
+
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 14), suitMat);
+      armGroup.add(shoulder);
+
+      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.85, 16), suitMat);
+      upperArm.position.y = -0.42;
+      armGroup.add(upperArm);
+
+      const elbowPad = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), armorMat);
+      elbowPad.position.set(0, -0.82, -0.04);
+      armGroup.add(elbowPad);
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.82, 16), suitMat);
+      forearm.position.set(0, -1.16, 0.22);
+      forearm.rotation.x = -0.58;
+      armGroup.add(forearm);
+
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), bootMat);
+      glove.position.set(0, -1.48, 0.45);
+      armGroup.add(glove);
+
+      return armGroup;
+    };
+
+    const rightArmGroup = buildArm(true);
+    const leftArmGroup = buildArm(false);
+    torsoGroup.add(rightArmGroup);
+    torsoGroup.add(leftArmGroup);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0.08, -1.44, 0.62);
+    gunGroup.rotation.set(0.12, 0.05, 0);
+    gunGroup.userData = { centerAtGrip: true };
+    rightArmGroup.add(gunGroup);
+
+    const gunMat = cfg.weaponType === 'm4_gold'
+      ? new THREE.MeshStandardMaterial({ color: 0xc9a038, roughness: 0.3, metalness: 0.82 })
+      : cfg.weaponType === 'm4_teal'
+        ? new THREE.MeshStandardMaterial({ color: 0x224a4a, roughness: 0.38, metalness: 0.68 })
+        : darkMetalMat;
+
+    const isSniper = cfg.weaponType === 'sniper';
+    const isLMG = cfg.weaponType === 'lmg';
+    const isPistol = cfg.weaponType === 'dual_pistol';
+    const barrelLen = isSniper ? 2.1 : (isLMG ? 1.85 : (isPistol ? 0.55 : 1.35));
+
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, isPistol ? 0.45 : 0.95), gunMat);
+    gunGroup.add(receiver);
+
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, barrelLen, 12), darkMetalMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.05, barrelLen * 0.5 + 0.2);
+    gunGroup.add(barrel);
+
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.14), bootMat);
+    grip.position.set(0, -0.22, -0.15);
+    grip.rotation.x = -0.25;
+    gunGroup.add(grip);
+
+    if (!isPistol) {
+      const mag = new THREE.Mesh(
+        new THREE.BoxGeometry(isLMG ? 0.28 : 0.1, isLMG ? 0.38 : 0.44, isLMG ? 0.28 : 0.18),
+        darkMetalMat
+      );
+      mag.position.set(0, -0.26, 0.22);
+      mag.rotation.x = isLMG ? 0 : 0.22;
+      gunGroup.add(mag);
+
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.52), gunMat);
+      stock.position.set(0, 0.02, -0.68);
+      gunGroup.add(stock);
+
+      const scope = new THREE.Mesh(
+        isSniper ? new THREE.CylinderGeometry(0.08, 0.08, 0.58, 12) : new THREE.BoxGeometry(0.14, 0.16, 0.28),
+        darkMetalMat
+      );
+      if (isSniper) scope.rotation.x = Math.PI / 2;
+      scope.position.set(0, 0.22, 0.05);
+      gunGroup.add(scope);
+    }
+
+    if (cfg.weaponType === 'dual_smg' || cfg.weaponType === 'dual_pistol') {
+      const leftGun = new THREE.Group();
+      gunGroup.children.forEach((ch) => leftGun.add(ch.clone()));
+      leftGun.position.set(-0.08, -1.44, 0.62);
+      leftArmGroup.add(leftGun);
+    }
+
+    const baseRightArmRot = { x: -0.95, y: 0.1, z: -0.18 };
+    const baseLeftArmRot = { x: -0.78, y: -0.32, z: 0.28 };
+    rightArmGroup.rotation.set(baseRightArmRot.x, baseRightArmRot.y, baseRightArmRot.z);
+    leftArmGroup.rotation.set(baseLeftArmRot.x, baseLeftArmRot.y, baseLeftArmRot.z);
+
+    const baseLegX = 0.40;
+    const baseLegY = -0.12;
+
+    const buildLeg = (isRight) => {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(isRight ? -baseLegX : baseLegX, baseLegY, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 1.05, 18), suitMat);
+      thigh.position.y = -0.5;
+      legGroup.add(thigh);
+
+      if (isRight) {
+        const holster = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.46, 0.26), armorMat);
+        holster.position.set(-0.34, -0.45, 0.02);
+        legGroup.add(holster);
+      }
+
+      const kneeGroup = new THREE.Group();
+      kneeGroup.position.set(0, -1.02, 0);
+      legGroup.add(kneeGroup);
+
+      const kneePad = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), armorMat);
+      kneePad.position.set(0, 0, 0.14);
+      kneePad.scale.set(0.95, 1.05, 0.65);
+      kneeGroup.add(kneePad);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.92, 16), suitMat);
+      shin.position.y = -0.46;
+      kneeGroup.add(shin);
+
+      const bootAnkle = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.2, 0.38, 16), bootMat);
+      bootAnkle.position.y = -0.82;
+      kneeGroup.add(bootAnkle);
+
+      const bootFoot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.64), bootMat);
+      bootFoot.position.set(0, -0.96, 0.16);
+      kneeGroup.add(bootFoot);
+
+      return { legGroup, kneeGroup };
+    };
+
+    const rightLeg = buildLeg(true);
+    const leftLeg = buildLeg(false);
+    pelvisGroup.add(rightLeg.legGroup);
+    pelvisGroup.add(leftLeg.legGroup);
+
+    rightLeg.legGroup.rotation.set(-0.08, 0.08, -0.06);
+    leftLeg.legGroup.rotation.set(0.14, -0.06, 0.08);
+    leftLeg.kneeGroup.rotation.x = 0.18;
+
+    const flamesArray = [];
+    const arcsArray = [];
+
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const radius = 1.65 + (i % 3) * 0.25;
+      let piece;
+
+      if (cfg.auraType === 'puzzle') {
+        const shape = new THREE.Shape();
+        shape.moveTo(-0.22, -0.22);
+        shape.lineTo(0.22, -0.22);
+        shape.lineTo(0.22, 0.22);
+        shape.lineTo(-0.22, 0.22);
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
+        piece = new THREE.Mesh(geo, auraMat);
+        piece.position.set(Math.cos(angle) * radius, 0.65 + (i % 4) * 0.48, Math.sin(angle) * radius);
+        if (typeof piece.lookAt === 'function') piece.lookAt(0, piece.position.y, 0);
+      } else if (cfg.auraType === 'hex') {
+        const geo = new THREE.CylinderGeometry(0.28, 0.28, 0.06, 6);
+        piece = new THREE.Mesh(geo, auraMat);
+        piece.rotation.x = Math.PI / 2;
+        piece.position.set(Math.cos(angle) * radius, 0.72 + (i % 3) * 0.45, Math.sin(angle) * radius);
+        if (typeof piece.lookAt === 'function') piece.lookAt(0, piece.position.y, 0);
+      } else {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(0.22 * (i % 2 === 0 ? 1 : -1), 0.75, 0.14),
+          new THREE.Vector3(0.08 * (i % 2 === 0 ? -1 : 1), 1.55 + (i % 3) * 0.3, 0.04)
+        ]);
+        const geo = new THREE.TubeGeometry(curve, 12, 0.12 - (i % 2) * 0.03, 6, false);
+        piece = new THREE.Mesh(geo, auraMat);
+        piece.position.set(Math.cos(angle) * radius, 0.38, Math.sin(angle) * radius);
+        piece.rotation.y = -angle;
+      }
+
+      baseGroup.add(piece);
+      flamesArray.push(piece);
+      if (i % 3 === 0) arcsArray.push(piece);
+    }
+
+    group.userData = {
+      isBlueLock: true,
+      hierarchicalAnchors: true,
+      skinId: finalSkinId,
+      torso: torsoGroup,
+      pelvis: pelvisGroup,
+      headGroup: headGroup,
+      leftLeg: leftLeg.legGroup,
+      rightLeg: rightLeg.legGroup,
+      leftKnee: leftLeg.kneeGroup,
+      rightKnee: rightLeg.kneeGroup,
+      leftArm: leftArmGroup,
+      rightArm: rightArmGroup,
+      gunGroup: gunGroup,
+      wildcardFlames: flamesArray,
+      tendrils: arcsArray,
+      basePelvisPos: { x: 0, y: basePelvisY, z: 0 },
+      baseTorsoPos: { x: 0, y: baseTorsoY, z: 0 },
+      baseHeadPos: { x: 0, y: baseHeadY, z: 0.04 },
+      baseArmX: baseArmX,
+      baseArmY: baseArmY,
+      baseLegX: baseLegX,
+      baseLegY: baseLegY,
+      leftArmSign: 1,
+      rightArmSign: -1,
+      leftLegSign: 1,
+      rightLegSign: -1,
+      baseRightArmRot: baseRightArmRot,
+      baseLeftArmRot: baseLeftArmRot
+    };
+
+    return group;
+  }
+
   createPlayerRobotMesh(skin) {
     const skinId = (skin && typeof skin.id === 'string') ? skin.id : 'commando';
-    if (skinId === 'isagi_yoichi' || skinId === 'isagi_puzzle') {
-      return this.createTacticalIsagiMesh(skin);
-    }
-    if (skinId === 'bachira_monster') {
-      return this.createTacticalBachiraMesh(skin);
-    }
-    if (skinId === 'rin_itoshi') {
-      return this.createTacticalRinMesh(skin);
-    }
-    if (skinId === 'nagi_seishiro') {
-      return this.createTacticalNagiMesh(skin);
-    }
-    if (skinId === 'barou_king') {
-      return this.createTacticalBarouMesh(skin);
-    }
-    if (skinId === 'chigiri_panther') {
-      return this.createTacticalChigiriMesh(skin);
-    }
-    if (skinId === 'shidou_dragon') {
-      return this.createTacticalShidouMesh(skin);
-    }
-    if (skinId === 'sae_itoshi') {
-      return this.createTacticalSaeMesh(skin);
-    }
-    if (skinId === 'kaiser_michael') {
-      return this.createTacticalKaiserMesh(skin);
-    }
-    if (skinId === 'reo_mikage') {
-      return this.createTacticalReoMesh(skin);
-    }
-    if (skinId === 'kunigami_wildcard') {
-      return this.createTacticalKunigamiMesh(skin);
-    }
-    if (skinId === 'aiku_oliver') {
-      return this.createTacticalAikuMesh(skin);
+    const customBlueLockIds = [
+      'isagi_yoichi', 'isagi_puzzle', 'bachira_monster', 'rin_itoshi', 'nagi_seishiro',
+      'barou_king', 'chigiri_panther', 'shidou_dragon', 'sae_itoshi',
+      'kaiser_michael', 'reo_mikage', 'kunigami_wildcard', 'aiku_oliver'
+    ];
+    if (customBlueLockIds.includes(skinId)) {
+      return this.createCustomCharacterMesh(skinId, skinId);
     }
     if (this.isBlueLockSkin(skinId)) {
       return this.createBlueLockStrikerMesh(skin);
@@ -12028,8 +12937,6 @@ class Game3DEngine {
     torsoGroup.add(leftArmGroup);
     torsoGroup.add(rightArmGroup);
 
-    endoGroup.add(torsoGroup);
-
     // 5. Skeletal Endoskeleton Legs & Steel Claw Boots
     const buildEndoLeg = (side) => {
       const legGroup = new THREE.Group();
@@ -12842,6 +13749,8 @@ class Game3DEngine {
 
   rebuildTPSGunMesh(gunGroup, wepId, wepColor) {
     if (!gunGroup) return;
+    if (gunGroup.userData && gunGroup.userData.preserveCustomModel) return;
+    const isCenteredGrip = !!(gunGroup.userData && gunGroup.userData.centerAtGrip);
     gunGroup.clear();
 
     const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.25 });
@@ -13076,6 +13985,15 @@ class Game3DEngine {
       muzzleRing.position.set(0, -0.5, 3.3);
       gunGroup.add(muzzleRing);
     }
+
+    if (gunGroup.userData && gunGroup.userData.centerAtGrip) {
+      gunGroup.children.forEach(ch => {
+        if (ch && ch.position) {
+          ch.position.y += 0.36;
+          ch.position.z -= 1.05;
+        }
+      });
+    }
   }
 
   toggle3DViewMode() {
@@ -13219,18 +14137,35 @@ class Game3DEngine {
     const proneCenterShiftY = anim.prone * 2.15;
     const localYOffset = -crouchDrop - proneCenterShiftY;
 
-    if (uData.pelvis) uData.pelvis.position.set(bPelvis.x, bPelvis.y + localYOffset, bPelvis.z);
-    if (uData.torso) uData.torso.position.set(bTorso.x, bTorso.y + localYOffset, bTorso.z);
-    if (uData.headGroup) uData.headGroup.position.set(bHead.x, bHead.y + localYOffset, bHead.z);
-    if (uData.leftLeg) uData.leftLeg.position.set(-bLegX, bLegY + localYOffset, 0);
-    if (uData.rightLeg) uData.rightLeg.position.set(bLegX, bLegY + localYOffset, 0);
-    if (uData.leftArm) uData.leftArm.position.set(-bArmX, bArmY + localYOffset, 0);
-
     const isTPSLocal = isLocalPlayer && perspectiveMode === 'third_person';
     const clampedPitch = Math.max(-1.48, Math.min(1.48, pitch || 0));
     const recoilKick = (charState.recoilOffset || 0) * 0.035;
-    if (uData.rightArm) {
-      uData.rightArm.position.set(bArmX, bArmY + localYOffset, isTPSLocal ? -recoilKick : -recoilKick * 0.6);
+
+    if (uData.hierarchicalAnchors) {
+      if (uData.pelvis) uData.pelvis.position.set(bPelvis.x, bPelvis.y + localYOffset, bPelvis.z);
+      if (uData.torso) uData.torso.position.set(bTorso.x, bTorso.y, bTorso.z);
+      if (uData.headGroup) uData.headGroup.position.set(bHead.x, bHead.y, bHead.z);
+      const lLegSign = (typeof uData.leftLegSign === 'number') ? uData.leftLegSign : -1;
+      const rLegSign = (typeof uData.rightLegSign === 'number') ? uData.rightLegSign : 1;
+      const lArmSign = (typeof uData.leftArmSign === 'number') ? uData.leftArmSign : -1;
+      const rArmSign = (typeof uData.rightArmSign === 'number') ? uData.rightArmSign : 1;
+      if (uData.leftLeg) uData.leftLeg.position.set(lLegSign * bLegX, bLegY, 0);
+      if (uData.rightLeg) uData.rightLeg.position.set(rLegSign * bLegX, bLegY, 0);
+      if (uData.leftArm) uData.leftArm.position.set(lArmSign * bArmX, bArmY, 0);
+      if (uData.rightArm) {
+        uData.rightArm.position.set(rArmSign * bArmX, bArmY, isTPSLocal ? -recoilKick : -recoilKick * 0.6);
+      }
+    } else {
+      if (uData.pelvis) uData.pelvis.position.set(bPelvis.x, bPelvis.y + localYOffset, bPelvis.z);
+      if (uData.torso) uData.torso.position.set(bTorso.x, bTorso.y + localYOffset, bTorso.z);
+      if (uData.headGroup) uData.headGroup.position.set(bHead.x, bHead.y + localYOffset, bHead.z);
+      if (uData.leftLeg) uData.leftLeg.position.set(-bLegX, bLegY + localYOffset, 0);
+      if (uData.rightLeg) uData.rightLeg.position.set(bLegX, bLegY + localYOffset, 0);
+      if (uData.leftArm) uData.leftArm.position.set(-bArmX, bArmY + localYOffset, 0);
+
+      if (uData.rightArm) {
+        uData.rightArm.position.set(bArmX, bArmY + localYOffset, isTPSLocal ? -recoilKick : -recoilKick * 0.6);
+      }
     }
 
     // Target limb rotations by state
@@ -13351,6 +14286,16 @@ class Game3DEngine {
       // Keep weapon arm steady & tactical while running (subtle sway instead of wild flailing)
       tRArmRx = legSwing * 0.12;
       tRArmRz = 0.08;
+    }
+
+    // Preserve sculpted aiming pose on arms when standing/walking with custom Blue Lock models
+    if (!isTPSLocal && stance !== 'prone' && isGrounded && uData.baseRightArmRot && uData.baseLeftArmRot) {
+      tRArmRx += uData.baseRightArmRot.x;
+      tRArmRy = uData.baseRightArmRot.y;
+      tRArmRz = uData.baseRightArmRot.z;
+      tLArmRx += uData.baseLeftArmRot.x;
+      tLArmRy = uData.baseLeftArmRot.y;
+      tLArmRz = uData.baseLeftArmRot.z;
     }
 
     // Third-person weapon aiming overrides (supports both hands cleanly)
@@ -14494,7 +15439,7 @@ class Game3DEngine {
         }
         this._previewMesh = this.createPlayerRobotMesh(skin);
         this._previewSkinId = skinId;
-        if (this._previewMesh && this._previewMesh.userData && this._previewMesh.userData.gunGroup) {
+        if (this._previewMesh && this._previewMesh.userData && this._previewMesh.userData.gunGroup && !this._previewMesh.userData.isBlueLock) {
           this.rebuildTPSGunMesh(this._previewMesh.userData.gunGroup, wepId, wepColor);
         }
         this._previewScene.add(this._previewMesh);
